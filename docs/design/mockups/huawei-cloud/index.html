@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 -->
+<!--
+  Mockup: edición Huawei Cloud de Blueprint.
+  Es un prototipo visual autocontenido (sin dependencias ni build). NO es código del juego:
+  la lógica de evaluación real vive en packages/game-engine. Ver README.md de esta carpeta.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Blueprint · Edición Huawei Cloud (mockup)</title>
+<style>
+  :root {
+    /* Tokens aproximados del look & feel de huaweicloud.com (a confirmar con el equipo de Huawei). */
+    --hw-red: #c7000b;
+    --hw-red-dark: #a30009;
+    --hw-red-soft: #fdf0f0;
+    --ink: #191919;
+    --ink-2: #575d6c;
+    --ink-3: #8a8e99;
+    --line: #dfe1e6;
+    --line-2: #eef0f5;
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --canvas: #f7f8fa;
+    --ok: #2e8540;
+    --ok-soft: #ecf7ee;
+    --warn: #a35b00;
+    --warn-soft: #fff6e6;
+    --bad: #c7000b;
+    --bad-soft: #fdeeee;
+    --radius: 2px;
+    --font: "HarmonyOS Sans", "HarmonyOS Sans SC", "Huawei Sans", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: var(--font); color: var(--ink); background: var(--bg); font-size: 14px; line-height: 1.5; }
+  button { font: inherit; cursor: pointer; }
+  button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--hw-red); outline-offset: 2px; }
+
+  /* ---------- Barra superior estilo portal ---------- */
+  .utility { background: #1a1a1a; color: #c9cbd1; font-size: 12px; display: flex; justify-content: flex-end; gap: 20px; padding: 4px 32px; }
+  .topbar { height: 60px; background: #fff; border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 32px; gap: 32px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: .02em; white-space: nowrap; }
+  .brand-mark { width: 28px; height: 28px; background: var(--hw-red); border-radius: var(--radius); display: grid; place-items: center; color: #fff; font-size: 11px; font-weight: 700; }
+  .brand small { font-weight: 400; color: var(--ink-2); font-size: 13px; border-left: 1px solid var(--line); padding-left: 10px; }
+  .nav { display: flex; gap: 28px; height: 100%; }
+  .nav a { display: flex; align-items: center; color: var(--ink); text-decoration: none; border-bottom: 2px solid transparent; }
+  .nav a[aria-current] { border-color: var(--hw-red); color: var(--hw-red); }
+  .spacer { flex: 1; }
+  .btn { border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 6px 16px; border-radius: var(--radius); }
+  .btn:hover { border-color: var(--ink-2); }
+  .btn-primary { background: var(--hw-red); border-color: var(--hw-red); color: #fff; }
+  .btn-primary:hover { background: var(--hw-red-dark); border-color: var(--hw-red-dark); }
+  .btn-text { border: 0; background: none; color: var(--hw-red); padding: 0; }
+
+  /* ---------- Barra del juego ---------- */
+  .gamebar { height: 56px; background: #fff; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 16px; padding: 0 24px; }
+  .level { background: var(--ink); color: #fff; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: var(--radius); }
+  .gtitle { font-weight: 700; font-size: 15px; }
+  .progress { width: 160px; height: 4px; background: var(--line-2); }
+  .progress > i { display: block; height: 100%; background: var(--hw-red); width: 0; transition: width .3s; }
+  .score { text-align: right; line-height: 1.1; }
+  .score small { display: block; color: var(--ink-3); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+  .score b { font-size: 18px; color: var(--hw-red); }
+
+  /* ---------- Layout ---------- */
+  .app { display: flex; flex-direction: column; height: 100vh; }
+  .main { flex: 1; display: flex; min-height: 0; }
+  .board-wrap { flex: 1; overflow: auto; position: relative;
+    background-color: var(--canvas);
+    background-image: linear-gradient(var(--line-2) 1px, transparent 1px), linear-gradient(90deg, var(--line-2) 1px, transparent 1px);
+    background-size: 24px 24px; }
+  .board { position: relative; width: 1400px; height: 700px; margin: 24px; transform-origin: 0 0; }
+  .board svg { position: absolute; inset: 0; pointer-events: none; }
+
+  .group { position: absolute; border: 1px solid var(--hw-red); background: rgba(255,255,255,.65); }
+  .group-label { position: absolute; top: -1px; left: -1px; background: var(--hw-red); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 10px; display: flex; gap: 6px; align-items: center; }
+  .subgroup { position: absolute; border: 1px dashed var(--ink-3); }
+  .subgroup span { position: absolute; top: 6px; left: 10px; font-size: 11px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; letter-spacing: .06em; }
+
+  .actor { position: absolute; width: 130px; background: #fff; border: 1px solid var(--line); padding: 12px 8px; text-align: center; font-size: 12px; font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,.04); }
+  .actor svg { position: static; display: block; margin: 0 auto 6px; }
+
+  .slot { position: absolute; width: 190px; background: #fff; border: 1px dashed #9aa0ab; padding: 10px; transition: border-color .15s, box-shadow .15s, background .15s; }
+  .slot:hover, .slot.drop { border-color: var(--hw-red); box-shadow: 0 0 0 3px var(--hw-red-soft); }
+  .slot.selected { border: 1px solid var(--hw-red); box-shadow: 0 0 0 3px var(--hw-red-soft); }
+  .slot-head { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); display: flex; justify-content: space-between; }
+  .slot-body { margin: 8px 0; min-height: 56px; border: 1px solid var(--line-2); background: var(--canvas); display: grid; place-items: center; color: var(--ink-3); font-size: 12px; text-align: center; padding: 6px; width: 100%; }
+  .slot-role { font-size: 11.5px; color: var(--ink-2); }
+  .slot-foot { margin-top: 6px; display: flex; justify-content: space-between; font-size: 12px; }
+  .slot-foot .hints { color: var(--warn); }
+  .slot.optimal { border: 1px solid var(--ok); background: var(--ok-soft); }
+  .slot.optimal .slot-head { color: var(--ok); }
+  .slot.acceptable { border: 1px solid var(--warn); background: var(--warn-soft); }
+  .slot.acceptable .slot-head { color: var(--warn); }
+  .slot.incorrect { border: 1px solid var(--bad); background: var(--bad-soft); }
+  .slot.incorrect .slot-head { color: var(--bad); }
+  .placed { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--ink); font-size: 13px; }
+
+  .step { fill: #fff; stroke: var(--ink); }
+  .step-t { font: 700 11px var(--font); fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+
+  .zoom { position: sticky; left: 16px; bottom: 16px; display: inline-flex; background: #fff; border: 1px solid var(--line); margin: 0 0 16px 16px; }
+  .zoom button { border: 0; background: none; padding: 6px 12px; }
+  .zoom span { padding: 6px 4px; min-width: 52px; text-align: center; }
+
+  /* ---------- Paleta ---------- */
+  .palette { width: 300px; background: #fff; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .palette header { padding: 16px 16px 8px; }
+  .kicker { color: var(--hw-red); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  .palette h2 { margin: 2px 0 10px; font-size: 18px; font-weight: 600; }
+  .search { width: 100%; border: 1px solid var(--line); padding: 7px 10px; font: inherit; border-radius: var(--radius); }
+  .search:focus { outline: none; border-color: var(--hw-red); }
+  .palette .help { font-size: 12px; color: var(--ink-2); margin: 8px 0 0; }
+  .plist { overflow: auto; padding: 0 16px 16px; }
+  .cat { margin-top: 14px; }
+  .cat h3 { font-size: 13px; font-weight: 700; margin: 0 0 6px; display: flex; justify-content: space-between; border-bottom: 1px solid var(--line-2); padding-bottom: 4px; }
+  .cat h3 span { color: var(--ink-3); font-weight: 400; }
+  .svc { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 1px solid var(--line); background: #fff; padding: 7px 8px; margin-bottom: 6px; border-radius: var(--radius); }
+  .svc:hover { border-color: var(--hw-red); }
+  .svc[aria-pressed="true"] { border-color: var(--hw-red); background: var(--hw-red-soft); }
+  .svc b { display: block; font-size: 13px; }
+  .svc small { color: var(--ink-2); font-size: 11.5px; }
+  .ico { width: 32px; height: 32px; flex: none; display: grid; place-items: center; color: #fff; font-size: 10px; font-weight: 700; border-radius: var(--radius); letter-spacing: .02em; }
+
+  /* ---------- Feedback flotante ---------- */
+  .feedback { position: fixed; right: 324px; bottom: 24px; width: 400px; background: #fff; border: 1px solid var(--line); border-top: 3px solid var(--ink); box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: 16px; display: none; }
+  .feedback.show { display: block; }
+  .feedback.optimal { border-top-color: var(--ok); }
+  .feedback.acceptable { border-top-color: var(--warn); }
+  .feedback.incorrect { border-top-color: var(--bad); }
+  .fb-grade { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .optimal .fb-grade { color: var(--ok); } .acceptable .fb-grade { color: var(--warn); } .incorrect .fb-grade { color: var(--bad); }
+  .feedback h4 { margin: 4px 0 8px; font-size: 16px; }
+  .feedback p { margin: 0 0 10px; color: var(--ink-2); }
+  .tags { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 12.5px; }
+  .tag-ok::before { content: "✓ "; color: var(--ok); font-weight: 700; }
+  .tag-bad { color: var(--bad); } .tag-bad::before { content: "✕ "; font-weight: 700; }
+  .fb-close { position: absolute; top: 8px; right: 10px; border: 0; background: none; font-size: 18px; color: var(--ink-3); }
+  .fb-actions { display: flex; gap: 8px; }
+
+  /* ---------- Brief / resumen (modal) ---------- */
+  .overlay { position: fixed; inset: 0; background: rgba(25,25,25,.5); display: none; place-items: center; z-index: 10; padding: 24px; }
+  .overlay.show { display: grid; }
+  .modal { width: min(880px, 100%); max-height: 90vh; overflow: auto; background: #fff; border-top: 4px solid var(--hw-red); }
+  .hero { background: linear-gradient(110deg, #1a1a1a 0%, #2b2b2b 55%, #5a0005 100%); color: #fff; padding: 28px 32px; }
+  .hero .kicker { color: #ff8a8f; }
+  .hero h1 { margin: 6px 0 8px; font-size: 26px; font-weight: 600; }
+  .hero p { margin: 0; color: #d6d7db; max-width: 640px; }
+  .chips { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .chip { border: 1px solid rgba(255,255,255,.35); font-size: 12px; padding: 2px 10px; }
+  .modal-body { padding: 24px 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .modal-body h3 { font-size: 14px; margin: 0 0 8px; padding-left: 8px; border-left: 3px solid var(--hw-red); }
+  .modal-body ul { margin: 0; padding-left: 18px; color: var(--ink-2); }
+  .modal-body li { margin-bottom: 6px; }
+  .full { grid-column: 1 / -1; }
+  .modal-foot { padding: 16px 32px 24px; display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--line-2); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+  .stats div { background: #fff; padding: 16px; text-align: center; }
+  .stats b { display: block; font-size: 28px; color: var(--hw-red); font-weight: 600; }
+  .stats small { color: var(--ink-2); }
+  .review { list-style: none; padding: 0 !important; }
+  .review li { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line-2); padding: 8px 0; }
+
+  .disclaimer { font-size: 11px; color: var(--ink-3); padding: 6px 24px; background: #fff; border-top: 1px solid var(--line); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="utility" aria-hidden="true"><span>Consola</span><span>Centro de aprendizaje</span><span>Soporte</span><span>Español</span></div>
+  <header class="topbar">
+    <!-- Reemplazar por el logo oficial que entregue Huawei. No se dibuja su isotipo acá. -->
+    <div class="brand"><span class="brand-mark" aria-hidden="true">HC</span>Huawei Cloud <small>Blueprint · Arquitecto en juego</small></div>
+    <nav class="nav" aria-label="Principal">
+      <a href="#" aria-current="page">Escenarios</a><a href="#">Mi progreso</a><a href="#">Catálogo de servicios</a><a href="#">Certificaciones</a>
+    </nav>
+    <div class="spacer"></div>
+    <button class="btn">Iniciar sesión</button>
+    <button class="btn btn-primary">Registrarse</button>
+  </header>
+
+  <div class="gamebar">
+    <span class="level">NIVEL 100</span>
+    <span class="gtitle">El sitio institucional de una ONG, seguro y rápido en todo el mundo</span>
+    <div class="spacer"></div>
+    <span id="count" style="color:var(--ink-2)">0 de 4 casilleros</span>
+    <div class="progress" aria-hidden="true"><i id="bar"></i></div>
+    <div class="score"><small>Puntaje</small><b id="score">0</b></div>
+    <button class="btn" id="openCase">Ver caso</button>
+    <button class="btn btn-primary" id="finish">Finalizar</button>
+  </div>
+
+  <div class="main">
+    <div class="board-wrap" id="wrap">
+      <div class="board" id="board">
+        <svg id="edges" width="1400" height="700" aria-hidden="true"></svg>
+        <div class="group" style="left:220px;top:60px;width:1140px;height:600px">
+          <span class="group-label">Huawei Cloud</span>
+        </div>
+        <div class="subgroup" style="left:270px;top:90px;width:750px;height:440px"><span>Global</span></div>
+        <div class="subgroup" style="left:1040px;top:300px;width:300px;height:330px"><span>Región · LA-Santiago</span></div>
+      </div>
+      <div class="zoom" role="group" aria-label="Zoom">
+        <button id="zout" aria-label="Alejar">−</button><span id="zval">100%</span><button id="zin" aria-label="Acercar">+</button>
+      </div>
+    </div>
+
+    <aside class="palette" aria-label="Paleta de servicios">
+      <header>
+        <div class="kicker">Paleta</div>
+        <h2>Servicios de Huawei Cloud</h2>
+        <input class="search" id="search" placeholder="Buscar servicio…" aria-label="Buscar servicio" />
+        <p class="help">Arrastrá un servicio a un casillero, o elegí un casillero y después el servicio.</p>
+      </header>
+      <div class="plist" id="plist"></div>
+    </aside>
+  </div>
+  <div class="disclaimer">Mockup de diseño para revisión con Huawei Cloud. Contenido técnico y marca pendientes de validación.</div>
+</div>
+
+<section class="feedback" id="fb" aria-live="polite"></section>
+
+<div class="overlay show" id="brief" role="dialog" aria-modal="true" aria-labelledby="briefTitle">
+  <div class="modal">
+    <div class="hero">
+      <div class="kicker">Escenario · Nivel 100</div>
+      <h1 id="briefTitle">El sitio institucional de una ONG, seguro y rápido en todo el mundo</h1>
+      <p>Un sitio estático con dominio propio y HTTPS, para visitantes de todo el mundo, sin servidores y al menor costo posible.</p>
+      <div class="chips"><span class="chip">Redes</span><span class="chip">Almacenamiento</span><span class="chip">~5 min</span></div>
+    </div>
+    <div class="modal-body">
+      <div class="full">
+        <h3>Contexto</h3>
+        <p style="margin:0;color:var(--ink-2)">Una <b>ONG</b> tiene un sitio hecho solo con archivos estáticos: HTML, estilos, imágenes y PDF. Tiene que abrirse con su <b>dominio propio</b> (con y sin www), siempre por <b>HTTPS</b>, y lo visitan donantes de <b>todo el mundo</b>. No hay equipo de sistemas y el presupuesto es mínimo.</p>
+      </div>
+      <div><h3>Restricciones</h3><ul id="hardList"></ul></div>
+      <div><h3>Metas</h3><ul id="softList"></ul></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-primary" id="start">Empezar a diseñar</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="summary" role="dialog" aria-modal="true" aria-labelledby="sumTitle">
+  <div class="modal">
+    <div class="hero"><div class="kicker">Resumen</div><h1 id="sumTitle">¡Arquitectura completada!</h1><p id="sumText"></p></div>
+    <div class="modal-body">
+      <div class="full stats" id="stats"></div>
+      <div class="full"><h3>Repaso por casillero</h3><ul class="review" id="review"></ul></div>
+    </div>
+    <div class="modal-foot"><button class="btn" id="again">Jugar de nuevo</button><button class="btn btn-primary" id="closeSum">Siguiente escenario</button></div>
+  </div>
+</div>
+
+<script>
+/*
+ * Datos del mockup. Adaptación del escenario static-website-https a servicios de Huawei Cloud.
+ * TODO(verificar): los nombres y las justificaciones tienen que revisarlos especialistas de Huawei
+ * antes de pasar a content/ (cada "optimal" necesita su referencia a la documentación oficial).
+ */
+const OBJ = {
+  "no-servers": { kind: "hard", text: "Nadie en la organización puede administrar servidores, sistemas operativos ni parches." },
+  "https-own-domain": { kind: "hard", text: "El sitio se sirve solo por HTTPS y con el dominio propio, también sin www." },
+  "global-audience": { kind: "soft", text: "Visitantes de todo el mundo: la página tiene que cargar rápido aunque estén lejos." },
+  "low-cost": { kind: "soft", text: "Costo mínimo: con poco tráfico, pagar por uso y no por capacidad reservada." },
+};
+
+const CAT_COLOR = { "Cómputo": "#c7000b", "Almacenamiento": "#3f7d3a", "Redes": "#2f5fb3", "Seguridad y cumplimiento": "#6b3fa0" };
+const SERVICES = [
+  { id: "ecs", abbr: "ECS", name: "Elastic Cloud Server", desc: "Servidores virtuales", cat: "Cómputo" },
+  { id: "functiongraph", abbr: "FG", name: "FunctionGraph", desc: "Funciones sin servidor", cat: "Cómputo" },
+  { id: "obs", abbr: "OBS", name: "Object Storage Service", desc: "Almacenamiento de objetos", cat: "Almacenamiento" },
+  { id: "evs", abbr: "EVS", name: "Elastic Volume Service", desc: "Discos en bloque", cat: "Almacenamiento" },
+  { id: "sfs", abbr: "SFS", name: "Scalable File Service", desc: "Sistema de archivos compartido", cat: "Almacenamiento" },
+  { id: "dns", abbr: "DNS", name: "Domain Name Service", desc: "DNS administrado", cat: "Redes" },
+  { id: "cdn", abbr: "CDN", name: "Content Delivery Network", desc: "Entrega de contenido", cat: "Redes" },
+  { id: "elb", abbr: "ELB", name: "Elastic Load Balance", desc: "Balanceo de carga", cat: "Redes" },
+  { id: "ga", abbr: "GA", name: "Global Accelerator", desc: "Aceleración de red", cat: "Redes" },
+  { id: "scm", abbr: "SCM", name: "SSL Certificate Manager", desc: "Certificados SSL/TLS", cat: "Seguridad y cumplimiento" },
+  { id: "dew", abbr: "DEW", name: "Data Encryption Workshop", desc: "Claves de cifrado", cat: "Seguridad y cumplimiento" },
+  { id: "csms", abbr: "CSMS", name: "Cloud Secret Management", desc: "Gestión de secretos", cat: "Seguridad y cumplimiento" },
+];
+const byId = Object.fromEntries(SERVICES.map(s => [s.id, s]));
+
+const SLOTS = [
+  { id: "dns-slot", x: 310, y: 150, label: "Dominio", role: "Resuelve el dominio propio, también sin www, hacia la red que entrega el sitio.",
+    answers: { dns: { grade: "optimal", objectives: ["https-own-domain", "no-servers"], text: "DNS administrado: aloja la zona del dominio y la apunta hacia la red de entrega, sin servidores propios." } },
+    incorrect: { ga: "Acelera tráfico hacia balanceadores o servidores; no aloja los registros DNS del dominio." },
+    hints: ["Alguien tiene que traducir el nombre del dominio a una dirección.", "Buscá un servicio de DNS administrado."] },
+  { id: "cert-slot", x: 800, y: 110, label: "Certificado", role: "Emisión y gestión del certificado TLS del dominio que ven los visitantes.",
+    answers: { scm: { grade: "optimal", objectives: ["https-own-domain", "no-servers"], text: "Gestiona certificados SSL/TLS para el dominio y permite desplegarlos en la red de entrega de contenido." } },
+    incorrect: { dew: "Crea y controla claves para cifrar datos; no emite certificados TLS para un dominio.",
+                 csms: "Guarda secretos de aplicaciones, como contraseñas; no emite certificados TLS públicos." },
+    hints: ["Para HTTPS con tu dominio necesitás un certificado firmado por una autoridad reconocida."] },
+  { id: "edge-slot", x: 560, y: 310, label: "Borde", role: "Red global que atiende los pedidos HTTPS cerca de cada visitante y guarda copias en caché.",
+    answers: { cdn: { grade: "optimal", objectives: ["global-audience", "https-own-domain", "no-servers", "low-cost"], text: "Atiende a cada visitante desde un nodo cercano con copias en caché, acepta el dominio propio con su certificado y cobra por uso." },
+               ga: { grade: "acceptable", objectives: ["global-audience"], text: "Acerca el tráfico por la red troncal y baja la latencia, pero no guarda copias en caché ni sirve archivos del almacenamiento por sí solo: vas a necesitar algo más atrás." } },
+    incorrect: { elb: "Reparte pedidos entre servidores de una región: no guarda copias cerca de los visitantes." },
+    hints: ["Buscá algo que guarde copias del sitio cerca de cada visitante.", "Es una red de entrega de contenido."] },
+  { id: "store-slot", x: 1095, y: 380, label: "Archivos", role: "Almacenamiento privado y durable de HTML, CSS, imágenes y PDF.",
+    answers: { obs: { grade: "optimal", objectives: ["no-servers", "low-cost"], text: "Almacenamiento de objetos sin servidores, pagado por uso; el bucket queda privado y la red de entrega lo usa como origen." } },
+    incorrect: { ecs: { violates: "no-servers", text: "Podrías montar un servidor web, pero alguien tendría que administrar el sistema operativo y los parches." },
+                 evs: { violates: "no-servers", text: "Es un disco que se conecta a un servidor: para servir el sitio necesitarías uno." },
+                 sfs: { violates: "no-servers", text: "Es un sistema de archivos que se monta desde cómputo: necesitarías un servidor para servirlo por HTTP." } },
+    hints: ["Los archivos del sitio son objetos: se suben y se leen enteros."] },
+];
+const ACTORS = [
+  { id: "visitors", x: 40, y: 300, label: "Visitantes", icon: "users" },
+  { id: "editor", x: 40, y: 520, label: "Responsable de comunicación", icon: "user" },
+];
+const EDGES = [
+  ["editor", "store-slot", 1], ["visitors", "dns-slot", 2], ["visitors", "edge-slot", 3],
+  ["edge-slot", "cert-slot", 4], ["edge-slot", "store-slot", 5],
+];
+
+/* ---------- Estado ---------- */
+const state = { selectedSlot: null, selectedSvc: null, placed: {}, hintsUsed: {}, errors: 0, zoom: 1 };
+const $ = id => document.getElementById(id);
+
+function icon(s) { return `<span class="ico" style="background:${CAT_COLOR[s.cat]}">${s.abbr}</span>`; }
+function personSvg(multi) {
+  return `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#191919" stroke-width="1.6">${multi
+    ? '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.8.3 5 2.6 5 5.8"/>'
+    : '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/>'}</svg>`;
+}
+
+/* ---------- Render ---------- */
+function renderBoard() {
+  const board = $("board");
+  ACTORS.forEach(a => {
+    const el = document.createElement("div");
+    el.className = "actor"; el.id = a.id;
+    el.style.left = a.x + "px"; el.style.top = a.y + "px";
+    el.innerHTML = personSvg(a.icon === "users") + a.label;
+    board.appendChild(el);
+  });
+  SLOTS.forEach(s => {
+    const el = document.createElement("div");
+    el.className = "slot"; el.id = s.id; el.tabIndex = 0;
+    el.style.left = s.x + "px"; el.style.top = s.y + "px";
+    el.setAttribute("role", "button");
+    el.addEventListener("click", e => { if (!e.target.closest(".hint-btn")) selectSlot(s.id); });
+    el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectSlot(s.id); } });
+    el.addEventListener("dragover", e => { e.preventDefault(); el.classList.add("drop"); });
+    el.addEventListener("dragleave", () => el.classList.remove("drop"));
+    el.addEventListener("drop", e => { e.preventDefault(); el.classList.remove("drop"); placeService(s.id, e.dataTransfer.getData("text/plain")); });
+    board.appendChild(el);
+    paintSlot(s);
+  });
+  requestAnimationFrame(drawEdges);
+}
+
+function paintSlot(s) {
+  const el = $(s.id);
+  const p = state.placed[s.id];
+  const used = state.hintsUsed[s.id] || 0;
+  el.className = "slot" + (p ? " " + p.grade : "") + (state.selectedSlot === s.id ? " selected" : "");
+  const head = p ? { optimal: "Óptimo", acceptable: "Aceptable", incorrect: "Incorrecto" }[p.grade] : "+ Vacío";
+  const body = p ? `<div class="placed">${icon(byId[p.svc])}${byId[p.svc].name}</div>` : "Arrastrá o elegí un servicio";
+  el.setAttribute("aria-label", `Casillero ${s.label}: ${p ? byId[p.svc].name + ", " + head : "vacío"}. ${s.role}`);
+  el.innerHTML = `<div class="slot-head"><span>${head}</span><span>${s.label}</span></div>
+    <div class="slot-body">${body}</div>
+    <div class="slot-role">${s.role}</div>
+    <div class="slot-foot"><button class="btn-text hint-btn" data-slot="${s.id}">Ver pista (−15 pts)</button><span class="hints">Pistas ${used}/${s.hints.length}</span></div>`;
+  el.querySelector(".hint-btn").addEventListener("click", () => useHint(s.id));
+}
+
+function drawEdges() {
+  const svg = $("edges");
+  const center = id => {
+    const el = $(id);
+    return { x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop + el.offsetHeight / 2 };
+  };
+  svg.innerHTML = EDGES.map(([a, b, n]) => {
+    const p = center(a), q = center(b);
+    const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
+    return `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="#8a8e99" stroke-width="1.4" ${n === 4 ? 'stroke-dasharray="5 4"' : ""}/>
+      <circle class="step" cx="${mx}" cy="${my}" r="11"/><text class="step-t" x="${mx}" y="${my}">${n}</text>`;
+  }).join("");
+}
+
+function renderPalette(filter = "") {
+  const cats = {};
+  SERVICES.filter(s => (s.name + s.abbr + s.desc).toLowerCase().includes(filter.toLowerCase()))
+    .forEach(s => (cats[s.cat] ||= []).push(s));
+  $("plist").innerHTML = Object.entries(cats).map(([cat, list]) => `
+    <div class="cat"><h3>${cat}<span>${list.length}</span></h3>
+    ${list.map(s => `<button class="svc" draggable="true" data-id="${s.id}" aria-pressed="${state.selectedSvc === s.id}">
+      ${icon(s)}<span><b>${s.abbr}</b><small>${s.name}</small></span></button>`).join("")}
+    </div>`).join("");
+  $("plist").querySelectorAll(".svc").forEach(b => {
+    b.addEventListener("dragstart", e => e.dataTransfer.setData("text/plain", b.dataset.id));
+    b.addEventListener("click", () => {
+      if (state.selectedSlot) placeService(state.selectedSlot, b.dataset.id);
+      else { state.selectedSvc = state.selectedSvc === b.dataset.id ? null : b.dataset.id; renderPalette($("search").value); }
+    });
+  });
+}
+
+/* ---------- Comandos (mismos para arrastrar, tocar y teclado: ADR-0008) ---------- */
+function selectSlot(id) {
+  if (state.selectedSvc) { placeService(id, state.selectedSvc); return; }
+  const prev = state.selectedSlot;
+  state.selectedSlot = prev === id ? null : id;
+  SLOTS.forEach(paintSlot);
+  const p = state.placed[id];
+  if (p) showFeedback(id);
+}
+
+function evaluate(slot, svcId) {
+  const a = slot.answers[svcId];
+  if (a) return { grade: a.grade, text: a.text, objectives: a.objectives };
+  const inc = slot.incorrect[svcId];
+  if (inc) return typeof inc === "string" ? { grade: "incorrect", text: inc } : { grade: "incorrect", text: inc.text, violates: inc.violates };
+  return { grade: "incorrect", text: `${byId[svcId].name} no cumple el rol de este casillero: ${slot.role.charAt(0).toLowerCase() + slot.role.slice(1)}` };
+}
+
+function placeService(slotId, svcId) {
+  const slot = SLOTS.find(s => s.id === slotId);
+  const r = evaluate(slot, svcId);
+  if (r.grade === "incorrect") state.errors++;
+  state.placed[slotId] = { svc: svcId, ...r };
+  state.selectedSlot = null; state.selectedSvc = null;
+  SLOTS.forEach(paintSlot); renderPalette($("search").value); updateBar();
+  showFeedback(slotId);
+}
+
+function acceptAcceptable(slotId) { state.placed[slotId].accepted = true; hideFeedback(); }
+function retry(slotId) { delete state.placed[slotId]; state.selectedSlot = slotId; SLOTS.forEach(paintSlot); updateBar(); hideFeedback(); }
+
+function useHint(slotId) {
+  const slot = SLOTS.find(s => s.id === slotId);
+  const used = state.hintsUsed[slotId] || 0;
+  if (used < slot.hints.length) state.hintsUsed[slotId] = used + 1;
+  paintSlot(slot); updateBar();
+  const fb = $("fb");
+  fb.className = "feedback show";
+  fb.innerHTML = `<button class="fb-close" aria-label="Cerrar">×</button><div class="fb-grade">Pistas · ${slot.label}</div>
+    <h4>${slot.role}</h4><ol style="margin:0;padding-left:18px;color:var(--ink-2)">${slot.hints.slice(0, state.hintsUsed[slotId]).map(h => `<li>${h}</li>`).join("")}</ol>`;
+  fb.querySelector(".fb-close").onclick = hideFeedback;
+}
+
+/* ---------- Feedback y puntaje ---------- */
+function showFeedback(slotId) {
+  const p = state.placed[slotId], s = byId[p.svc], fb = $("fb");
+  const label = { optimal: "Óptimo", acceptable: "Aceptable", incorrect: "Incorrecto" }[p.grade];
+  const tags = p.violates
+    ? `<span class="tag-bad">Viola: ${OBJ[p.violates].text}</span>`
+    : (p.objectives || []).map(o => `<span class="tag-ok">${OBJ[o].text}</span>`).join("");
+  const actions = p.grade === "acceptable" && !p.accepted
+    ? `<div class="fb-actions"><button class="btn btn-primary" data-a="keep">Me quedo con esta</button><button class="btn" data-a="retry">Probar otra</button></div>`
+    : p.grade === "incorrect" ? `<div class="fb-actions"><button class="btn btn-primary" data-a="retry">Probar otra</button></div>` : "";
+  fb.className = "feedback show " + p.grade;
+  fb.innerHTML = `<button class="fb-close" aria-label="Cerrar">×</button>
+    <div class="fb-grade">${label}</div><h4>${s.name}</h4><p>${p.text}</p>
+    ${tags ? `<div class="tags">${tags}</div>` : ""}${actions}`;
+  fb.querySelector(".fb-close").onclick = hideFeedback;
+  fb.querySelectorAll("[data-a]").forEach(b => b.onclick = () => b.dataset.a === "keep" ? acceptAcceptable(slotId) : retry(slotId));
+}
+function hideFeedback() { $("fb").className = "feedback"; }
+
+function computeScore() {
+  let pts = 0;
+  for (const s of SLOTS) {
+    const p = state.placed[s.id];
+    if (p?.grade === "optimal") pts += 100;
+    else if (p?.grade === "acceptable") pts += 60;
+    pts -= 15 * (state.hintsUsed[s.id] || 0);
+  }
+  return Math.max(0, pts - 10 * state.errors);
+}
+function updateBar() {
+  const done = SLOTS.filter(s => state.placed[s.id] && state.placed[s.id].grade !== "incorrect").length;
+  $("count").textContent = `${done} de ${SLOTS.length} casilleros`;
+  $("bar").style.width = (100 * done / SLOTS.length) + "%";
+  $("score").textContent = computeScore();
+}
+
+function finish() {
+  hideFeedback();
+  const optimal = SLOTS.filter(s => state.placed[s.id]?.grade === "optimal").length;
+  const max = SLOTS.length * 100, score = computeScore();
+  $("sumText").textContent = optimal === SLOTS.length
+    ? "Diseñaste un sitio estático global, con HTTPS y sin servidores, usando servicios de Huawei Cloud."
+    : "Te quedan casilleros por mejorar. Revisá el repaso y volvé a intentarlo.";
+  $("stats").innerHTML = `<div><b>${score}</b><small>de ${max} puntos</small></div>
+    <div><b>${optimal}/${SLOTS.length}</b><small>casilleros óptimos</small></div>
+    <div><b>+${Math.round(score / 4)}</b><small>XP ganada</small></div>`;
+  $("review").innerHTML = SLOTS.map(s => {
+    const p = state.placed[s.id];
+    const best = Object.keys(s.answers).find(k => s.answers[k].grade === "optimal");
+    const g = p ? { optimal: "✓ Óptimo", acceptable: "~ Aceptable", incorrect: "✕ Incorrecto" }[p.grade] : "— Sin completar";
+    return `<li><span><b>${s.label}</b> · ${p ? byId[p.svc].name : "—"}</span><span>${g}${p?.grade !== "optimal" ? ` · óptimo: ${byId[best].abbr}` : ""}</span></li>`;
+  }).join("");
+  $("summary").classList.add("show");
+}
+
+/* ---------- Arranque ---------- */
+Object.entries(OBJ).forEach(([, o]) => {
+  const li = document.createElement("li"); li.textContent = o.text;
+  $(o.kind === "hard" ? "hardList" : "softList").appendChild(li);
+});
+renderBoard(); renderPalette();
+$("search").addEventListener("input", e => renderPalette(e.target.value));
+$("start").onclick = () => $("brief").classList.remove("show");
+$("openCase").onclick = () => $("brief").classList.add("show");
+$("finish").onclick = finish;
+$("closeSum").onclick = () => $("summary").classList.remove("show");
+$("again").onclick = () => { Object.assign(state, { placed: {}, hintsUsed: {}, errors: 0, selectedSlot: null }); SLOTS.forEach(paintSlot); updateBar(); $("summary").classList.remove("show"); };
+const setZoom = z => { state.zoom = Math.min(1.5, Math.max(.5, z)); $("board").style.transform = `scale(${state.zoom})`; $("zval").textContent = Math.round(state.zoom * 100) + "%"; };
+$("zin").onclick = () => setZoom(state.zoom + .1);
+$("zout").onclick = () => setZoom(state.zoom - .1);
+document.addEventListener("keydown", e => { if (e.key === "Escape") { hideFeedback(); $("brief").classList.remove("show"); $("summary").classList.remove("show"); } });
+</script>
+</body>
+</html>
