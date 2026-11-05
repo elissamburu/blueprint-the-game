@@ -21,7 +21,7 @@ El escenario es una adaptación de `static-website-https` (sitio estático de un
 ## Pendiente antes de mostrarlo como producto
 
 - **Marca**: el logo es un marcador ("HC" sobre rojo). Reemplazarlo por el asset oficial que entregue Huawei y confirmar con ellos colores y tipografía. El rojo `#c7000b` y la fuente HarmonyOS Sans (si está instalada; si no, la del sistema) son aproximaciones.
-- **Íconos**: los servicios usan cuadros con la sigla. Reemplazar por los íconos oficiales de arquitectura de Huawei Cloud si los autorizan.
+- **Íconos**: los servicios usan cuadros con la sigla. Huawei no publica un paquete descargable de íconos de arquitectura, como sí hace AWS: los íconos están dentro de su herramienta de diseño, el Design Center de InnoStage Workbench. Hay que pedírselos al equipo de Huawei junto con la autorización de uso. Cuando estén, se copian a [icons/](icons/README.md) con el nombre `<id>.svg` y el mockup los toma solo.
 - **Contenido técnico — TODO(verificar)**: los nombres de servicios y las justificaciones son genéricas y no tienen referencias a la documentación oficial. En particular:
   - Que DNS resuelva el dominio raíz (sin `www`) hacia la CDN.
   - Que SSL Certificate Manager despliegue el certificado en la CDN y cómo se renueva.
