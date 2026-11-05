@@ -14,6 +14,7 @@ Abrí [index.html](index.html) en el navegador (doble clic, o desde PowerShell: 
 - Arrastrar, o elegir casillero y después servicio (los mismos comandos, [ADR-0008](../../../adr/0008-interaccion-desacoplada.md)).
 - Feedback óptimo (verde), aceptable (naranja, en el casillero "Borde" con Global Accelerator) e incorrecto (rojo, con "Viola: …" en "Archivos" con ECS/EVS/SFS).
 - Pistas con penalización, puntaje y resumen final.
+- **Catálogo de servicios** (menú superior, o `index.html#catalogo`): 21 servicios en las 7 categorías del portal, con buscador, filtro por categoría y "Solo los de este escenario". Cada ficha muestra qué es el servicio, cuándo conviene, cuándo no, en qué escenario aparece y un enlace a su página de producto. Los servicios que colocaste como óptimos en el juego quedan marcados como "Dominado".
 
 El escenario es una adaptación de `static-website-https` (sitio estático de una ONG con HTTPS) a OBS, CDN, DNS y SSL Certificate Manager.
 
@@ -26,4 +27,5 @@ El escenario es una adaptación de `static-website-https` (sitio estático de un
   - Que SSL Certificate Manager despliegue el certificado en la CDN y cómo se renueva.
   - Que la CDN use un bucket privado de OBS como origen.
   - El grado "aceptable" de Global Accelerator en el borde.
+  - Las descripciones del catálogo ("qué es", "cuándo conviene", "cuándo no"). Los enlaces apuntan a las páginas de producto de `huaweicloud.com/intl/es-us/product/`, que respondieron bien el 05/11/2026. CSMS enlaza a DEW y RDS a `mysql.html`, porque no tienen página propia con esos nombres.
 - **Alcance**: una edición multi-nube real implica catálogo, íconos, `kind` de grupos y contenido por proveedor. Eso no está en el [roadmap](../../../05-roadmap.md) y necesitaría un ADR propio.

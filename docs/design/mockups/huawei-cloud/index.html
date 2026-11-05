@@ -164,6 +164,56 @@
   .review { list-style: none; padding: 0 !important; }
   .review li { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line-2); padding: 8px 0; }
 
+  /* ---------- Catálogo de servicios ---------- */
+  .catalog { flex: 1; overflow: auto; display: none; }
+  .app.view-catalog .catalog { display: block; }
+  .app.view-catalog .gamebar, .app.view-catalog .main { display: none; }
+  .cat-hero { background: linear-gradient(110deg, #1a1a1a 0%, #2b2b2b 55%, #5a0005 100%); color: #fff; padding: 32px 48px; }
+  .cat-hero .kicker { color: #ff8a8f; }
+  .cat-hero h1 { margin: 6px 0 6px; font-size: 28px; font-weight: 600; }
+  .cat-hero p { margin: 0; color: #d6d7db; max-width: 720px; }
+  .cat-stats { display: flex; gap: 40px; margin-top: 18px; }
+  .cat-stats b { display: block; font-size: 24px; font-weight: 600; }
+  .cat-stats small { color: #d6d7db; }
+  .cat-layout { display: grid; grid-template-columns: 220px 1fr; gap: 32px; padding: 24px 48px 48px; }
+  .cat-side h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); margin: 0 0 8px; }
+  .cat-side button { display: flex; justify-content: space-between; width: 100%; border: 0; border-left: 2px solid transparent; background: none; padding: 8px 12px; text-align: left; color: var(--ink); }
+  .cat-side button:hover { color: var(--hw-red); }
+  .cat-side button[aria-pressed="true"] { border-left-color: var(--hw-red); color: var(--hw-red); background: var(--hw-red-soft); font-weight: 600; }
+  .cat-side button span { color: var(--ink-3); font-weight: 400; }
+  .cat-side label { display: flex; gap: 8px; align-items: center; margin-top: 16px; font-size: 13px; color: var(--ink-2); }
+  .cat-tools { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
+  .cat-tools .search { max-width: 420px; }
+  .cat-tools small { color: var(--ink-2); }
+  .cat-section h2 { font-size: 18px; font-weight: 600; margin: 8px 0 12px; padding-left: 10px; border-left: 3px solid var(--hw-red); }
+  .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .card { background: #fff; border: 1px solid var(--line); padding: 18px; text-align: left; display: flex; flex-direction: column; gap: 8px; transition: box-shadow .15s, border-color .15s; width: 100%; }
+  .card:hover { border-color: var(--hw-red); box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+  .card-top { display: flex; align-items: center; gap: 12px; }
+  .card-top .ico { width: 40px; height: 40px; font-size: 11px; }
+  .card b { font-size: 15px; display: block; }
+  .card small { color: var(--ink-3); font-size: 12px; }
+  .card p { margin: 0; color: var(--ink-2); font-size: 13px; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
+  .badge { font-size: 11px; padding: 1px 8px; border: 1px solid var(--line); color: var(--ink-2); }
+  .badge.mastered { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
+  .badge.inscenario { border-color: var(--hw-red); color: var(--hw-red); }
+
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 460px; background: #fff; border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0,0,0,.12); z-index: 20; transform: translateX(100%); transition: transform .2s; overflow: auto; }
+  .drawer.show { transform: none; }
+  .drawer-head { padding: 24px; border-bottom: 1px solid var(--line-2); display: flex; gap: 14px; align-items: center; border-top: 4px solid var(--hw-red); }
+  .drawer-head .ico { width: 48px; height: 48px; font-size: 12px; }
+  .drawer-head h2 { margin: 0; font-size: 20px; font-weight: 600; }
+  .drawer-head small { color: var(--ink-3); }
+  .drawer-body { padding: 8px 24px 24px; }
+  .drawer-body h3 { font-size: 13px; margin: 18px 0 6px; padding-left: 8px; border-left: 3px solid var(--hw-red); }
+  .drawer-body p, .drawer-body ul { margin: 0; color: var(--ink-2); }
+  .drawer-body ul { padding-left: 18px; }
+  .drawer-body li { margin-bottom: 4px; }
+  .drawer .fb-close { top: 14px; right: 16px; }
+  .drawer a.doc { color: var(--hw-red); text-decoration: none; font-weight: 600; }
+  .drawer a.doc:hover { text-decoration: underline; }
+
   .disclaimer { font-size: 11px; color: var(--ink-3); padding: 6px 24px; background: #fff; border-top: 1px solid var(--line); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>
@@ -175,7 +225,7 @@
     <!-- Reemplazar por el logo oficial que entregue Huawei. No se dibuja su isotipo acá. -->
     <div class="brand"><span class="brand-mark" aria-hidden="true">HC</span>Huawei Cloud <small>Blueprint · Arquitecto en juego</small></div>
     <nav class="nav" aria-label="Principal">
-      <a href="#" aria-current="page">Escenarios</a><a href="#">Mi progreso</a><a href="#">Catálogo de servicios</a><a href="#">Certificaciones</a>
+      <a href="#juego" data-view="game" aria-current="page">Escenarios</a><a href="#">Mi progreso</a><a href="#catalogo" data-view="catalog">Catálogo de servicios</a><a href="#">Certificaciones</a>
     </nav>
     <div class="spacer"></div>
     <button class="btn">Iniciar sesión</button>
@@ -218,10 +268,34 @@
       <div class="plist" id="plist"></div>
     </aside>
   </div>
+
+  <main class="catalog" id="catalog" aria-labelledby="catTitle">
+    <div class="cat-hero">
+      <div class="kicker">Catálogo</div>
+      <h1 id="catTitle">Servicios de Huawei Cloud</h1>
+      <p>Qué hace cada servicio, cuándo conviene y cuándo no. Los servicios que colocás como óptimos en un escenario quedan marcados como dominados.</p>
+      <div class="cat-stats" id="catStats"></div>
+    </div>
+    <div class="cat-layout">
+      <nav class="cat-side" aria-label="Categorías">
+        <h3>Categorías</h3>
+        <div id="catFilters"></div>
+        <label><input type="checkbox" id="onlyScenario" /> Solo los de este escenario</label>
+      </nav>
+      <div>
+        <div class="cat-tools">
+          <input class="search" id="catSearch" placeholder="Buscar por nombre, sigla o uso…" aria-label="Buscar en el catálogo" />
+          <small id="catCount" aria-live="polite"></small>
+        </div>
+        <div id="catList"></div>
+      </div>
+    </div>
+  </main>
   <div class="disclaimer">Mockup de diseño para revisión con Huawei Cloud. Contenido técnico y marca pendientes de validación.</div>
 </div>
 
 <section class="feedback" id="fb" aria-live="polite"></section>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="false" aria-labelledby="drawerTitle"></aside>
 
 <div class="overlay show" id="brief" role="dialog" aria-modal="true" aria-labelledby="briefTitle">
   <div class="modal">
@@ -267,22 +341,104 @@ const OBJ = {
   "low-cost": { kind: "soft", text: "Costo mínimo: con poco tráfico, pagar por uso y no por capacidad reservada." },
 };
 
-const CAT_COLOR = { "Cómputo": "#c7000b", "Almacenamiento": "#3f7d3a", "Redes": "#2f5fb3", "Seguridad y cumplimiento": "#6b3fa0" };
+const CAT_COLOR = {
+  "Cómputo": "#c7000b", "Contenedores": "#d0541b", "Almacenamiento": "#3f7d3a", "Redes": "#2f5fb3",
+  "Bases de datos": "#1b7f8c", "Seguridad y cumplimiento": "#6b3fa0", "Middleware": "#7a6a1f",
+};
+const PRODUCT = p => `https://www.huaweicloud.com/intl/es-us/product/${p}.html`;
+/*
+ * Catálogo del mockup. TODO(verificar): descripciones generales, a revisar por Huawei. Los enlaces
+ * apuntan a la página de producto del portal en español (verificados el 05/11/2026).
+ */
 const SERVICES = [
-  { id: "ecs", abbr: "ECS", name: "Elastic Cloud Server", desc: "Servidores virtuales", cat: "Cómputo" },
-  { id: "functiongraph", abbr: "FG", name: "FunctionGraph", desc: "Funciones sin servidor", cat: "Cómputo" },
-  { id: "obs", abbr: "OBS", name: "Object Storage Service", desc: "Almacenamiento de objetos", cat: "Almacenamiento" },
-  { id: "evs", abbr: "EVS", name: "Elastic Volume Service", desc: "Discos en bloque", cat: "Almacenamiento" },
-  { id: "sfs", abbr: "SFS", name: "Scalable File Service", desc: "Sistema de archivos compartido", cat: "Almacenamiento" },
-  { id: "dns", abbr: "DNS", name: "Domain Name Service", desc: "DNS administrado", cat: "Redes" },
-  { id: "cdn", abbr: "CDN", name: "Content Delivery Network", desc: "Entrega de contenido", cat: "Redes" },
-  { id: "elb", abbr: "ELB", name: "Elastic Load Balance", desc: "Balanceo de carga", cat: "Redes" },
-  { id: "ga", abbr: "GA", name: "Global Accelerator", desc: "Aceleración de red", cat: "Redes" },
-  { id: "scm", abbr: "SCM", name: "SSL Certificate Manager", desc: "Certificados SSL/TLS", cat: "Seguridad y cumplimiento" },
-  { id: "dew", abbr: "DEW", name: "Data Encryption Workshop", desc: "Claves de cifrado", cat: "Seguridad y cumplimiento" },
-  { id: "csms", abbr: "CSMS", name: "Cloud Secret Management", desc: "Gestión de secretos", cat: "Seguridad y cumplimiento" },
+  { id: "ecs", abbr: "ECS", name: "Elastic Cloud Server", desc: "Servidores virtuales", cat: "Cómputo", url: PRODUCT("ecs"),
+    what: "Máquinas virtuales con CPU, memoria, disco y red configurables. Vos administrás el sistema operativo y lo que corre encima.",
+    when: ["Aplicaciones que necesitan control total del sistema operativo.", "Cargas que no encajan en servicios administrados."],
+    whenNot: ["Cuando nadie puede administrar parches ni sistemas operativos.", "Para servir solo archivos estáticos."] },
+  { id: "functiongraph", abbr: "FG", name: "FunctionGraph", desc: "Funciones sin servidor", cat: "Cómputo", url: PRODUCT("functiongraph"),
+    what: "Ejecuta código en respuesta a eventos o pedidos, sin administrar servidores, y se paga por ejecución.",
+    when: ["Procesamiento por eventos (archivos subidos, mensajes, horarios).", "APIs livianas con tráfico variable."],
+    whenNot: ["Procesos muy largos o con estado en memoria."] },
+  { id: "cce", abbr: "CCE", name: "Cloud Container Engine", desc: "Kubernetes administrado", cat: "Contenedores", url: PRODUCT("cce"),
+    what: "Clústeres de Kubernetes administrados para desplegar y escalar aplicaciones en contenedores.",
+    when: ["Microservicios en contenedores.", "Equipos que ya trabajan con Kubernetes."],
+    whenNot: ["Sitios estáticos o cargas chicas sin equipo que opere el clúster."] },
+  { id: "obs", abbr: "OBS", name: "Object Storage Service", desc: "Almacenamiento de objetos", cat: "Almacenamiento", url: PRODUCT("obs"),
+    what: "Guarda archivos como objetos en buckets, con alta durabilidad y pago por lo almacenado y transferido.",
+    when: ["Archivos de un sitio estático, imágenes, documentos y backups.", "Origen de una red de entrega de contenido."],
+    whenNot: ["Como disco de un sistema operativo o de una base de datos."] },
+  { id: "evs", abbr: "EVS", name: "Elastic Volume Service", desc: "Discos en bloque", cat: "Almacenamiento", url: PRODUCT("evs"),
+    what: "Discos en bloque que se conectan a servidores virtuales, como un disco rígido en la nube.",
+    when: ["Disco del sistema y de datos de un servidor.", "Bases de datos instaladas en un servidor."],
+    whenNot: ["Para compartir archivos entre muchos servidores o servirlos por HTTP sin un servidor."] },
+  { id: "sfs", abbr: "SFS", name: "Scalable File Service", desc: "Sistema de archivos compartido", cat: "Almacenamiento", url: PRODUCT("sfs"),
+    what: "Sistema de archivos compartido que varios servidores montan al mismo tiempo.",
+    when: ["Archivos compartidos entre varias instancias o contenedores."],
+    whenNot: ["Cuando no hay cómputo que monte el sistema de archivos."] },
+  { id: "vpc", abbr: "VPC", name: "Virtual Private Cloud", desc: "Red privada aislada", cat: "Redes", url: PRODUCT("vpc"),
+    what: "Red virtual aislada con subredes, tablas de ruteo y grupos de seguridad propios.",
+    when: ["Toda carga con servidores, bases de datos o contenedores."],
+    whenNot: ["No reemplaza a la red de entrega de contenido ni al DNS."] },
+  { id: "dns", abbr: "DNS", name: "Domain Name Service", desc: "DNS administrado", cat: "Redes", url: PRODUCT("dns"),
+    what: "Aloja las zonas de tus dominios y responde las consultas que traducen nombres a direcciones.",
+    when: ["Publicar un dominio propio hacia servicios de la nube.", "Zonas privadas dentro de una VPC."],
+    whenNot: ["No acelera ni guarda en caché el contenido."] },
+  { id: "cdn", abbr: "CDN", name: "Content Delivery Network", desc: "Entrega de contenido", cat: "Redes", url: PRODUCT("cdn"),
+    what: "Red de nodos distribuidos que guarda copias del contenido cerca de los usuarios y les responde desde ahí.",
+    when: ["Sitios y archivos para usuarios en muchos países.", "Bajar la carga y el costo del origen."],
+    whenNot: ["Tráfico que no se puede guardar en caché y solo necesita una ruta más rápida."] },
+  { id: "elb", abbr: "ELB", name: "Elastic Load Balance", desc: "Balanceo de carga", cat: "Redes", url: PRODUCT("elb"),
+    what: "Reparte el tráfico entre varios servidores o contenedores de una región y deja de enviarlo a los que fallan.",
+    when: ["Aplicaciones con varias instancias detrás de un único punto de entrada."],
+    whenNot: ["Para guardar copias del contenido cerca de usuarios de otros países."] },
+  { id: "ga", abbr: "GA", name: "Global Accelerator", desc: "Aceleración de red", cat: "Redes", url: PRODUCT("ga"),
+    what: "Lleva el tráfico de los usuarios por la red troncal hacia los destinos de tus regiones para bajar la latencia.",
+    when: ["Aplicaciones dinámicas o juegos con usuarios en varias regiones."],
+    whenNot: ["Para servir archivos estáticos desde caché."] },
+  { id: "rds", abbr: "RDS", name: "Relational Database Service", desc: "Bases relacionales administradas", cat: "Bases de datos", url: PRODUCT("mysql"),
+    what: "Bases de datos relacionales administradas (como MySQL o PostgreSQL), con backups y alta disponibilidad.",
+    when: ["Aplicaciones transaccionales con esquema relacional."],
+    whenNot: ["Sitios sin datos dinámicos."] },
+  { id: "gaussdb", abbr: "GDB", name: "GaussDB", desc: "Base de datos distribuida", cat: "Bases de datos", url: PRODUCT("gaussdb"),
+    what: "Base de datos relacional distribuida de Huawei, pensada para alta disponibilidad y grandes volúmenes.",
+    when: ["Cargas críticas que necesitan escalar más allá de una sola instancia."],
+    whenNot: ["Proyectos chicos donde una base administrada simple alcanza."] },
+  { id: "dcs", abbr: "DCS", name: "Distributed Cache Service", desc: "Caché en memoria", cat: "Bases de datos", url: PRODUCT("dcs"),
+    what: "Caché en memoria administrada, compatible con Redis, para respuestas muy rápidas.",
+    when: ["Sesiones, rankings y consultas frecuentes."],
+    whenNot: ["Como almacenamiento principal y durable de los datos."] },
+  { id: "scm", abbr: "SCM", name: "SSL Certificate Manager", desc: "Certificados SSL/TLS", cat: "Seguridad y cumplimiento", url: PRODUCT("scm"),
+    what: "Gestiona certificados SSL/TLS para tus dominios y ayuda a desplegarlos en otros servicios de la nube.",
+    when: ["Servir un dominio propio por HTTPS."],
+    whenNot: ["Para cifrar datos guardados: para eso están las claves de cifrado."] },
+  { id: "dew", abbr: "DEW", name: "Data Encryption Workshop", desc: "Claves de cifrado", cat: "Seguridad y cumplimiento", url: PRODUCT("dew"),
+    what: "Conjunto de servicios para crear y controlar claves de cifrado y proteger datos sensibles.",
+    when: ["Cifrar datos en discos, buckets y bases de datos con claves propias."],
+    whenNot: ["No emite certificados TLS para un dominio."] },
+  { id: "csms", abbr: "CSMS", name: "Cloud Secret Management", desc: "Gestión de secretos", cat: "Seguridad y cumplimiento", url: PRODUCT("dew"),
+    what: "Guarda y rota secretos de aplicaciones, como contraseñas de bases de datos o claves de API. Forma parte de DEW.",
+    when: ["Sacar credenciales del código y de los archivos de configuración."],
+    whenNot: ["No emite certificados TLS públicos."] },
+  { id: "waf", abbr: "WAF", name: "Web Application Firewall", desc: "Firewall de aplicaciones web", cat: "Seguridad y cumplimiento", url: PRODUCT("waf"),
+    what: "Filtra pedidos HTTP maliciosos, como inyecciones o bots, antes de que lleguen a la aplicación.",
+    when: ["Aplicaciones web expuestas a internet con formularios o APIs."],
+    whenNot: ["No reemplaza la gestión de identidades ni los certificados."] },
+  { id: "iam", abbr: "IAM", name: "Identity and Access Management", desc: "Identidades y permisos", cat: "Seguridad y cumplimiento", url: PRODUCT("iam"),
+    what: "Define usuarios, grupos y políticas que controlan quién puede hacer qué sobre cada recurso.",
+    when: ["Siempre: aplicar mínimo privilegio a personas y servicios."],
+    whenNot: ["No autentica a los usuarios finales de tu aplicación."] },
+  { id: "apig", abbr: "APIG", name: "API Gateway", desc: "Publicación de APIs", cat: "Middleware", url: PRODUCT("apig"),
+    what: "Publica, protege y limita APIs delante de funciones, contenedores o servidores.",
+    when: ["Exponer APIs con autenticación, cuotas y control de versiones."],
+    whenNot: ["Para servir archivos estáticos de un sitio."] },
+  { id: "smn", abbr: "SMN", name: "Simple Message Notification", desc: "Notificaciones", cat: "Middleware", url: PRODUCT("smn"),
+    what: "Envía notificaciones a suscriptores por correo, SMS, HTTP o funciones cuando ocurre un evento.",
+    when: ["Alertas y avisos desacoplados entre componentes."],
+    whenNot: ["Colas que necesitan guardar y reprocesar mensajes."] },
 ];
 const byId = Object.fromEntries(SERVICES.map(s => [s.id, s]));
+/* La paleta del escenario solo muestra estos servicios (en el juego real lo decide palette.mode). */
+const PALETTE = ["ecs", "functiongraph", "obs", "evs", "sfs", "dns", "cdn", "elb", "ga", "scm", "dew", "csms"];
 
 const SLOTS = [
   { id: "dns-slot", x: 310, y: 150, label: "Dominio", role: "Resuelve el dominio propio, también sin www, hacia la red que entrega el sitio.",
@@ -383,7 +539,7 @@ function drawEdges() {
 
 function renderPalette(filter = "") {
   const cats = {};
-  SERVICES.filter(s => (s.name + s.abbr + s.desc).toLowerCase().includes(filter.toLowerCase()))
+  PALETTE.map(id => byId[id]).filter(s => (s.name + s.abbr + s.desc).toLowerCase().includes(filter.toLowerCase()))
     .forEach(s => (cats[s.cat] ||= []).push(s));
   $("plist").innerHTML = Object.entries(cats).map(([cat, list]) => `
     <div class="cat"><h3>${cat}<span>${list.length}</span></h3>
@@ -497,7 +653,75 @@ function finish() {
   $("summary").classList.add("show");
 }
 
+/* ---------- Catálogo ---------- */
+const catState = { cat: "Todas", q: "", only: false };
+const CATS = Object.keys(CAT_COLOR);
+const SCENARIO_TITLE = "El sitio institucional de una ONG";
+const mastered = id => Object.values(state.placed).some(p => p.svc === id && p.grade === "optimal");
+const optimalSlotOf = id => SLOTS.find(s => s.answers[id]?.grade === "optimal");
+
+function catalogMatches() {
+  const q = catState.q.toLowerCase();
+  return SERVICES.filter(s =>
+    (catState.cat === "Todas" || s.cat === catState.cat) &&
+    (!catState.only || PALETTE.includes(s.id)) &&
+    (s.name + s.abbr + s.desc + s.what + s.when.join(" ")).toLowerCase().includes(q));
+}
+
+function renderCatalog() {
+  const total = SERVICES.length, dom = SERVICES.filter(s => mastered(s.id)).length;
+  $("catStats").innerHTML = `<div><b>${total}</b><small>servicios</small></div><div><b>${CATS.length}</b><small>categorías</small></div><div><b>${dom}</b><small>dominados por vos</small></div>`;
+  const counts = c => SERVICES.filter(s => c === "Todas" || s.cat === c).length;
+  $("catFilters").innerHTML = ["Todas", ...CATS].map(c =>
+    `<button data-cat="${c}" aria-pressed="${catState.cat === c}">${c}<span>${counts(c)}</span></button>`).join("");
+  $("catFilters").querySelectorAll("button").forEach(b => b.onclick = () => { catState.cat = b.dataset.cat; renderCatalog(); });
+
+  const list = catalogMatches();
+  $("catCount").textContent = `${list.length} ${list.length === 1 ? "servicio" : "servicios"}`;
+  const groups = CATS.map(c => [c, list.filter(s => s.cat === c)]).filter(([, l]) => l.length);
+  $("catList").innerHTML = groups.length ? groups.map(([c, l]) => `
+    <section class="cat-section"><h2>${c}</h2><div class="cat-grid">
+      ${l.map(s => `<button class="card" data-id="${s.id}">
+        <div class="card-top">${icon(s)}<span><b>${s.abbr}</b><small>${s.name}</small></span></div>
+        <p>${s.what}</p>
+        <div class="badges">${mastered(s.id) ? '<span class="badge mastered">✓ Dominado</span>' : ""}${PALETTE.includes(s.id) ? '<span class="badge inscenario">En el escenario actual</span>' : ""}<span class="badge">${s.desc}</span></div>
+      </button>`).join("")}
+    </div></section>`).join("") : '<p style="color:var(--ink-2)">No hay servicios que coincidan con la búsqueda.</p>';
+  $("catList").querySelectorAll(".card").forEach(b => b.onclick = () => openService(b.dataset.id));
+}
+
+function openService(id) {
+  const s = byId[id], slot = optimalSlotOf(id), d = $("drawer");
+  d.innerHTML = `<button class="fb-close" aria-label="Cerrar">×</button>
+    <div class="drawer-head">${icon(s)}<div><small>${s.cat}</small><h2 id="drawerTitle">${s.name}</h2><small>${s.abbr} · ${s.desc}</small></div></div>
+    <div class="drawer-body">
+      <h3>Qué es</h3><p>${s.what}</p>
+      <h3>Cuándo conviene</h3><ul>${s.when.map(w => `<li>${w}</li>`).join("")}</ul>
+      <h3>Cuándo no</h3><ul>${s.whenNot.map(w => `<li>${w}</li>`).join("")}</ul>
+      <h3>En los escenarios</h3>
+      <p>${slot ? `Óptimo en <b>${SCENARIO_TITLE}</b>, casillero <b>${slot.label}</b>.${mastered(id) ? " Ya lo dominaste." : " Todavía no lo colocaste."}`
+        : PALETTE.includes(id) ? `Aparece en la paleta de <b>${SCENARIO_TITLE}</b> como alternativa.` : "Todavía no aparece en ningún escenario."}</p>
+      <h3>Documentación oficial</h3>
+      <p><a class="doc" href="${s.url}" target="_blank" rel="noopener noreferrer">Página del producto en Huawei Cloud ↗</a></p>
+    </div>`;
+  d.classList.add("show");
+  d.querySelector(".fb-close").onclick = closeService;
+  d.querySelector(".fb-close").focus();
+}
+function closeService() { $("drawer").classList.remove("show"); }
+
+function setView(view) {
+  document.querySelector(".app").classList.toggle("view-catalog", view === "catalog");
+  document.querySelectorAll(".nav a[data-view]").forEach(a => a.toggleAttribute("aria-current", a.dataset.view === view));
+  hideFeedback(); closeService();
+  if (view === "catalog") { $("brief").classList.remove("show"); renderCatalog(); }
+}
+
 /* ---------- Arranque ---------- */
+document.querySelectorAll(".nav a[data-view]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); history.replaceState(null, "", a.getAttribute("href")); setView(a.dataset.view); }));
+$("catSearch").addEventListener("input", e => { catState.q = e.target.value; renderCatalog(); });
+$("onlyScenario").addEventListener("change", e => { catState.only = e.target.checked; renderCatalog(); });
+if (location.hash === "#catalogo") setView("catalog");
 Object.entries(OBJ).forEach(([, o]) => {
   const li = document.createElement("li"); li.textContent = o.text;
   $(o.kind === "hard" ? "hardList" : "softList").appendChild(li);
@@ -512,7 +736,7 @@ $("again").onclick = () => { Object.assign(state, { placed: {}, hintsUsed: {}, e
 const setZoom = z => { state.zoom = Math.min(1.5, Math.max(.5, z)); $("board").style.transform = `scale(${state.zoom})`; $("zval").textContent = Math.round(state.zoom * 100) + "%"; };
 $("zin").onclick = () => setZoom(state.zoom + .1);
 $("zout").onclick = () => setZoom(state.zoom - .1);
-document.addEventListener("keydown", e => { if (e.key === "Escape") { hideFeedback(); $("brief").classList.remove("show"); $("summary").classList.remove("show"); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { hideFeedback(); closeService(); $("brief").classList.remove("show"); $("summary").classList.remove("show"); } });
 </script>
 </body>
 </html>
