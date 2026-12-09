@@ -12,6 +12,8 @@ import {
   updatePreferences,
   type PlayerProgress,
 } from "./progress.js";
+import type { Badge } from "@blueprint/scenario-schema";
+import type { BadgeScenario } from "./badges.js";
 import type { ScenarioResult } from "./scoring.js";
 import { gameRules } from "./testing/fixtures.js";
 import type { ScenarioInfo } from "./unlocks.js";
@@ -74,6 +76,7 @@ describe("createProgress", () => {
         { area: "serverless", level: 100 },
       ],
       started: [],
+      badges: [],
     });
   });
 
@@ -265,6 +268,85 @@ describe("applyScenarioResult with viewed solutions (RF-PLAY-14)", () => {
     expect(lower.progress.xp).toBe(300);
     expect(lower.progress.best["s-100"]).toEqual(first.best["s-100"]);
     expect(lower.events).toEqual([]);
+  });
+});
+
+describe("applyScenarioResult with badges (RF-GAM-02)", () => {
+  const start = () =>
+    createProgress({ experience: "beginner", interests: [] }, scenarios, gameRules);
+  const content: BadgeScenario[] = scenarios.map((s) => ({ ...s, status: "published" }));
+  const badges: Badge[] = [
+    {
+      id: "primer-verde",
+      name: "Primer verde",
+      description: "d",
+      secret: false,
+      rule: { type: "complete_count", count: 1 },
+    },
+    {
+      id: "impecable",
+      name: "Impecable",
+      description: "d",
+      secret: true,
+      rule: { type: "perfect_scenario" },
+    },
+  ];
+  const context = { badges, scenarios: content };
+
+  it("keeps the new badges and announces them after the other events", () => {
+    const { progress, events } = applyScenarioResult(
+      start(),
+      result(),
+      gameRules,
+      scenarios,
+      context,
+    );
+    expect(progress.badges).toEqual(["primer-verde"]);
+    expect(events.at(-1)).toEqual({
+      type: "badgeEarned",
+      badge: { id: "primer-verde", name: "Primer verde", secret: false },
+    });
+  });
+
+  it("earns a badge of the game just played even when its result is not kept", () => {
+    const first = applyScenarioResult(
+      start(),
+      result({ xp: 300 }),
+      gameRules,
+      scenarios,
+      context,
+    ).progress;
+    const { progress, events } = applyScenarioResult(
+      first,
+      result({ xp: 100, perfect: true }),
+      gameRules,
+      scenarios,
+      context,
+    );
+    expect(progress.best["s-100"]).toEqual(first.best["s-100"]);
+    expect(progress.badges).toEqual(["primer-verde", "impecable"]);
+    expect(events).toEqual([
+      { type: "badgeEarned", badge: { id: "impecable", name: "Impecable", secret: true } },
+    ]);
+  });
+
+  it("never takes a badge away, even when its rule is gone from the content", () => {
+    const earned = applyScenarioResult(start(), result(), gameRules, scenarios, context).progress;
+    const { progress, events } = applyScenarioResult(
+      earned,
+      result({ scenarioId: "d-100", areas: ["data"] }),
+      gameRules,
+      scenarios,
+      { badges: [], scenarios: content },
+    );
+    expect(progress.badges).toEqual(["primer-verde"]);
+    expect(events.some((e) => e.type === "badgeEarned")).toBe(false);
+  });
+
+  it("evaluates no badge without the badges of the content", () => {
+    expect(applyScenarioResult(start(), result(), gameRules, scenarios).progress.badges).toEqual(
+      [],
+    );
   });
 });
 

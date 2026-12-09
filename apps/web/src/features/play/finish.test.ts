@@ -43,6 +43,7 @@ describe("finishScenario", () => {
       progress,
       rules: bundle.rules,
       scenarios: bundle.index.scenarios,
+      badges: bundle.badges,
       save,
     });
     const slots = slotNodes(pdfScenario).length;
@@ -61,6 +62,12 @@ describe("finishScenario", () => {
     const saved = save.mock.calls[0] as unknown as [PlayerProgress];
     expect(saved[0].xp).toBe(outcome.result.xp);
     expect(saved[0].best[pdfScenario.id]?.score).toBe(outcome.result.score);
+    // First game, all green at the first attempt, no hints: the badges of badges.yaml.
+    expect(saved[0].badges).toEqual(expect.arrayContaining(["primer-verde", "impecable"]));
+    expect(outcome.events).toContainEqual({
+      type: "badgeEarned",
+      badge: { id: "primer-verde", name: "Primer verde", secret: false },
+    });
   });
 
   it("does not save anything without progress (before onboarding)", async () => {
@@ -70,6 +77,7 @@ describe("finishScenario", () => {
       progress: null,
       rules: bundle.rules,
       scenarios: bundle.index.scenarios,
+      badges: bundle.badges,
       save,
     });
     expect(save).not.toHaveBeenCalled();
@@ -94,6 +102,13 @@ describe("progressEventText", () => {
     expect(
       progressEventText(t, { type: "levelUnlocked", level: 200, areas: [a.id, b.id] }, areas),
     ).toBe(`Desbloqueaste el nivel 200 en ${a.name} y ${b.name}.`);
+    expect(
+      progressEventText(
+        t,
+        { type: "badgeEarned", badge: { id: "impecable", name: "Impecable", secret: true } },
+        areas,
+      ),
+    ).toBe("Ganaste la insignia «Impecable».");
   });
 });
 
@@ -109,6 +124,7 @@ describe("summaryState", () => {
       progress,
       rules: bundle.rules,
       scenarios: bundle.index.scenarios,
+      badges: bundle.badges,
       save: () => Promise.resolve(),
     });
     // Through the history state: plain JSON, validated again.

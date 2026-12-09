@@ -4,6 +4,7 @@
 import type { BundleIndex, Scenario } from "@blueprint/scenario-schema";
 import { parse as parseYaml } from "yaml";
 import areasRaw from "../../../../../content/areas.yaml?raw";
+import badgesRaw from "../../../../../content/badges/badges.yaml?raw";
 import certificationsRaw from "../../../../../content/certifications.yaml?raw";
 import categoriesRaw from "../../../../../content/catalog/categories.yaml?raw";
 import confusionGroupsRaw from "../../../../../content/catalog/confusion-groups.yaml?raw";
@@ -62,6 +63,7 @@ export const bundleFiles = (
       confusionGroups: parseYaml(confusionGroupsRaw) as unknown,
     },
     "game-rules.json": parseYaml(gameRulesRaw) as unknown,
+    "badges.json": parseYaml(badgesRaw) as unknown,
     ...Object.fromEntries(withStatus.map((s) => [fileOf(s), s])),
   };
 };

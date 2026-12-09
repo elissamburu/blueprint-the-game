@@ -2,6 +2,7 @@
 // The real content bundle, parsed, for the game screen tests.
 import { createSession, slotNodes, type SessionState } from "@blueprint/game-engine";
 import {
+  parseBadges,
   parseBundleCatalog,
   parseBundleIndex,
   parseGameRules,
@@ -25,6 +26,7 @@ export const bundle: ContentBundle = {
   index: unwrap(parseBundleIndex(files["index.json"])),
   catalog: unwrap(parseBundleCatalog(files["catalog.json"])),
   rules: unwrap(parseGameRules(files["game-rules.json"])),
+  badges: unwrap(parseBadges(files["badges.json"])),
 };
 
 export const pdfScenario: Scenario = unwrap(

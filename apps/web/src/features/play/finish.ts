@@ -5,14 +5,14 @@ import {
   applyScenarioResult,
   compareWithBest,
   scenarioResult,
+  type BadgeScenario,
   type BestComparison,
   type PlayerProgress,
   type ProgressEvent,
-  type ScenarioInfo,
   type ScenarioResult,
   type SessionState,
 } from "@blueprint/game-engine";
-import { LEVELS, type Area, type GameRules } from "@blueprint/scenario-schema";
+import { LEVELS, type Area, type Badge, type GameRules } from "@blueprint/scenario-schema";
 import type { TFunction } from "i18next";
 import * as z from "zod";
 
@@ -21,7 +21,9 @@ export interface FinishInput {
   /** null before onboarding: the game is played, but the result is not kept. */
   readonly progress: PlayerProgress | null;
   readonly rules: GameRules;
-  readonly scenarios: readonly ScenarioInfo[];
+  /** The listed scenarios: unlocks and badges look at them. */
+  readonly scenarios: readonly BadgeScenario[];
+  readonly badges: readonly Badge[];
   readonly save: (progress: PlayerProgress) => Promise<void>;
 }
 
@@ -37,7 +39,10 @@ export const finishScenario = async (input: FinishInput): Promise<FinishOutcome>
   const result = scenarioResult(input.session);
   if (input.progress === null) return { result, saved: false, comparison: null, events: [] };
   const comparison = compareWithBest(input.progress, result);
-  const update = applyScenarioResult(input.progress, result, input.rules, input.scenarios);
+  const update = applyScenarioResult(input.progress, result, input.rules, input.scenarios, {
+    badges: input.badges,
+    scenarios: input.scenarios,
+  });
   await input.save(update.progress);
   return { result, saved: true, comparison, events: update.events };
 };
@@ -58,6 +63,8 @@ export const progressEventText = (
         level: event.level,
         areas: areaList(event.areas, areas),
       });
+    case "badgeEarned":
+      return t("play.finish.badgeEarned", { name: event.badge.name });
   }
 };
 
@@ -78,6 +85,10 @@ const ProgressEventSchema = z.discriminatedUnion("type", [
     type: z.literal("levelUnlocked"),
     level: LevelSchema,
     areas: z.array(z.string()).readonly(),
+  }),
+  z.object({
+    type: z.literal("badgeEarned"),
+    badge: z.object({ id: z.string(), name: z.string(), secret: z.boolean() }),
   }),
 ]);
 

@@ -31,10 +31,10 @@ const scenarios = [
 ];
 
 describe("stored progress with level 0", () => {
-  it("reads a progress saved before level 0 existed, without a migration", () => {
-    expect(PROGRESS_SCHEMA_VERSION).toBe(2);
+  it("reads a progress saved before level 0 existed: only the badges of v3 are added", () => {
+    expect(PROGRESS_SCHEMA_VERSION).toBe(3);
     const read = readStoredProgress(JSON.parse(oldBeginner));
-    expect(read).toMatchObject({ ok: true, migratedFrom: null });
+    expect(read).toMatchObject({ ok: true, migratedFrom: 2, progress: { badges: [] } });
   });
 
   it("opens level 0 for that player in every area, and they still start at 100", () => {
@@ -74,6 +74,7 @@ describe("stored progress with level 0", () => {
         },
         unlocked: [{ area: "fundamentos", level: 0 }],
         started: ["pizzeria"],
+        badges: [],
       },
     });
     expect(read.ok).toBe(true);

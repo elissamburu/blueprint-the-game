@@ -8,6 +8,7 @@ import {
   checkVersionBump,
   GENERATED_FILES,
   lintCertificationRoutes,
+  lintBadgeReach,
   lintScenario,
   lintSharedContent,
   renderGeneratedFiles,
@@ -18,6 +19,7 @@ import {
   isUnparsableDraftDocument,
   parseScenario,
   type Certification,
+  type Badge,
   type Scenario,
   type Service,
 } from "@blueprint/scenario-schema";
@@ -167,6 +169,24 @@ const checkRoutes = (
       where: describePath(raw, issue.path.slice(1)),
     }));
 };
+
+/** C015 on content/badges/badges.yaml, against the scenarios that parse. */
+const checkBadgeReach = (
+  contentDir: string,
+  badges: readonly Badge[],
+  scenarios: readonly LoadedScenario[],
+  raw: unknown,
+): Finding[] =>
+  lintBadgeReach(
+    badges,
+    scenarios.flatMap((s) => (s.scenario === undefined ? [] : [s.scenario])),
+  ).map((issue) => ({
+    code: issue.code,
+    severity: issue.severity,
+    message: issue.message,
+    file: sharedFileDisplay(contentDir, "badges"),
+    where: describePath(raw, issue.path.slice(1)),
+  }));
 
 const checkGenerated = async (
   contentDir: string,
@@ -376,6 +396,13 @@ export const inspectContent = async (options: ValidateOptions): Promise<Inspecte
     if (integrity !== null && certifications !== undefined && options.id === undefined) {
       integrity.push(
         ...checkRoutes(contentDir, certifications, scenarios, loadedShared.raw.certifications),
+      );
+    }
+
+    // C015 needs every scenario: it runs only when the whole content dir is validated.
+    if (integrity !== null && shared.badges !== undefined && options.id === undefined) {
+      integrity.push(
+        ...checkBadgeReach(contentDir, shared.badges, scenarios, loadedShared.raw.badges),
       );
     }
   }

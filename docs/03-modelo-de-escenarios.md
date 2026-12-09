@@ -251,6 +251,7 @@ Un `acceptable` referencia **solo** objetivos `soft` (L020): una restricción `h
 | C012 | error | El `docs` de un concepto apunta a `docs.aws.amazon.com` o `aws.amazon.com` (los mismos dominios que L011): es su fuente oficial. |
 | C013 | warning | El mismo `plainName` aparece en más de una entrada, comparado sin distinguir mayúsculas ni tildes (y con los espacios normalizados): en el nivel 0 las dos tarjetas se verían igual. |
 | C014 | error | Cada escenario de la `route` de `certifications.yaml` existe y está etiquetado con ese examen. Necesita todos los escenarios: `content:validate` la corre una vez y la reporta sobre `certifications.yaml`. Un escenario etiquetado que no está en la ruta no es un error: aparece igual en el filtro por certificación. |
+| C015 | warning | Ningún jugador puede ganar hoy una insignia con los escenarios del contenido: todas las reglas cuentan los escenarios `published` y `beta` (con el nivel y el área que pidan), salvo `level_complete`, que cuenta solo los `published` (RF-GAM-03), igual que el motor. Es un warning porque una insignia puede definirse antes que sus escenarios. Corre solo al validar todo el contenido (no con un id). |
 
 > **Nota sobre L005:** muchos nombres de servicios son palabras comunes (*Config*, *Glue*, *Batch*, *Shield*, *Connect*). Por eso el catálogo define `leakPatterns` explícitos por servicio (p. ej. `["AWS Config", "Config rules"]`) en vez de usar el nombre a secas. Los falsos positivos se resuelven ajustando patrones en el catálogo, no silenciando la regla en el escenario.
 
