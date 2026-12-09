@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Lovable: src/components/ui/badge.tsx (clases tal cual). Se agrega [&>svg]:size-3, que Lovable
 // no tenía: sin eso los íconos de lucide miden 24px dentro del badge.
-import * as React from "react";
+import type * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@blueprint/ui/lib/utils";
 import { Slot } from "radix-ui";

@@ -6,7 +6,7 @@
 // no, su ancho mínimo es el del texto entero y ensancha las grillas que lo contienen, por ejemplo
 // el contenido de un diálogo, que se sale de su caja. El texto completo sigue en el DOM (nombre
 // accesible del valor) y en la lista, que no pasa del ancho disponible.
-import * as React from "react";
+import type * as React from "react";
 import { cn } from "@blueprint/ui/lib/utils";
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { Select as SelectPrimitive } from "radix-ui";

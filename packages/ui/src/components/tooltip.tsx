@@ -2,7 +2,7 @@
 // Lovable: src/components/ui/tooltip.tsx (fondo primary, sin flecha, sideOffset 4, demora por
 // defecto de Radix). El texto es de 0.875rem (Lovable: text-xs), el mínimo para etiquetas
 // (docs/design, problema 28).
-import * as React from "react";
+import type * as React from "react";
 import { cn } from "@blueprint/ui/lib/utils";
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 

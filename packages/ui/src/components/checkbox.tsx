@@ -2,7 +2,7 @@
 // Lovable: src/components/ui/checkbox.tsx (clases tal cual, sin focus-visible:outline-none: ver la
 // capa base de globals.css). Es un button con role="checkbox" de Radix: Espacio lo marca, y su
 // nombre accesible sale del <Label htmlFor> que lo acompaña.
-import * as React from "react";
+import type * as React from "react";
 import { cn } from "@blueprint/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 import { Checkbox as CheckboxPrimitive } from "radix-ui";

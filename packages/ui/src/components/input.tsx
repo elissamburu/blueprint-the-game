@@ -2,7 +2,7 @@
 // Lovable: src/components/ui/input.tsx (clases tal cual, sin focus-visible:outline-none: ver la
 // capa base de globals.css). Un campo con `aria-invalid` lleva el borde de error, que acompaña al
 // mensaje asociado con aria-describedby (el color nunca es la única señal).
-import * as React from "react";
+import type * as React from "react";
 import { cn } from "@blueprint/ui/lib/utils";
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {

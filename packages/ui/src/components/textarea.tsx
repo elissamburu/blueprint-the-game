@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Lovable: src/components/ui/textarea.tsx (clases tal cual, sin focus-visible:outline-none: ver la
 // capa base de globals.css). `aria-invalid` pinta el borde de error, como en Input.
-import * as React from "react";
+import type * as React from "react";
 import { cn } from "@blueprint/ui/lib/utils";
 
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {

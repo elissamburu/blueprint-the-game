@@ -2,7 +2,7 @@
 // Tabs (shadcn/ui over Radix Tabs): a tablist where the arrows move between tabs and activate
 // them, Home and End go to the ends, and Tab leaves the list for the active panel. The selected
 // tab is marked by its border and weight, not only by color.
-import * as React from "react";
+import type * as React from "react";
 import { Tabs as TabsPrimitive } from "radix-ui";
 import { cn } from "@blueprint/ui/lib/utils";
 
