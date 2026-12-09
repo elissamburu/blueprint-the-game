@@ -46,6 +46,7 @@ export const useWebGameHost = (scenario: Scenario, bundle: ContentBundle): GameH
           progress,
           rules: bundle.rules,
           scenarios: bundle.index.scenarios,
+          badges: bundle.badges,
           save: replace,
         });
         // The summary shows and announces the XP, the rank and the unlocks (and says when

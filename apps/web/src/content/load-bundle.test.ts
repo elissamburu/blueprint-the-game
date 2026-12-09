@@ -31,6 +31,16 @@ describe("loadContentBundle", () => {
     expect(bundle.index.areas.length).toBeGreaterThan(0);
     expect(bundle.catalog.services.some((s) => s.id === "lambda")).toBe(true);
     expect(bundle.rules.ranks[0]?.name).toBe("Aprendiz");
+    expect(bundle.badges.find((b) => b.id === "primer-verde")?.secret).toBe(false);
+  });
+
+  it("reports an invalid badges.json", async () => {
+    const files = bundleFiles();
+    files["badges.json"] = [{ id: "x", rule: { type: "nope" } }];
+    expect(errorOf(await loadContentBundle(options(files)))).toMatchObject({
+      kind: "invalid",
+      file: "badges.json",
+    });
   });
 
   it("lists published and beta scenarios but not drafts in production", async () => {

@@ -137,7 +137,8 @@
     "finish": {
       "xpGained": "+{{amount}} XP (total: {{total}} XP)",
       "rankUp": "¡Subiste de rango: {{rank}}!",
-      "levelUnlocked": "Desbloqueaste el nivel {{level}} en {{areas}}."
+      "levelUnlocked": "Desbloqueaste el nivel {{level}} en {{areas}}.",
+      "badgeEarned": "Ganaste la insignia «{{name}}»."
     },
     "summary": {
       "kicker": "Resumen",
@@ -170,6 +171,8 @@
       "rankUpText": "Subiste a {{rank}}.",
       "levelUnlocked": "Nivel desbloqueado",
       "levelUnlockedText": "Nivel {{level}} en {{areas}}.",
+      "badgeEarned": "Nueva insignia",
+      "badgeEarnedText": "Insignia «{{name}}».",
       "announce": "Ganaste {{xp}} XP.",
       "announceNone": "No sumaste XP: tu mejor resultado ya era igual o mayor.",
       "notSaved": "Tu resultado no se guardó porque todavía no hiciste la configuración inicial.",

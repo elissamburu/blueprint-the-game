@@ -34,6 +34,7 @@ import {
   EyeIcon,
   FlagIcon,
   LockOpenIcon,
+  MedalIcon,
   MinusIcon,
   PrinterIcon,
   RotateCcwIcon,
@@ -271,7 +272,7 @@ function SummaryView({
             <ul className="grid gap-3">
               {achievements.map((event) => (
                 <Achievement
-                  key={event.type === "rankUp" ? event.to.id : `level-${event.level}`}
+                  key={achievementKey(event)}
                   event={event}
                   areas={bundle.index.areas}
                   reducedMotion={reducedMotion}
@@ -417,17 +418,40 @@ function NotSavedNotice() {
 
 type AchievementEvent = Exclude<ProgressEvent, { type: "xpGained" }>;
 
+const achievementKey = (event: AchievementEvent): string => {
+  switch (event.type) {
+    case "rankUp":
+      return event.to.id;
+    case "levelUnlocked":
+      return `level-${event.level}`;
+    case "badgeEarned":
+      return `badge-${event.badge.id}`;
+  }
+};
+
 const achievementText = (
   t: ReturnType<typeof useTranslation>["t"],
   event: AchievementEvent,
   areas: ContentBundle["index"]["areas"],
-) =>
-  event.type === "rankUp"
-    ? t("play.summary.rankUpText", { rank: event.to.name })
-    : t("play.summary.levelUnlockedText", {
+): string => {
+  switch (event.type) {
+    case "rankUp":
+      return t("play.summary.rankUpText", { rank: event.to.name });
+    case "levelUnlocked":
+      return t("play.summary.levelUnlockedText", {
         level: event.level,
         areas: areaList(event.areas, areas),
       });
+    case "badgeEarned":
+      return t("play.summary.badgeEarnedText", { name: event.badge.name });
+  }
+};
+
+const ACHIEVEMENT_LOOK = {
+  rankUp: { icon: AwardIcon, kicker: "play.summary.rankUp" },
+  levelUnlocked: { icon: LockOpenIcon, kicker: "play.summary.levelUnlocked" },
+  badgeEarned: { icon: MedalIcon, kicker: "play.summary.badgeEarned" },
+} as const satisfies Record<AchievementEvent["type"], { icon: LucideIcon; kicker: string }>;
 
 /** Ten pieces that fall once from the trophy (.motion-confetti). Decoration only. */
 function Confetti() {
@@ -454,7 +478,7 @@ function Achievement({
   reducedMotion: boolean;
 }) {
   const { t } = useTranslation();
-  const Icon = event.type === "rankUp" ? AwardIcon : LockOpenIcon;
+  const { icon: Icon, kicker } = ACHIEVEMENT_LOOK[event.type];
   return (
     <li className="grid grid-cols-[auto_1fr] items-center gap-4 rounded-lg border border-warning bg-warning-soft p-[1.2rem]">
       <span
@@ -467,9 +491,7 @@ function Achievement({
         <Icon className="size-6" />
       </span>
       <div>
-        <p className="section-kicker">
-          {t(event.type === "rankUp" ? "play.summary.rankUp" : "play.summary.levelUnlocked")}
-        </p>
+        <p className="section-kicker">{t(kicker)}</p>
         <p className="mt-1 text-lg">{achievementText(t, event, areas)}</p>
       </div>
     </li>
