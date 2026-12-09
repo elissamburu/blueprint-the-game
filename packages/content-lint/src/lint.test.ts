@@ -177,7 +177,8 @@ describe("real content", () => {
     expect(lintCertificationRoutes(certifications, scenarios)).toEqual([]);
     const l023 = rules.find((rule) => rule.code === "L023");
     const tagIssues = scenarios.flatMap(
-      (scenario) => l023?.check({ ...baseInput(scenario), certifications, servicesById: new Map() }) ?? [],
+      (scenario) =>
+        l023?.check({ ...baseInput(scenario), certifications, servicesById: new Map() }) ?? [],
     );
     expect(tagIssues).toEqual([]);
   });

@@ -26,7 +26,8 @@ describe("L023 certification tags exist", () => {
       {
         code: "L023",
         severity: "error",
-        message: 'El escenario está etiquetado con el examen "DVA-C02", que no existe en certifications.yaml.',
+        message:
+          'El escenario está etiquetado con el examen "DVA-C02", que no existe en certifications.yaml.',
         path: ["certifications", 1, "exam"],
       },
     ]);

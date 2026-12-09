@@ -120,8 +120,10 @@ export const certifications: Certification[] = [
   {
     exam: "SAA-C03",
     name: "AWS Certified Solutions Architect - Associate",
-    guideUrl: "https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.html",
-    guidePdfUrl: "https://docs.aws.amazon.com/pdfs/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.pdf",
+    guideUrl:
+      "https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.html",
+    guidePdfUrl:
+      "https://docs.aws.amazon.com/pdfs/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.pdf",
     guideVersion: "1.1",
     domains: [
       { number: 1, name: "Design Secure Architectures" },
