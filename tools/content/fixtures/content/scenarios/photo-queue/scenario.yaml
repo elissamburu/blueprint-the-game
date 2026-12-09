@@ -5,6 +5,9 @@ status: draft
 lang: es
 level: 100
 areas: [serverless]
+certifications:
+  - exam: SAA-C03
+    domains: [1]
 title: "Pedidos de impresión de fotos"
 summary: "Los pedidos llegan en ráfagas y se procesan de a uno sin perder ninguno."
 estimatedMinutes: 5

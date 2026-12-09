@@ -6,6 +6,7 @@ import {
   AreasFileSchema,
   BadgesFileSchema,
   CategoriesFileSchema,
+  CertificationsFileSchema,
   ConfusionGroupsFileSchema,
   GameRulesSchema,
   KEBAB_CASE,
@@ -124,6 +125,7 @@ export const SharedResponseSchema = z.strictObject({
   areas: AreasFileSchema,
   gameRules: GameRulesSchema,
   badges: BadgesFileSchema,
+  certifications: CertificationsFileSchema,
 });
 export type SharedContent = z.infer<typeof SharedResponseSchema>;
 

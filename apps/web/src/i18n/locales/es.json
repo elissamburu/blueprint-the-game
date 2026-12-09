@@ -14,6 +14,7 @@
   "nav": {
     "label": "Principal",
     "scenarios": "Escenarios",
+    "routes": "Rutas",
     "profile": "Perfil",
     "about": "Acerca de",
     "rank": "Rango"
@@ -112,6 +113,12 @@
       "allAreas": "Todas",
       "allStatuses": "Todos",
       "levelOption": "Nivel {{level}}",
+      "certification": "Certificación",
+      "allCertifications": "Todas",
+      "certificationOption": "{{exam}} · {{name}}",
+      "domain": "Dominio",
+      "allDomains": "Todos",
+      "domainOption": "{{number}} · {{name}}",
       "none": "Ningún escenario coincide con los filtros."
     },
     "status": {
@@ -288,6 +295,22 @@
       "reactFlow": "Diagramas hechos con <1>React Flow (xyflow)</1>."
     },
     "external": "(se abre en otra pestaña)"
+  },
+  "routes": {
+    "kicker": "Tu camino",
+    "title": "Rutas de certificación",
+    "description": "Elegí una certificación de AWS y seguí sus escenarios en orden.",
+    "disclaimer": "Estas rutas son práctica de diseño relacionada con los dominios publicados de cada examen. No son una preparación oficial ni garantizan aprobarlo. Blueprint no está afiliado a AWS.",
+    "progress": "{{completed}} de {{total}} completados",
+    "domains_one": "{{count}} dominio",
+    "domains_other": "{{count}} dominios",
+    "domainsTitle": "Dominios del examen",
+    "guideVersion": "Según la guía oficial, versión {{version}}.",
+    "routeTitle": "Ruta sugerida",
+    "guidePdf": "Guía oficial del examen (PDF)",
+    "guidePage": "Guía oficial en la documentación de AWS",
+    "open": "Ver ruta",
+    "openLabel": "Ver la ruta {{title}}"
   },
   "notFound": {
     "title": "Página no encontrada",

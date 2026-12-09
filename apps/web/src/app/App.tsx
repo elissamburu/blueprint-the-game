@@ -8,6 +8,8 @@ import { RootRedirect } from "./RootRedirect";
 
 const WelcomePage = lazy(() => import("../features/onboarding/WelcomePage"));
 const ScenariosPage = lazy(() => import("../features/catalog-browse/ScenariosPage"));
+const RoutesPage = lazy(() => import("../features/certifications/RoutesPage"));
+const RoutePage = lazy(() => import("../features/certifications/RoutePage"));
 const PlayPage = lazy(() => import("../features/play/PlayPage"));
 const SummaryPage = lazy(() => import("../features/play/SummaryPage"));
 const PrintPage = lazy(() => import("../features/play/PrintPage"));
@@ -35,6 +37,8 @@ export function AppRoutes() {
         <Route path="escenarios/:id" element={<PlayPage />} />
         <Route path="escenarios/:id/resumen" element={<SummaryPage />} />
         <Route path="escenarios/:id/imprimir" element={<PrintPage />} />
+        <Route path="rutas" element={<RoutesPage />} />
+        <Route path="rutas/:exam" element={<RoutePage />} />
         <Route path="perfil" element={<ProfilePage />} />
         <Route path="acerca" element={<AboutPage />} />
         <Route path="auth/callback" element={<AuthCallbackPage />} />

@@ -8,6 +8,7 @@ Este documento es la **especificación del formato de contenido**. El schema eje
 content/
 ├── LICENSE                         # CC BY-NC-SA 4.0 (contenido)
 ├── areas.yaml                      # áreas de interés (serverless, networking, security, data, ml, containers, …)
+├── certifications.yaml             # exámenes de AWS, sus dominios oficiales y la ruta de cada uno (RF-NAV-07)
 ├── game-rules.yaml                 # puntajes, multiplicadores, rangos, desbloqueos, modos de paleta
 ├── badges/
 │   └── badges.yaml                 # insignias declarativas
@@ -67,6 +68,9 @@ status: draft                    # draft | beta | published | retired
 lang: es
 level: 200                       # 0 | 100 | 200 | 300 | 400
 areas: [serverless, storage]     # ids de content/areas.yaml (≥1)
+certifications:                  # opcional: dominios de exámenes relacionados (RF-NAV-07)
+  - exam: SAA-C03                # código de content/certifications.yaml
+    domains: [2, 4]              # números de dominio de ese examen (≥1)
 title: "…"                       # ≤ 80 caracteres, sin nombres de servicios ocultos
 summary: "…"                     # ≤ 200 caracteres, para la tarjeta del listado
 estimatedMinutes: 8
@@ -225,6 +229,7 @@ Un `acceptable` referencia **solo** objetivos `soft` (L020): una restricción `h
 | L020 | error | En una respuesta `acceptable`, `objectives` referencia solo objetivos `kind: soft`: son las metas que cumple a medias (§2 "Objetivos de cada respuesta"). Una restricción `hard` no se cumple a medias: si no se cumple, el servicio va en `incorrect` con `violates`. Los ids inexistentes los reporta L004. |
 | L021 | error | En el nivel 0, toda respuesta `optimal` o `acceptable` tiene `analogyLimit` (dónde se rompe la analogía; el schema ya exige ≥ 1 referencia oficial en él). |
 | L022 | error | En el nivel 0, toda entrada de la paleta **resuelta** (la misma que arma el motor, `buildPalette`) y de los nodos `fixed` tiene `plainName` en el catálogo: la tarjeta del nivel 0 muestra primero el nombre simple. Las entradas que no están en el catálogo las reporta L002. |
+| L023 | error | Cada etiqueta de `certifications` nombra un examen de `certifications.yaml` y solo dominios que ese examen tiene. Agregar o quitar etiquetas no cambia respuestas ni grados: no hace falta subir `version`. |
 
 ### Integridad entre archivos compartidos (C0xx)
 
@@ -245,6 +250,7 @@ Un `acceptable` referencia **solo** objetivos `soft` (L020): una restricción `h
 | C011 | error | Un concepto (`type: concept`) va en una categoría `kind: concept` y un servicio en una `kind: service`. Si la categoría no existe, lo reporta C001. |
 | C012 | error | El `docs` de un concepto apunta a `docs.aws.amazon.com` o `aws.amazon.com` (los mismos dominios que L011): es su fuente oficial. |
 | C013 | warning | El mismo `plainName` aparece en más de una entrada, comparado sin distinguir mayúsculas ni tildes (y con los espacios normalizados): en el nivel 0 las dos tarjetas se verían igual. |
+| C014 | error | Cada escenario de la `route` de `certifications.yaml` existe y está etiquetado con ese examen. Necesita todos los escenarios: `content:validate` la corre una vez y la reporta sobre `certifications.yaml`. Un escenario etiquetado que no está en la ruta no es un error: aparece igual en el filtro por certificación. |
 
 > **Nota sobre L005:** muchos nombres de servicios son palabras comunes (*Config*, *Glue*, *Batch*, *Shield*, *Connect*). Por eso el catálogo define `leakPatterns` explícitos por servicio (p. ej. `["AWS Config", "Config rules"]`) en vez de usar el nombre a secas. Los falsos positivos se resuelven ajustando patrones en el catálogo, no silenciando la regla en el escenario.
 
@@ -327,6 +333,24 @@ Formatos validados por `packages/scenario-schema`. Los valores de ejemplo son lo
   name: Serverless
   description: "…"                # opcional
 ```
+
+### `certifications.yaml`
+
+Exámenes de AWS y sus dominios **tal como figuran en la guía oficial** (código, número y nombre en inglés), con el enlace a la guía y a su PDF. Nunca preguntas de examen ni contenido "parecido al examen" ([CA RF-NAV-07](01-requerimientos-funcionales.md)).
+
+```yaml
+- exam: SAA-C03                   # código del examen
+  name: AWS Certified Solutions Architect - Associate
+  guideUrl: https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.html
+  guidePdfUrl: https://docs.aws.amazon.com/pdfs/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.pdf
+  guideVersion: "1.1 (2026-10-29)"  # versión de la guía de la que salieron los dominios
+  domains:
+    - number: 1
+      name: Design Secure Architectures
+  route: [static-website-https, serverless-pdf-processing]  # orden sugerido (C014)
+```
+
+El schema rechaza exámenes repetidos, números de dominio repetidos en un examen y escenarios repetidos en una ruta. `content:build` copia el archivo a `index.json` y saca de cada ruta los escenarios que no se listan (borradores y retirados).
 
 ### `catalog/categories.yaml`
 

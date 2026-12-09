@@ -141,6 +141,16 @@ La beta ya está publicada en una cuenta **compartida** con otros proyectos, con
 
 **Pendiente para F4 completo**: re-evaluación en el servidor (el cliente hoy puede escribir su propio XP), alias único, vincular la cuenta de Google con la de contraseña del mismo email, exportar datos, insignias.
 
+## F4.1 · Rutas de certificación
+**Estado**: 🚧 en un PR. Se adelanta de F7 la parte visible de RF-NAV-07 para mostrarla como novedad; el **modo examen** (RF-PLAY-12) sigue en F7.
+
+- `content/certifications.yaml`: exámenes (CLF-C02 y SAA-C03 para empezar), sus dominios tal como figuran en la guía oficial, el enlace a la guía y a su PDF, y la ruta ordenada de escenarios. Campo opcional `certifications` en cada escenario; reglas L023 y C014 ([03](03-modelo-de-escenarios.md)).
+- `index.json` con `schemaVersion: 2`: las certificaciones y las etiquetas de cada escenario.
+- Página «Rutas» (una tarjeta por certificación con el progreso del jugador) y «Rutas / <examen>» (dominios, guía oficial y la ruta con las mismas tarjetas y bloqueos del listado), y filtro por certificación y dominio en el listado.
+- Aviso: práctica de diseño relacionada con los dominios publicados; no es preparación oficial ni hay afiliación con AWS.
+
+**DoD**: `content:validate` pasa y falla con L023 ante un dominio inexistente y con C014 ante un escenario de la ruta sin etiqueta; un invitado abre «Rutas», entra a SAA-C03 y ve la ruta en orden con los niveles no abiertos bloqueados (e2e); axe sin violaciones `critical` ni `serious` en las dos páginas; el JS inicial sigue < 250 KB gzip.
+
 ## F4 · Cuentas, progreso y gamificación
 **Objetivo**: registro, progreso en la nube, insignias.
 
@@ -168,7 +178,7 @@ La beta ya está publicada en una cuenta **compartida** con otros proyectos, con
 
 ## F7 · Comunidad y calibración
 - `catalog-sync.yml`, métricas de calibración, vista de escenarios mal calibrados, escenario destacado, modo examen, imagen compartible de insignias.
-- **Rutas de certificación** (RF-NAV-07): escenarios etiquetados con los dominios publicados en las guías oficiales de examen, filtros y rutas por certificación. Se combinan con el **modo examen** (RF-PLAY-12): una ruta se puede jugar en modo examen. Solo dominios públicos; nunca preguntas reales de examen.
+- **Rutas de certificación** (RF-NAV-07): las etiquetas, los filtros y las rutas se adelantaron a [F4.1](#f41--rutas-de-certificación). Queda acá combinarlas con el **modo examen** (RF-PLAY-12): una ruta se puede jugar en modo examen. Solo dominios públicos; nunca preguntas reales de examen.
 
 ## F8 · Asistente de arquitectura
 **Estado**: 📝 propuesta ([ADR-0026](adr/0026-asistente-de-arquitectura-con-ia.md)). **Depende de**: F4 (cuentas) y F5 (`packages/ai-generator`).
