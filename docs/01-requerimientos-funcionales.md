@@ -94,7 +94,7 @@ Desde F2.1 todas las experiencias incluyen el nivel 0, porque no hay un nivel an
 | RF-NAV-04 | Cada tarjeta muestra: título, resumen, nivel, áreas, duración estimada, mejor resultado del jugador. | M | F1 |
 | RF-NAV-05 | Solo se listan escenarios con `status: published` (y `beta` con etiqueta "Beta"). `draft` y `retired` no se listan. | M | F1 |
 | RF-NAV-06 | **Escenario destacado de la semana** (configurable en contenido). | C | F7 |
-| RF-NAV-07 | **Rutas de certificación**: los escenarios se etiquetan con los **dominios publicados** en la guía oficial de cada examen de AWS ([AWS Certification Exam Guides](https://docs.aws.amazon.com/aws-certification/latest/examguides/aws-certification-exam-guides.html)); el listado permite filtrar por certificación y dominio, y cada certificación tiene una ruta ordenada de escenarios. Se vincula con el modo examen (RF-PLAY-12). | C | F7 |
+| RF-NAV-07 | **Rutas de certificación**: los escenarios se etiquetan con los **dominios publicados** en la guía oficial de cada examen de AWS ([AWS Certification Exam Guides](https://docs.aws.amazon.com/aws-certification/latest/examguides/aws-certification-exam-guides.html)); el listado permite filtrar por certificación y dominio, y cada certificación tiene una ruta ordenada de escenarios. Se vincula con el modo examen (RF-PLAY-12), que sigue en F7. | C | F4.1 |
 | RF-NAV-08 | **Nivel 0, «La nube en la vida real»**: escenarios de situaciones cotidianas (una pizzería, una mudanza) cuyos casilleros son roles de la vida real y se completan con servicios o conceptos (RF-CAT-07). Está abierto para todas las experiencias y su desbloqueo hacia el 100 sigue RF-NAV-03 ([ADR-0027](adr/0027-nivel-0-y-conceptos-en-el-catalogo.md)). | M | F2.1 |
 
 **CA RF-NAV-03**
