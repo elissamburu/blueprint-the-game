@@ -4,10 +4,12 @@
 // the game uses it.
 import {
   listedStatuses,
+  parseBadges,
   parseBundleCatalog,
   parseBundleIndex,
   parseGameRules,
   parseScenario,
+  type Badge,
   type BundleCatalog,
   type BundleIndex,
   type BundleIndexEntry,
@@ -22,6 +24,8 @@ export interface ContentBundle {
   readonly index: BundleIndex;
   readonly catalog: BundleCatalog;
   readonly rules: GameRules;
+  /** Declarative badges (ADR-0018), evaluated by game-engine. */
+  readonly badges: readonly Badge[];
 }
 
 export type ContentLoadError =
@@ -82,18 +86,20 @@ const loadFile = async <T>(
   return raw.ok ? validated(file, parse(raw.value)) : raw;
 };
 
-/** Loads and validates index.json, catalog.json and game-rules.json. */
+/** Loads and validates index.json, catalog.json, game-rules.json and badges.json. */
 export const loadContentBundle = async (
   options: LoadOptions,
 ): Promise<LoadResult<ContentBundle>> => {
-  const [index, catalog, rules] = await Promise.all([
+  const [index, catalog, rules, badges] = await Promise.all([
     loadFile("index.json", parseBundleIndex, options),
     loadFile("catalog.json", parseBundleCatalog, options),
     loadFile("game-rules.json", parseGameRules, options),
+    loadFile("badges.json", parseBadges, options),
   ]);
   if (!index.ok) return index;
   if (!catalog.ok) return catalog;
   if (!rules.ok) return rules;
+  if (!badges.ok) return badges;
   const listed = listedStatuses(options.includeDrafts);
   return {
     ok: true,
@@ -104,6 +110,7 @@ export const loadContentBundle = async (
       },
       catalog: catalog.value,
       rules: rules.value,
+      badges: badges.value,
     },
   };
 };

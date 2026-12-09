@@ -22,7 +22,7 @@ import { AREAS, CLUB_PHOTOS, EXPERIENCE, PHOTO_QUEUE, RANKS } from "../support/f
 
 const { store, thumbnailer, index } = CLUB_PHOTOS.slots;
 
-test("un invitado completa un escenario, sube de rango y desbloquea el nivel siguiente", async ({
+test("un invitado completa un escenario, sube de rango, desbloquea el nivel siguiente y gana su primera insignia", async ({
   page,
 }) => {
   await test.step("onboarding y listado", async () => {
@@ -107,6 +107,7 @@ test("un invitado completa un escenario, sube de rango y desbloquea el nivel sig
     await expect(achievements.getByRole("listitem")).toHaveText([
       `Nuevo rangoSubiste a ${RANKS.second}.`,
       `Nivel desbloqueadoNivel 200 en ${AREAS.fundamentos}, ${AREAS.serverless} y ${AREAS.storage}.`,
+      "Nueva insigniaInsignia «Primer verde».",
     ]);
     await expect(headerRank(page)).toHaveText(`Rango:${RANKS.second}`);
   });

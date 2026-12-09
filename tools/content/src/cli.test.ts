@@ -49,6 +49,24 @@ describe("content validate", () => {
     expect(stdout.indexOf("Integridad")).toBeLessThan(stdout.indexOf("club-photos"));
   });
 
+  it("warns about a badge no player can earn with the scenarios of the content (C015)", async () => {
+    await ws.edit(["badges", "badges.yaml"], "count: 1 }", "count: 4 }");
+    const report = await validateJson();
+    expect(report.ok).toBe(true);
+    expect(report.integrity).toEqual([
+      {
+        code: "C015",
+        severity: "warning",
+        message:
+          'La insignia "primer-verde" pide 4 escenarios completados, pero hay 2 publicados o en beta: hoy nadie puede ganarla.',
+        file: "content/badges/badges.yaml",
+        where: "[0] (primer-verde).rule",
+      },
+    ]);
+    // It needs every scenario: validating only one skips it.
+    expect((await validateJson("club-photos")).integrity).toEqual([]);
+  });
+
   it("reports integrity errors between shared files in their own block", async () => {
     await ws.edit(["catalog", "categories.yaml"], "adjacent: [database]", "adjacent: [databases]");
     await ws.edit(

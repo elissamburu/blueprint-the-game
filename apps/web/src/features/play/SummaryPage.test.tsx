@@ -142,6 +142,27 @@ describe("summary", () => {
     );
   });
 
+  it("shows each new badge among the achievements (RF-GAM-02)", async () => {
+    const result = scenarioResult(played());
+    renderSummary(
+      stateFor({ kind: "first", gained: result.xp }, [
+        { type: "xpGained", amount: result.xp, total: result.xp },
+        { type: "badgeEarned", badge: { id: "primer-verde", name: "Primer verde", secret: false } },
+        { type: "badgeEarned", badge: { id: "impecable", name: "Impecable", secret: true } },
+      ]),
+    );
+    await title();
+    const achievements = screen.getByRole("region", { name: "Logros" });
+    expect(within(achievements).getAllByText("Nueva insignia")).toHaveLength(2);
+    expect(within(achievements).getByText("Insignia «Primer verde».")).toBeTruthy();
+    expect(within(achievements).getByText("Insignia «Impecable».")).toBeTruthy();
+    await waitFor(() =>
+      expect(live()?.textContent).toBe(
+        `Ganaste ${result.xp} XP. Insignia «Primer verde». Insignia «Impecable».`,
+      ),
+    );
+  });
+
   it("celebrates a rank up: the trophy and the badge scale in, and confetti falls once", async () => {
     if (aprendiz === undefined || constructor === undefined) throw new Error("< 2 ranks");
     renderSummary(

@@ -11,6 +11,7 @@ const progress: PlayerProgress = {
   best: {},
   unlocked: [{ area: "serverless", level: 100 }],
   started: [],
+  badges: [],
 };
 
 const fakeRepository = (load: ProgressLoad, saveFails = false) => {

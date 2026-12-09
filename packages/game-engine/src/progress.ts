@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Player progress without persistence (RF-GAM-01, RF-GAM-10, RF-PLAY-10). XP and ranks are
 // global; XP is never lost: replaying only adds the improvement over the best result.
-import type { Experience, GameRules } from "@blueprint/scenario-schema";
+import type { Badge, Experience, GameRules } from "@blueprint/scenario-schema";
+import { earnedBadgeIds, type BadgeScenario } from "./badges.js";
 import type { Level, ScenarioResult } from "./scoring.js";
 import { computeUnlocks, type LevelUnlock, type ScenarioInfo } from "./unlocks.js";
 
@@ -36,6 +37,8 @@ export interface PlayerProgress {
   readonly unlocked: readonly LevelUnlock[];
   /** Ids of the scenarios where the player placed at least one service; the set only grows. */
   readonly started: readonly string[];
+  /** Ids of the badges earned (RF-GAM-02); the set only grows, even if a rule leaves the content. */
+  readonly badges: readonly string[];
 }
 
 /** What the player answers in the onboarding (RF-ONB-01, RF-ONB-02). */
@@ -48,7 +51,14 @@ export interface OnboardingChoices {
 export type ProgressEvent =
   | { type: "xpGained"; amount: number; total: number }
   | { type: "rankUp"; from: Rank; to: Rank }
-  | { type: "levelUnlocked"; level: Level; areas: readonly string[] };
+  | { type: "levelUnlocked"; level: Level; areas: readonly string[] }
+  | { type: "badgeEarned"; badge: Pick<Badge, "id" | "name" | "secret"> };
+
+/** The badges of the content and the scenarios their rules look at (ADR-0018). */
+export interface BadgeContext {
+  readonly badges: readonly Badge[];
+  readonly scenarios: readonly BadgeScenario[];
+}
 
 export interface ProgressUpdate {
   readonly progress: PlayerProgress;
@@ -80,6 +90,7 @@ export const createProgress = (
   best: {},
   unlocked: computeUnlocks({ experience, unlocked: [], completed: [] }, scenarios, rules),
   started: [],
+  badges: [],
 });
 
 /**
@@ -151,13 +162,16 @@ const endedAllOptimal = (result: ScenarioResult) =>
  * the best result of the scenario when it has more XP, and adds only that improvement. Nothing
  * is ever lost (RF-PLAY-14): XP only grows, a lower result keeps the best one, and a better one
  * with oranges or viewed solutions keeps the "completado en verde" of an earlier best.
- * Events come in toast order: `xpGained`, `rankUp`, then one `levelUnlocked` per level.
+ * Events come in toast order: `xpGained`, `rankUp`, one `levelUnlocked` per level, then one
+ * `badgeEarned` per new badge. Badges are evaluated only with `badgeContext`, and the game just
+ * played counts for them even when its result is not kept as the best one.
  */
 export const applyScenarioResult = (
   progress: PlayerProgress,
   result: ScenarioResult,
   rules: Pick<GameRules, "ranks" | "unlock">,
   scenarios: readonly ScenarioInfo[],
+  badgeContext?: BadgeContext,
 ): ProgressUpdate => {
   if (!result.completed) return { progress, events: [] };
 
@@ -189,7 +203,33 @@ export const applyScenarioResult = (
   const from = rankForXp(progress.xp, rules);
   const to = rankForXp(xp, rules);
   if (from.id !== to.id) events.push({ type: "rankUp", from, to });
-  return { progress: refreshed.progress, events: [...events, ...refreshed.events] };
+  const newBadges =
+    badgeContext === undefined ? [] : newlyEarned(progress, best, result, badgeContext);
+  return {
+    progress: {
+      ...refreshed.progress,
+      badges: [...progress.badges, ...newBadges.map((b) => b.id)],
+    },
+    events: [
+      ...events,
+      ...refreshed.events,
+      ...newBadges.map(({ id, name, secret }): ProgressEvent => ({
+        type: "badgeEarned",
+        badge: { id, name, secret },
+      })),
+    ],
+  };
+};
+
+const newlyEarned = (
+  progress: PlayerProgress,
+  best: Readonly<Record<string, BestResult>>,
+  result: ScenarioResult,
+  { badges, scenarios }: BadgeContext,
+): Badge[] => {
+  const earned = new Set(earnedBadgeIds({ best, latest: result }, badges, scenarios));
+  const kept = new Set(progress.badges);
+  return badges.filter((badge) => earned.has(badge.id) && !kept.has(badge.id));
 };
 
 const unlockEvents = (

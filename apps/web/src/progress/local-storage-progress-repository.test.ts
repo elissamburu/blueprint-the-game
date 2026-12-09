@@ -55,6 +55,7 @@ const progress: PlayerProgress = {
     { area: "networking", level: 200 },
   ],
   started: ["static-website-https"],
+  badges: ["primer-verde"],
 };
 
 /** The same progress as version 1 stored it: without interests, started nor allOptimal. */
@@ -195,6 +196,7 @@ describe("LocalStorageProgressRepository", () => {
       ...progress,
       interests: [],
       started: [],
+      badges: [],
       best: {
         "static-website-https": { ...progressV1.best["static-website-https"], allOptimal: false },
       },
@@ -218,6 +220,16 @@ describe("LocalStorageProgressRepository", () => {
       expect(loaded.progress.started).toEqual([]);
       expect(loaded.progress.best.a?.allOptimal).toBe(true);
       expect(loaded.progress.best.b?.allOptimal).toBe(false);
+    });
+
+    it("v2 → v3: no badge earned yet, they come with the next completed game", async () => {
+      const { badges: _badges, ...v2 } = progress;
+      store({ schemaVersion: 2, progress: v2 });
+      expect(await repository().load()).toEqual({
+        status: "loaded",
+        progress: { ...progress, badges: [] },
+      });
+      expect(stored()).toEqual({ schemaVersion: CURRENT, progress: { ...progress, badges: [] } });
     });
 
     it.each([
