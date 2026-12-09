@@ -157,6 +157,7 @@ export const validateScenarioText = (
     confusionGroups: shared.confusionGroups,
     gameRules: shared.gameRules,
     areas: shared.areas,
+    certifications: shared.certifications,
   });
   return {
     stage: "lint",
