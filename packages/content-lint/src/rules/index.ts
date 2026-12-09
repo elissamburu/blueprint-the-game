@@ -20,6 +20,7 @@ import { l019 } from "./l019-areas-exist.js";
 import { l020 } from "./l020-acceptable-objectives-soft.js";
 import { l021 } from "./l021-level-zero-analogy-limit.js";
 import { l022 } from "./l022-level-zero-plain-names.js";
+import { l023 } from "./l023-certification-tags-exist.js";
 
 export const rules: readonly Rule[] = [
   l001,
@@ -40,6 +41,7 @@ export const rules: readonly Rule[] = [
   l020,
   l021,
   l022,
+  l023,
 ];
 
 export {
@@ -61,6 +63,7 @@ export {
   l020,
   l021,
   l022,
+  l023,
 };
 export { checkGeneratedFiles, type GeneratedFile } from "./l012-generated-files.js";
 export { checkVersionBump, gameplayChanges } from "./l014-version-bump.js";

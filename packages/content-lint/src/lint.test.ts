@@ -4,6 +4,7 @@ import {
   parseAreas,
   parseBadges,
   parseCategories,
+  parseCertifications,
   parseConfusionGroups,
   parseGameRules,
   parseScenario,
@@ -14,12 +15,20 @@ import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
 import areasRaw from "../../../content/areas.yaml?raw";
 import badgesRaw from "../../../content/badges/badges.yaml?raw";
+import certificationsRaw from "../../../content/certifications.yaml?raw";
 import categoriesRaw from "../../../content/catalog/categories.yaml?raw";
 import confusionGroupsRaw from "../../../content/catalog/confusion-groups.yaml?raw";
 import servicesRaw from "../../../content/catalog/services.yaml?raw";
 import gameRulesRaw from "../../../content/game-rules.yaml?raw";
 import pdfRaw from "../../../content/scenarios/serverless-pdf-processing/scenario.yaml?raw";
-import { hasErrors, lintScenario, lintSharedContent, rules, sharedRules } from "./index.js";
+import {
+  hasErrors,
+  lintCertificationRoutes,
+  lintScenario,
+  lintSharedContent,
+  rules,
+  sharedRules,
+} from "./index.js";
 import { baseInput, baseSharedInput, gameRules } from "./testing/fixtures.js";
 import { pdfCatalog, pdfConfusionGroups } from "./testing/pdf-catalog.js";
 import type { Issue } from "./types.js";
@@ -51,6 +60,7 @@ describe("lintScenario", () => {
       "L020",
       "L021",
       "L022",
+      "L023",
     ]);
     for (const rule of rules) expect(rule.description).not.toBe("");
   });
@@ -150,7 +160,25 @@ describe("real content", () => {
       confusionGroups: pdfConfusionGroups,
       gameRules,
       areas: parseRaw(areasRaw, parseAreas),
+      certifications: parseRaw(certificationsRaw, parseCertifications),
     });
     expect(issues).toEqual([]);
+  });
+
+  it("finds no issues in the certification routes", () => {
+    const scenarios = Object.values(
+      import.meta.glob("../../../content/scenarios/*/scenario.yaml", {
+        query: "?raw",
+        import: "default",
+        eager: true,
+      }),
+    ).map((raw) => parseRaw(raw, parseScenario));
+    const certifications = parseRaw(certificationsRaw, parseCertifications);
+    expect(lintCertificationRoutes(certifications, scenarios)).toEqual([]);
+    const l023 = rules.find((rule) => rule.code === "L023");
+    const tagIssues = scenarios.flatMap(
+      (scenario) => l023?.check({ ...baseInput(scenario), certifications, servicesById: new Map() }) ?? [],
+    );
+    expect(tagIssues).toEqual([]);
   });
 });

@@ -5,6 +5,7 @@ import type {
   AwsService,
   Badge,
   Category,
+  Certification,
   Concept,
   ConfusionGroup,
   GameRules,
@@ -112,6 +113,23 @@ export const badges: Badge[] = [
     description: "Completaste todos los escenarios publicados de nivel 200.",
     secret: false,
     rule: { type: "level_complete", level: 200 },
+  },
+];
+
+export const certifications: Certification[] = [
+  {
+    exam: "SAA-C03",
+    name: "AWS Certified Solutions Architect - Associate",
+    guideUrl: "https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.html",
+    guidePdfUrl: "https://docs.aws.amazon.com/pdfs/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.pdf",
+    guideVersion: "1.1",
+    domains: [
+      { number: 1, name: "Design Secure Architectures" },
+      { number: 2, name: "Design Resilient Architectures" },
+      { number: 3, name: "Design High-Performing Architectures" },
+      { number: 4, name: "Design Cost-Optimized Architectures" },
+    ],
+    route: [],
   },
 ];
 
@@ -278,6 +296,7 @@ export const baseInput = (scenario: Scenario = baseScenario()): LintInput => ({
   confusionGroups,
   gameRules,
   areas,
+  certifications,
 });
 
 /** Runs one rule on the base scenario after applying `mutate` to a fresh copy. */
