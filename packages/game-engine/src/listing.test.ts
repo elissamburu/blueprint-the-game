@@ -28,6 +28,7 @@ const player = (overrides: Partial<PlayerProgress> = {}): PlayerProgress => ({
   best: {},
   unlocked: [],
   started: [],
+  badges: [],
   ...overrides,
 });
 

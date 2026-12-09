@@ -7,6 +7,7 @@ import {
   checkGeneratedFiles,
   checkVersionBump,
   GENERATED_FILES,
+  lintBadgeReach,
   lintScenario,
   lintSharedContent,
   renderGeneratedFiles,
@@ -16,6 +17,7 @@ import {
 import {
   isUnparsableDraftDocument,
   parseScenario,
+  type Badge,
   type Scenario,
   type Service,
 } from "@blueprint/scenario-schema";
@@ -138,6 +140,24 @@ const checkIntegrity = (
         };
   });
 };
+
+/** C015 on content/badges/badges.yaml, against the scenarios that parse. */
+const checkBadgeReach = (
+  contentDir: string,
+  badges: readonly Badge[],
+  scenarios: readonly LoadedScenario[],
+  raw: unknown,
+): Finding[] =>
+  lintBadgeReach(
+    badges,
+    scenarios.flatMap((s) => (s.scenario === undefined ? [] : [s.scenario])),
+  ).map((issue) => ({
+    code: issue.code,
+    severity: issue.severity,
+    message: issue.message,
+    file: sharedFileDisplay(contentDir, "badges"),
+    where: describePath(raw, issue.path.slice(1)),
+  }));
 
 const checkGenerated = async (
   contentDir: string,
@@ -339,6 +359,13 @@ export const inspectContent = async (options: ValidateOptions): Promise<Inspecte
           ? { unparsableDraft: true as const }
           : {}),
       });
+    }
+
+    // C015 needs every scenario: it runs only when the whole content dir is validated.
+    if (integrity !== null && shared.badges !== undefined && options.id === undefined) {
+      integrity.push(
+        ...checkBadgeReach(contentDir, shared.badges, scenarios, loadedShared.raw.badges),
+      );
     }
   }
 

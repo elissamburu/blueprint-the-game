@@ -5,6 +5,7 @@ export * from "./attempt.js";
 export * from "./scoring.js";
 export * from "./unlocks.js";
 export * from "./progress.js";
+export * from "./badges.js";
 export * from "./palette.js";
 export * from "./listing.js";
 export * from "./review.js";
