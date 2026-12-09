@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 import { describe, expect, it } from "vitest";
-import { lockReason, recommendedScenario, scenarioStatus } from "./listing.js";
+import {
+  lockReason,
+  recommendedScenario,
+  routeProgress,
+  scenarioStatus,
+  type ScenarioStatus,
+} from "./listing.js";
 import { createProgress, type BestResult, type PlayerProgress } from "./progress.js";
 import { gameRules } from "./testing/fixtures.js";
 import type { LevelUnlock, ScenarioInfo } from "./unlocks.js";
@@ -164,5 +170,30 @@ describe("lockReason", () => {
     expect(lockReason([], { level: 100, areas: [] }, listed)).toEqual({ level: 0, area: null });
     // Level 0 has no previous level: its own level is the step.
     expect(lockReason([], { level: 0, areas: [] }, listed)).toEqual({ level: 0, area: null });
+  });
+});
+
+describe("routeProgress", () => {
+  const statuses: Record<string, ScenarioStatus> = {
+    a: "completed-green",
+    b: "completed",
+    c: "in-progress",
+  };
+  const statusOf = (id: string): ScenarioStatus => statuses[id] ?? "new";
+
+  it("routeProgress counts completed and completed-green", () => {
+    expect(routeProgress(["a", "b", "c", "d"], statusOf)).toEqual({
+      completed: 2,
+      total: 4,
+      nextId: "c",
+    });
+  });
+
+  it("routeProgress nextId is null when all are completed", () => {
+    expect(routeProgress(["a", "b"], statusOf)).toEqual({ completed: 2, total: 2, nextId: null });
+  });
+
+  it("routeProgress of an empty route", () => {
+    expect(routeProgress([], statusOf)).toEqual({ completed: 0, total: 0, nextId: null });
   });
 });

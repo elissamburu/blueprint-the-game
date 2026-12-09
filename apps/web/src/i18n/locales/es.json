@@ -112,6 +112,12 @@
       "allAreas": "Todas",
       "allStatuses": "Todos",
       "levelOption": "Nivel {{level}}",
+      "certification": "Certificación",
+      "allCertifications": "Todas",
+      "certificationOption": "{{exam}} · {{name}}",
+      "domain": "Dominio",
+      "allDomains": "Todos",
+      "domainOption": "{{number}} · {{name}}",
       "none": "Ningún escenario coincide con los filtros."
     },
     "status": {

@@ -4,6 +4,7 @@
 import type { BundleIndex, Scenario } from "@blueprint/scenario-schema";
 import { parse as parseYaml } from "yaml";
 import areasRaw from "../../../../../content/areas.yaml?raw";
+import certificationsRaw from "../../../../../content/certifications.yaml?raw";
 import categoriesRaw from "../../../../../content/catalog/categories.yaml?raw";
 import confusionGroupsRaw from "../../../../../content/catalog/confusion-groups.yaml?raw";
 import servicesRaw from "../../../../../content/catalog/services.yaml?raw";
@@ -35,13 +36,18 @@ export const bundleFiles = (
   const index: BundleIndex = {
     schemaVersion: 2,
     areas: parseYaml(areasRaw) as BundleIndex["areas"],
-    certifications: [],
+    // Like content:build, each route only keeps the scenarios of this bundle.
+    certifications: (parseYaml(certificationsRaw) as BundleIndex["certifications"]).map((c) => ({
+      ...c,
+      route: c.route.filter((id) => withStatus.some((s) => s.id === id)),
+    })),
     scenarios: withStatus.map((s) => ({
       id: s.id,
       version: s.version,
       status: s.status,
       level: s.level,
       areas: s.areas,
+      ...(s.certifications === undefined ? {} : { certifications: s.certifications }),
       title: s.title,
       summary: s.summary,
       estimatedMinutes: s.estimatedMinutes,
