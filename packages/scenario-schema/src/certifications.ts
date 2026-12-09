@@ -26,7 +26,12 @@ const flagRepeated = (
   const seen = new Set<unknown>();
   values.forEach((value, index) => {
     if (seen.has(value)) {
-      ctx.issues.push({ code: "custom", input: value, path: pathOf(index), message: message(value) });
+      ctx.issues.push({
+        code: "custom",
+        input: value,
+        path: pathOf(index),
+        message: message(value),
+      });
     }
     seen.add(value);
   });

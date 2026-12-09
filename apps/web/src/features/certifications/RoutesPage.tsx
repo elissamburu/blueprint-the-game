@@ -11,21 +11,23 @@ import { PageHeading, PageShell, usePageTitle } from "../../app/page";
 import { RequireContent } from "../../content/RequireContent";
 import { usePlayerProgress } from "../../progress/use-player-progress";
 import type { ContentBundle } from "../../content/load-bundle";
-import { certificationTitle, GuideLinks, RoutesDisclaimer } from "./route-parts";
+import { certificationTitle, GuideLinks, RequireProgress, RoutesDisclaimer } from "./route-parts";
 
 export default function RoutesPage() {
   const { t } = useTranslation();
   usePageTitle(t("routes.title"));
   return (
-    <PageShell>
-      <PageHeading
-        kicker={t("routes.kicker")}
-        title={t("routes.title")}
-        description={t("routes.description")}
-      />
-      <RoutesDisclaimer />
-      <RequireContent>{(bundle) => <RouteCards bundle={bundle} />}</RequireContent>
-    </PageShell>
+    <RequireProgress>
+      <PageShell>
+        <PageHeading
+          kicker={t("routes.kicker")}
+          title={t("routes.title")}
+          description={t("routes.description")}
+        />
+        <RoutesDisclaimer />
+        <RequireContent>{(bundle) => <RouteCards bundle={bundle} />}</RequireContent>
+      </PageShell>
+    </RequireProgress>
   );
 }
 

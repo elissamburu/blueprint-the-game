@@ -98,10 +98,14 @@ describe("RoutesPage", () => {
     ).toBeTruthy();
   });
 
-  it("RoutesPage without progress shows 0 completed and no locks", async () => {
+  it("sends a player without progress to the onboarding", async () => {
     await renderAt("/rutas", null);
-    const saa = await certificationCard(SAA);
-    expect(within(saa).getByText("0 de 3 completados")).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Entrená tu criterio para diseñar en la nube.",
+      }),
+    ).toBeTruthy();
   });
 });
 
@@ -143,6 +147,16 @@ describe("RoutePage", () => {
     const vpc = await screen.findByRole("article", { name: VPC });
     expect(within(vpc).getByText("Bloqueado")).toBeTruthy();
     expect(within(vpc).queryByRole("link")).toBeNull();
+  });
+
+  it("RoutePage sends a player without progress to the onboarding", async () => {
+    await renderAt("/rutas/SAA-C03", null);
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Entrená tu criterio para diseñar en la nube.",
+      }),
+    ).toBeTruthy();
   });
 
   it("RoutePage renders not found for an unknown exam", async () => {

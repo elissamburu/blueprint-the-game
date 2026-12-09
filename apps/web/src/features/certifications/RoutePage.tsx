@@ -12,21 +12,23 @@ import type { ContentBundle } from "../../content/load-bundle";
 import { RequireContent } from "../../content/RequireContent";
 import { usePlayerProgress } from "../../progress/use-player-progress";
 import { CARD_ROWS, ScenarioCard } from "../catalog-browse/ScenarioCard";
-import { certificationTitle, GuideLinks, RoutesDisclaimer } from "./route-parts";
+import { certificationTitle, GuideLinks, RequireProgress, RoutesDisclaimer } from "./route-parts";
 
 export default function RoutePage() {
   const { exam } = useParams();
   return (
-    <RequireContent>
-      {(bundle) => {
-        const certification = bundle.index.certifications.find((c) => c.exam === exam);
-        return certification === undefined ? (
-          <NotFoundPage />
-        ) : (
-          <Route bundle={bundle} certification={certification} />
-        );
-      }}
-    </RequireContent>
+    <RequireProgress>
+      <RequireContent>
+        {(bundle) => {
+          const certification = bundle.index.certifications.find((c) => c.exam === exam);
+          return certification === undefined ? (
+            <NotFoundPage />
+          ) : (
+            <Route bundle={bundle} certification={certification} />
+          );
+        }}
+      </RequireContent>
+    </RequireProgress>
   );
 }
 

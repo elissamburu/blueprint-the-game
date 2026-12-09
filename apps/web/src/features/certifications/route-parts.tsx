@@ -5,6 +5,24 @@ import type { Certification } from "@blueprint/scenario-schema";
 import { ExternalLinkIcon, FileTextIcon, InfoIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Navigate } from "react-router";
+import { Loading } from "../../content/RequireContent";
+import { useProgressStore } from "../../progress/progress-store";
+
+/**
+ * Same gate as the listing: wait for the stored progress, and send a player without one to the
+ * onboarding, so a route never shows a wrong state while loading nor lets a scenario be played
+ * without saving. An incompatible progress still shows the routes, without the player's data.
+ */
+export function RequireProgress({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
+  const status = useProgressStore((s) => s.status);
+  const hasProgress = useProgressStore((s) => s.progress !== null);
+  const incompatible = useProgressStore((s) => s.incompatible);
+  if (status !== "ready") return <Loading label={t("app.loading")} />;
+  if (!hasProgress && !incompatible) return <Navigate to="/bienvenida" replace />;
+  return children;
+}
 
 export function RoutesDisclaimer() {
   const { t } = useTranslation();

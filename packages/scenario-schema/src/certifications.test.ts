@@ -79,9 +79,9 @@ describe("ScenarioCertificationTagsSchema", () => {
   });
 
   it("rejects a tag with empty domains", () => {
-    expect(ScenarioCertificationTagsSchema.safeParse([{ exam: "SAA-C03", domains: [] }]).success).toBe(
-      false,
-    );
+    expect(
+      ScenarioCertificationTagsSchema.safeParse([{ exam: "SAA-C03", domains: [] }]).success,
+    ).toBe(false);
   });
 
   it("rejects the same exam twice", () => {
