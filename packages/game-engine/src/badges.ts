@@ -2,17 +2,26 @@
 // Declarative badges (RF-GAM-02, RF-GAM-03, ADR-0018) and area mastery (RF-GAM-04). The same
 // functions run for guests and signed-in players: the content decides the rules, this evaluates.
 import type { Badge, Scenario } from "@blueprint/scenario-schema";
-import type { BestResult } from "./progress.js";
+import type { Level } from "./scoring.js";
 
 /** What badges need to know about a scenario of the content. */
 export type BadgeScenario = Pick<Scenario, "id" | "level" | "areas" | "status">;
 
+/** What badges read of a best result (the BestResult of progress.ts has these fields). */
+export interface BadgeResult {
+  readonly level: Level;
+  readonly areas: readonly string[];
+  readonly hintsUsed: number;
+  readonly perfect: boolean;
+  readonly allOptimal: boolean;
+}
+
 /** A completion that may not be kept as the best result (e.g. a replay with less XP). */
-export type LatestCompletion = Pick<BestResult, "level" | "hintsUsed" | "perfect">;
+export type LatestCompletion = Pick<BadgeResult, "level" | "hintsUsed" | "perfect">;
 
 export interface BadgeInput {
   /** Best completed result by scenario id. */
-  readonly best: Readonly<Record<string, BestResult>>;
+  readonly best: Readonly<Record<string, BadgeResult>>;
   /** The completion just played, for the rules about a single game. */
   readonly latest?: LatestCompletion;
 }
