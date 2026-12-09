@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Lovable: src/components/ui/card.tsx (clases tal cual; space-y-1.5 pasa a flex + gap-1.5, que
 // da la misma separación). Sin CardAction, que Lovable no tiene.
-import * as React from "react";
+import type * as React from "react";
 import { cn } from "@blueprint/ui/lib/utils";
 
 function Card({ className, ...props }: React.ComponentProps<"div">) {

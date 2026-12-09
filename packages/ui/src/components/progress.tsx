@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Lovable: src/components/ui/progress.tsx. The indicator slides 400 ms (docs/design/motion-spec.md)
 // and jumps with reduced motion: Lovable's transition-all ignored prefers-reduced-motion.
-import * as React from "react";
+import type * as React from "react";
 import { cn } from "@blueprint/ui/lib/utils";
 import { Progress as ProgressPrimitive } from "radix-ui";
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Lovable: src/components/ui/radio-group.tsx (clases tal cual, sin focus:outline-none: ver la capa
 // base de globals.css).
-import * as React from "react";
+import type * as React from "react";
 import { cn } from "@blueprint/ui/lib/utils";
 import { CircleIcon } from "lucide-react";
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";

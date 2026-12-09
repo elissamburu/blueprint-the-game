@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Lovable: src/components/ui/label.tsx (clases tal cual).
-import * as React from "react";
+import type * as React from "react";
 import { cn } from "@blueprint/ui/lib/utils";
 import { Label as LabelPrimitive } from "radix-ui";
 

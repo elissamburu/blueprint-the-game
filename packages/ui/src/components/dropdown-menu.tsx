@@ -3,7 +3,7 @@
 // contorno --ring en el ítem con foco: el fondo --accent solo no llega a 3:1 contra el menú). Solo
 // las piezas que usa el juego (ítems y separador): sin submenús, checkboxes, radios, etiquetas ni
 // atajos.
-import * as React from "react";
+import type * as React from "react";
 import { cn } from "@blueprint/ui/lib/utils";
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
 

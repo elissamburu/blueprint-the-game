@@ -7,7 +7,7 @@
 // botón sin borde queda como texto suelto. Las variantes sin borde propio llevan uno transparente,
 // que ese modo pinta (https://developer.mozilla.org/en-US/docs/Web/CSS/@media/forced-colors); sin
 // colores forzados no se ve. `link` no lleva: se presenta como un enlace.
-import * as React from "react";
+import type * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@blueprint/ui/lib/utils";
 import { Slot } from "radix-ui";

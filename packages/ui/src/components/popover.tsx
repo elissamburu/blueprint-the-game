@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Lovable: src/components/ui/popover.tsx (mismas clases). Sin PopoverHeader/Title/Description, que
 // Lovable no tiene: el contenido de cada popover lo arma quien lo usa (p. ej. .hint-popover).
-import * as React from "react";
+import type * as React from "react";
 import { cn } from "@blueprint/ui/lib/utils";
 import { Popover as PopoverPrimitive } from "radix-ui";
 

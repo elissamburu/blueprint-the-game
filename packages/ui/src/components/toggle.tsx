@@ -4,7 +4,7 @@
 // Lovable (Button `outline` sin elegir, Button `default` elegido); con Toggle el estado queda en
 // aria-pressed. En colores forzados el chip elegido declara el color de texto del sistema, como
 // las variantes sólidas de Button: el claro de --primary-foreground no significa nada ahí.
-import * as React from "react";
+import type * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@blueprint/ui/lib/utils";
 import { Toggle as TogglePrimitive } from "radix-ui";

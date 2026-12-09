@@ -4,7 +4,7 @@
 // negro al 80 %, contenido max-w-lg, acción con buttonVariants y cancelar outline). Changes: the
 // description is reading text, so 1rem instead of text-sm (docs/design, problema 28), and the
 // content keeps a 1rem margin on narrow screens.
-import * as React from "react";
+import type * as React from "react";
 import { cn } from "@blueprint/ui/lib/utils";
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui";
 

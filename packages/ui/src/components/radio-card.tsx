@@ -6,7 +6,7 @@
 // Accessibility change: the empty radio dot uses --slot-border (3:1) instead of --border (1.43:1),
 // because it is what shows the unchecked state (WCAG 1.4.11). Text sizes follow the minimums of
 // docs/design (problem 28) instead of Lovable's .75rem and .7rem.
-import * as React from "react";
+import type * as React from "react";
 import { useId } from "react";
 import { cn } from "@blueprint/ui/lib/utils";
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
