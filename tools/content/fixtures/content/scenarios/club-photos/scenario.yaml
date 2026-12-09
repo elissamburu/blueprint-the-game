@@ -5,6 +5,9 @@ status: beta
 lang: es
 level: 100
 areas: [serverless, storage]
+certifications:
+  - exam: SAA-C03
+    domains: [2]
 title: "Fotos de un club de barrio"
 summary: "Los socios suben fotos y el sistema genera miniaturas."
 estimatedMinutes: 5

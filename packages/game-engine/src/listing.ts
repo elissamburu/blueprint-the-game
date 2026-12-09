@@ -112,3 +112,27 @@ export const lockReason = (
   };
   return { level: step.level, area: hasScenarios(step.area, step.level) ? step.area : null };
 };
+
+export interface RouteProgress {
+  /** Route scenarios completed (`completed` or `completed-green`). */
+  readonly completed: number;
+  readonly total: number;
+  /** First scenario of the route not completed yet, or null when all are. */
+  readonly nextId: string | null;
+}
+
+const isCompleted = (status: ScenarioStatus): boolean =>
+  status === "completed" || status === "completed-green";
+
+/** Progress of the player along a certification route (RF-NAV-07), in route order. */
+export const routeProgress = (
+  route: readonly string[],
+  statusOf: (scenarioId: string) => ScenarioStatus,
+): RouteProgress => {
+  const done = route.map((id) => isCompleted(statusOf(id)));
+  return {
+    completed: done.filter(Boolean).length,
+    total: route.length,
+    nextId: route.find((_, i) => !done[i]) ?? null,
+  };
+};

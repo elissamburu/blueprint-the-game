@@ -18,8 +18,9 @@ const entry = {
 };
 
 const index = (overrides: Record<string, unknown> = {}) => ({
-  schemaVersion: 1,
+  schemaVersion: 2,
   areas: [{ id: "networking", name: "Redes" }],
+  certifications: [],
   scenarios: [entry],
   ...overrides,
 });
@@ -30,8 +31,16 @@ describe("parseBundleIndex", () => {
   });
 
   it("rejects another format version", () => {
-    expect(messages(parseBundleIndex(index({ schemaVersion: 2 })))).toEqual([
-      "schemaVersion: schemaVersion tiene que ser 1",
+    expect(messages(parseBundleIndex(index({ schemaVersion: 1 })))).toEqual([
+      "schemaVersion: schemaVersion tiene que ser 2",
+    ]);
+  });
+
+  it("keeps the certification tags of an entry", () => {
+    const tagged = { ...entry, certifications: [{ exam: "SAA-C03", domains: [3] }] };
+    const result = parseBundleIndex(index({ scenarios: [tagged] }));
+    expect(result.success && result.data.scenarios[0]?.certifications).toEqual([
+      { exam: "SAA-C03", domains: [3] },
     ]);
   });
 

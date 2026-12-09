@@ -7,6 +7,9 @@ status: beta
 lang: es
 level: 200
 areas: [ml, serverless]
+certifications:
+  - exam: SAA-C03
+    domains: [1, 3]
 title: "Asistente de pólizas para los clientes de una aseguradora"
 summary: "Los clientes registrados preguntan en lenguaje natural por coberturas, carencias y exclusiones, y el asistente responde citando las condiciones generales."
 estimatedMinutes: 8

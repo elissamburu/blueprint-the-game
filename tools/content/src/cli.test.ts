@@ -94,6 +94,38 @@ describe("content validate", () => {
     expect(l019).toMatchObject({ severity: "error", where: "areas[1]" });
   });
 
+  it("reports a certification tag with an unknown domain as L023", async () => {
+    await ws.edit(CLUB, "    domains: [2]", "    domains: [7]");
+    const report = await validateJson();
+    const l023 = report.scenarios[0]?.findings.find((f) => f.code === "L023");
+    expect(l023).toMatchObject({ severity: "error", where: "certifications[0].domains[0]" });
+  });
+
+  it("validate reports C014 on certifications.yaml", async () => {
+    await ws.edit(["certifications.yaml"], "route: [photo-queue, club-photos]", "route: [photo-queue, regional-backup]");
+    const { code } = await ws.cli("validate");
+    expect(code).toBe(1);
+    const report = await validateJson();
+    expect(report.integrity).toEqual([
+      {
+        code: "C014",
+        severity: "error",
+        message:
+          'La ruta de SAA-C03 incluye el escenario "regional-backup", que no está etiquetado con ese examen en su campo certifications.',
+        file: "content/certifications.yaml",
+        where: "[0].route[1]",
+      },
+    ]);
+  });
+
+  it("validate reports a missing certifications.yaml as FILE", async () => {
+    await ws.remove("certifications.yaml");
+    const report = await validateJson();
+    expect(report.shared).toContainEqual(
+      expect.objectContaining({ code: "FILE", file: "content/certifications.yaml" }),
+    );
+  });
+
   it("reports L014 as skipped when --base is not given", async () => {
     const { stdout } = await ws.cli("validate");
     expect(stdout).toContain("Omitida L014: no se pasó --base <ref>");
@@ -120,7 +152,7 @@ describe("content validate", () => {
     expect(stdout).toContain("Falta el archivo obligatorio content/catalog/services.yaml");
     expect(stdout).toContain("catálogo curado de servicios");
     expect(stdout).toContain("Omitida C001-C013");
-    expect(stdout).toContain("Omitida L001-L022");
+    expect(stdout).toContain("Omitida L001-L023");
     expect(stdout).not.toContain("Integridad entre archivos compartidos");
     noStackTrace(stdout + stderr);
   });
@@ -381,6 +413,23 @@ describe("content build", () => {
     };
     expect(catalog.services).toHaveLength(10);
     expect(parseBundleCatalog(catalog).success).toBe(true);
+  });
+
+  it("build drops draft scenarios from a route", async () => {
+    await ws.cli("build");
+    const index = await readIndex();
+    expect(index.certifications.map((c) => [c.exam, c.route])).toEqual([
+      ["SAA-C03", ["club-photos"]],
+    ]);
+    expect(index.scenarios.find((s) => s.id === "club-photos")?.certifications).toEqual([
+      { exam: "SAA-C03", domains: [2] },
+    ]);
+  });
+
+  it("build keeps draft scenarios in a route with --include-drafts", async () => {
+    await ws.cli("build", "--include-drafts");
+    const index = await readIndex();
+    expect(index.certifications[0]?.route).toEqual(["photo-queue", "club-photos"]);
   });
 
   it("bundles a level 100 scenario that uses a concept, with type, plainName, glyph and kind", async () => {
