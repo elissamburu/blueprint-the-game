@@ -5,6 +5,7 @@ import type { Scenario } from "@blueprint/scenario-schema";
 import { parse as parseYaml } from "yaml";
 import areasRaw from "../../../../content/areas.yaml?raw";
 import badgesRaw from "../../../../content/badges/badges.yaml?raw";
+import certificationsRaw from "../../../../content/certifications.yaml?raw";
 import categoriesRaw from "../../../../content/catalog/categories.yaml?raw";
 import confusionGroupsRaw from "../../../../content/catalog/confusion-groups.yaml?raw";
 import servicesRaw from "../../../../content/catalog/services.yaml?raw";
@@ -20,6 +21,7 @@ export const shared: SharedContent = SharedResponseSchema.parse({
   areas: parseYaml(areasRaw) as unknown,
   gameRules: parseYaml(gameRulesRaw) as unknown,
   badges: parseYaml(badgesRaw) as unknown,
+  certifications: parseYaml(certificationsRaw) as unknown,
 });
 
 export const PDF_ID = "serverless-pdf-processing";
