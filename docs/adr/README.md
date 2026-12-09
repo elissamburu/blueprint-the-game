@@ -33,6 +33,7 @@ Formato: [MADR](https://adr.github.io/madr/) simplificado (Contexto · Decisión
 | [0027](0027-nivel-0-y-conceptos-en-el-catalogo.md) | Nivel 0 «La nube en la vida real» y conceptos en el catálogo | Aceptado |
 | [0028](0028-content-security-policy.md) | Content-Security-Policy del sitio | Aceptado |
 | [0029](0029-perfil-con-cognito-y-dynamodb-desde-el-navegador.md) | MVP de F4: perfil con Cognito y DynamoDB desde el navegador | Aceptado |
+| [0030](0030-api-del-servidor-para-f4.md) | API del servidor para F4: re-evaluación, alias único y vinculación de cuentas | Propuesto |
 
 ## Plantilla
 
