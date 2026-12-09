@@ -2,6 +2,7 @@
 // Structural schema of content/scenarios/<id>/scenario.yaml (docs/03 §2, schemaVersion 1).
 // Cross-data checks (catalog lookups, leaks, referenced ids, overlaps) belong to content-lint.
 import * as z from "zod";
+import { ScenarioCertificationTagsSchema } from "./certifications.js";
 import {
   MAX_LENGTH,
   discriminatorMessage,
@@ -254,6 +255,7 @@ export const ScenarioSchema = z
       .array(kebabId())
       .min(1, { error: "El escenario tiene que pertenecer al menos a un área" })
       .describe("Ids de content/areas.yaml."),
+    certifications: ScenarioCertificationTagsSchema.optional(),
     title: text(MAX_LENGTH.title),
     summary: text(MAX_LENGTH.summary),
     estimatedMinutes: positiveInt(),

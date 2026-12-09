@@ -21,8 +21,9 @@ const writeBuild = async () => {
   await write(
     path.join(contentDir, "index.json"),
     JSON.stringify({
-      schemaVersion: 1,
+      schemaVersion: 2,
       areas: [{ id: "serverless", name: "Serverless" }],
+      certifications: [],
       scenarios: [
         {
           id: "club-photos",

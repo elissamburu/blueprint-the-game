@@ -23,6 +23,7 @@ import {
   type Badge,
   type GameRules,
 } from "./game.js";
+import { CertificationsFileSchema, type Certification } from "./certifications.js";
 import { ScenarioSchema, type Scenario } from "./scenario.js";
 
 export type ParseResult<T> = { success: true; data: T } | { success: false; issues: SchemaIssue[] };
@@ -48,6 +49,8 @@ export const parseAreas: (input: unknown) => ParseResult<Area[]> = parseWith(Are
 export const parseGameRules: (input: unknown) => ParseResult<GameRules> =
   parseWith(GameRulesSchema);
 export const parseBadges: (input: unknown) => ParseResult<Badge[]> = parseWith(BadgesFileSchema);
+export const parseCertifications: (input: unknown) => ParseResult<Certification[]> =
+  parseWith(CertificationsFileSchema);
 export const parseBundleIndex: (input: unknown) => ParseResult<BundleIndex> =
   parseWith(BundleIndexSchema);
 export const parseBundleCatalog: (input: unknown) => ParseResult<BundleCatalog> =

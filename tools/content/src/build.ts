@@ -143,6 +143,7 @@ export const build = async (options: BuildOptions): Promise<BuildResult> => {
   const index: BundleIndex = {
     schemaVersion: BUNDLE_SCHEMA_VERSION,
     areas,
+    certifications: [],
     scenarios: listed.map(indexEntry),
   };
 

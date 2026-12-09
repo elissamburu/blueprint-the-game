@@ -33,8 +33,9 @@ export const bundleFiles = (
     status: statuses[i] ?? scenario.status,
   }));
   const index: BundleIndex = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     areas: parseYaml(areasRaw) as BundleIndex["areas"],
+    certifications: [],
     scenarios: withStatus.map((s) => ({
       id: s.id,
       version: s.version,
