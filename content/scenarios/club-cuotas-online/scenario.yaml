@@ -7,6 +7,9 @@ status: beta
 lang: es
 level: 0
 areas: [fundamentos, storage]
+certifications:
+  - exam: CLF-C02
+    domains: [1, 4]
 title: "Un club de barrio que cobra las cuotas online"
 summary: "Un club de barrio cobra las cuotas online: el primer año no sabe cuánto lo van a usar y después el uso es parejo todo el año."
 estimatedMinutes: 4

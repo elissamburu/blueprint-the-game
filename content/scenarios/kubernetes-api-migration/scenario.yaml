@@ -7,6 +7,9 @@ status: beta
 lang: es
 level: 200
 areas: [containers, networking]
+certifications:
+  - exam: SAA-C03
+    domains: [2, 3]
 title: "Migrar una API de pagos en Kubernetes sin reescribir sus charts"
 summary: "Una fintech lleva a la nube sus microservicios en Kubernetes: mismos charts de Helm, sin operar el plano de control ni servidores."
 estimatedMinutes: 10

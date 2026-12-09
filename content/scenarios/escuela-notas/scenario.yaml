@@ -7,6 +7,9 @@ status: beta
 lang: es
 level: 0
 areas: [fundamentos, security]
+certifications:
+  - exam: CLF-C02
+    domains: [1, 2]
 title: "Una escuela que pasa sus notas a la nube"
 summary: "Una escuela lleva su sistema de notas a la nube: cada docente ve solo sus cursos y en la semana de cierre el sistema no se puede caer."
 estimatedMinutes: 4
