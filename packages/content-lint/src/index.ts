@@ -21,4 +21,5 @@ export {
 } from "./generate.js";
 export * from "./shared-rules/index.js";
 export * from "./rules/index.js";
+export { lintCertificationRoutes } from "./routes.js";
 export { lintBadgeReach, type ReachScenario } from "./badge-reach.js";

@@ -14,6 +14,7 @@ import {
   parseAreas,
   parseBadges,
   parseCategories,
+  parseCertifications,
   parseConfusionGroups,
   parseGameRules,
   parseServices,
@@ -52,6 +53,7 @@ const SHARED_FILES = {
   areas: { segments: ["areas.yaml"], parse: parseAreas },
   gameRules: { segments: ["game-rules.yaml"], parse: parseGameRules },
   badges: { segments: ["badges", "badges.yaml"], parse: parseBadges },
+  certifications: { segments: ["certifications.yaml"], parse: parseCertifications },
 } as const;
 
 export interface ContentStore {
@@ -114,14 +116,16 @@ export const createContentStore = ({
   };
 
   const readShared = async (): Promise<SharedContent> => {
-    const { catalog, categories, confusionGroups, areas, gameRules, badges } = SHARED_FILES;
-    const [c, cat, groups, a, rules, b] = await Promise.all([
+    const { catalog, categories, confusionGroups, areas, gameRules, badges, certifications } =
+      SHARED_FILES;
+    const [c, cat, groups, a, rules, b, certs] = await Promise.all([
       readSharedFile(catalog.segments, catalog.parse),
       readSharedFile(categories.segments, categories.parse),
       readSharedFile(confusionGroups.segments, confusionGroups.parse),
       readSharedFile(areas.segments, areas.parse),
       readSharedFile(gameRules.segments, gameRules.parse),
       readSharedFile(badges.segments, badges.parse),
+      readSharedFile(certifications.segments, certifications.parse),
     ]);
     return {
       catalog: c,
@@ -130,6 +134,7 @@ export const createContentStore = ({
       areas: a,
       gameRules: rules,
       badges: b,
+      certifications: certs,
     };
   };
 

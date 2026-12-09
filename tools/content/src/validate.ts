@@ -7,6 +7,7 @@ import {
   checkGeneratedFiles,
   checkVersionBump,
   GENERATED_FILES,
+  lintCertificationRoutes,
   lintBadgeReach,
   lintScenario,
   lintSharedContent,
@@ -17,6 +18,7 @@ import {
 import {
   isUnparsableDraftDocument,
   parseScenario,
+  type Certification,
   type Badge,
   type Scenario,
   type Service,
@@ -139,6 +141,33 @@ const checkIntegrity = (
           where: describePath(raw[key], issue.path.slice(1)),
         };
   });
+};
+
+/**
+ * C014 on content/certifications.yaml. A route id whose scenario folder exists but does not parse
+ * is not reported again: its schema errors already are.
+ */
+const checkRoutes = (
+  contentDir: string,
+  certifications: readonly Certification[],
+  scenarios: readonly LoadedScenario[],
+  raw: unknown,
+): Finding[] => {
+  const unparsed = new Set(scenarios.filter((s) => s.scenario === undefined).map((s) => s.id));
+  const parsed = scenarios.flatMap((s) => (s.scenario === undefined ? [] : [s.scenario]));
+  return lintCertificationRoutes(certifications, parsed)
+    .filter((issue) => {
+      const [, c, , k] = issue.path;
+      const id = certifications[Number(c)]?.route[Number(k)];
+      return id === undefined || !unparsed.has(id);
+    })
+    .map((issue) => ({
+      code: issue.code,
+      severity: issue.severity,
+      message: issue.message,
+      file: sharedFileDisplay(contentDir, "certifications"),
+      where: describePath(raw, issue.path.slice(1)),
+    }));
 };
 
 /** C015 on content/badges/badges.yaml, against the scenarios that parse. */
@@ -300,19 +329,20 @@ export const inspectContent = async (options: ValidateOptions): Promise<Inspecte
       ids = ids.filter((id) => id === wanted);
     }
 
-    const { services, categories, confusionGroups, gameRules, areas } = shared;
+    const { services, categories, confusionGroups, gameRules, areas, certifications } = shared;
     const catalog = services === undefined ? undefined : catalogById(services);
     const canLint =
       services !== undefined &&
       categories !== undefined &&
       confusionGroups !== undefined &&
       gameRules !== undefined &&
-      areas !== undefined;
+      areas !== undefined &&
+      certifications !== undefined;
     if (ids.length > 0 && !canLint) {
       skipped.push({
-        code: "L001-L022",
+        code: "L001-L023",
         reason:
-          "el catálogo, las categorías, los grupos de confusión, game-rules o las áreas faltan o tienen errores, así que el lint semántico de los escenarios no se ejecutó",
+          "el catálogo, las categorías, los grupos de confusión, game-rules, las áreas o las certificaciones faltan o tienen errores, así que el lint semántico de los escenarios no se ejecutó",
       });
     }
     if (ids.length > 0 && catalog === undefined) {
@@ -340,6 +370,7 @@ export const inspectContent = async (options: ValidateOptions): Promise<Inspecte
             confusionGroups,
             gameRules,
             areas,
+            certifications,
           });
           findings.push(...issues.map((issue) => fromLintIssue(loaded.file, loaded.raw, issue)));
         }
@@ -359,6 +390,13 @@ export const inspectContent = async (options: ValidateOptions): Promise<Inspecte
           ? { unparsableDraft: true as const }
           : {}),
       });
+    }
+
+    // C014 needs every scenario: it runs only when the whole content dir is validated.
+    if (integrity !== null && certifications !== undefined && options.id === undefined) {
+      integrity.push(
+        ...checkRoutes(contentDir, certifications, scenarios, loadedShared.raw.certifications),
+      );
     }
 
     // C015 needs every scenario: it runs only when the whole content dir is validated.

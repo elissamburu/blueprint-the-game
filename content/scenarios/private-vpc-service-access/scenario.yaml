@@ -7,6 +7,9 @@ status: beta
 lang: es
 level: 300
 areas: [networking, security]
+certifications:
+  - exam: SAA-C03
+    domains: [1]
 title: "Una aplicación en subredes privadas que no puede salir a internet"
 summary: "Una aplicación en dos zonas usa almacenamiento, una base NoSQL, secretos, una cola y logs sin ninguna ruta hacia internet."
 estimatedMinutes: 12

@@ -28,7 +28,12 @@ const unwrap = <T>(result: ParseResult<T>): T => {
 
 export const bundle: GameBundle = {
   index: unwrap(
-    parseBundleIndex({ schemaVersion: 1, areas: parseYaml(areasRaw) as unknown, scenarios: [] }),
+    parseBundleIndex({
+      schemaVersion: 2,
+      areas: parseYaml(areasRaw) as unknown,
+      certifications: [],
+      scenarios: [],
+    }),
   ),
   catalog: unwrap(
     parseBundleCatalog({

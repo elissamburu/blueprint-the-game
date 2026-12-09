@@ -4,11 +4,12 @@
 // uses GameRulesSchema.
 import * as z from "zod";
 import { CategoriesFileSchema, ConfusionGroupsFileSchema, ServicesFileSchema } from "./catalog.js";
+import { CertificationsFileSchema } from "./certifications.js";
 import { AreasFileSchema } from "./game.js";
 import { ScenarioSchema, type Scenario } from "./scenario.js";
 
 /** Format version of index.json. Bump it when the bundle changes shape. */
-export const BUNDLE_SCHEMA_VERSION = 1;
+export const BUNDLE_SCHEMA_VERSION = 2;
 
 /**
  * Statuses shown in the game's listing (index.json). Retired scenarios are never listed; drafts
@@ -27,6 +28,7 @@ export const BundleIndexEntrySchema = ScenarioSchema.pick({
   status: true,
   level: true,
   areas: true,
+  certifications: true,
   title: true,
   summary: true,
   estimatedMinutes: true,
@@ -44,6 +46,7 @@ export const BundleIndexSchema = z.strictObject({
     error: `schemaVersion tiene que ser ${BUNDLE_SCHEMA_VERSION}`,
   }),
   areas: AreasFileSchema,
+  certifications: CertificationsFileSchema,
   scenarios: z.array(BundleIndexEntrySchema),
 });
 

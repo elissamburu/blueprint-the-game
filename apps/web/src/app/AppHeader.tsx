@@ -4,7 +4,7 @@
 // account (sign in, or the menu of a signed-in player) goes next to the rank (ADR-0029).
 import { rankForXp } from "@blueprint/game-engine";
 import { cn } from "@blueprint/ui/lib/utils";
-import { BoxIcon, CloudIcon, MedalIcon, UserIcon, type LucideIcon } from "lucide-react";
+import { BoxIcon, CloudIcon, MedalIcon, RouteIcon, UserIcon, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink } from "react-router";
 import { AccountArea } from "../auth/AccountArea";
@@ -30,6 +30,7 @@ export function AppHeader() {
         className="fixed inset-x-0 bottom-0 z-40 flex justify-center gap-[0.35rem] border-t bg-card p-[0.45rem] md:static md:border-0 md:bg-transparent md:p-0"
       >
         <NavItem to="/escenarios" icon={CloudIcon} label={t("nav.scenarios")} />
+        <NavItem to="/rutas" icon={RouteIcon} label={t("nav.routes")} />
         <NavItem to="/perfil" icon={UserIcon} label={t("nav.profile")} />
       </nav>
       <div className="flex items-center gap-3 justify-self-end">
