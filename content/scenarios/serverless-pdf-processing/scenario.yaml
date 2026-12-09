@@ -7,6 +7,9 @@ status: beta
 lang: es
 level: 200
 areas: [serverless, storage, integration]
+certifications:
+  - exam: SAA-C03
+    domains: [2, 4]
 title: "Comprobantes en PDF para un estudio contable"
 summary: "Los clientes suben comprobantes desde la web y el sistema extrae CUIT, fecha e importe automáticamente."
 estimatedMinutes: 10

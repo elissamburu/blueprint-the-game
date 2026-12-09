@@ -3,6 +3,7 @@ import type {
   Area,
   Badge,
   Category,
+  Certification,
   ConfusionGroup,
   GameRules,
   Scenario,
@@ -37,6 +38,8 @@ export interface LintInput {
   confusionGroups: readonly ConfusionGroup[];
   gameRules: GameRules;
   areas: readonly Area[];
+  /** content/certifications.yaml (L023). */
+  certifications: readonly Certification[];
 }
 
 export interface LintContext extends LintInput {

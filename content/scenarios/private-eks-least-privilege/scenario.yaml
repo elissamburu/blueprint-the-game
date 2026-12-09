@@ -7,6 +7,9 @@ status: beta
 lang: es
 level: 300
 areas: [containers, security, networking]
+certifications:
+  - exam: SAA-C03
+    domains: [1]
 title: "Extractos bancarios en un clúster EKS sin salida a internet"
 summary: "Un banco procesa extractos en Kubernetes sin ninguna ruta a internet, con un rol por workload, Secrets cifrados con su propia clave, auditoría y detección de amenazas."
 estimatedMinutes: 14

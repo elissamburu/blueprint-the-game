@@ -21,3 +21,4 @@ export {
 } from "./generate.js";
 export * from "./shared-rules/index.js";
 export * from "./rules/index.js";
+export { lintCertificationRoutes } from "./routes.js";

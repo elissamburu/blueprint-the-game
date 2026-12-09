@@ -63,7 +63,7 @@ describe("loadContentBundle", () => {
 
   it("rejects an index.json of another bundle format", async () => {
     const files = bundleFiles();
-    files["index.json"] = { ...(files["index.json"] as object), schemaVersion: 2 };
+    files["index.json"] = { ...(files["index.json"] as object), schemaVersion: 1 };
     expect(errorOf(await loadContentBundle(options(files)))).toMatchObject({
       kind: "invalid",
       file: "index.json",

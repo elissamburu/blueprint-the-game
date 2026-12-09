@@ -166,6 +166,37 @@ describe("filters", () => {
 });
 
 describe("recommended band", () => {
+  it("filters by certification and domain", async () => {
+    const user = await renderListing(played());
+    const certification = screen.getByRole("combobox", { name: "Certificación" });
+    const domain = screen.getByRole("combobox", { name: "Dominio" });
+    expect((domain as HTMLSelectElement).disabled).toBe(true);
+    await user.selectOptions(certification, "CLF-C02 · AWS Certified Cloud Practitioner");
+    expect(titles()).toEqual([STATIC]);
+    await user.selectOptions(
+      certification,
+      "SAA-C03 · AWS Certified Solutions Architect - Associate",
+    );
+    expect(titles()).toEqual([STATIC, PDF, VPC]);
+    await user.selectOptions(domain, "2 · Design Resilient Architectures");
+    expect(titles()).toEqual([PDF]);
+  });
+
+  it("resets the domain when the certification changes", async () => {
+    const user = await renderListing(played());
+    const certification = screen.getByRole("combobox", { name: "Certificación" });
+    const domain = screen.getByRole("combobox", { name: "Dominio" });
+    await user.selectOptions(
+      certification,
+      "SAA-C03 · AWS Certified Solutions Architect - Associate",
+    );
+    await user.selectOptions(domain, "2 · Design Resilient Architectures");
+    await user.selectOptions(certification, "Todas");
+    expect((domain as HTMLSelectElement).value).toBe("all");
+    expect((domain as HTMLSelectElement).disabled).toBe(true);
+    expect(titles()).toEqual([STATIC, PDF, VPC]);
+  });
+
   it("recommends a scenario of an area of interest at the highest open level", async () => {
     await renderListing(newProgress("aws-user", ["serverless"]));
     const region = screen.getByRole("region", { name: PDF });

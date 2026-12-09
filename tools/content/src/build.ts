@@ -59,6 +59,7 @@ const indexEntry = (scenario: Scenario): BundleIndexEntry => ({
   status: scenario.status,
   level: scenario.level,
   areas: scenario.areas,
+  ...(scenario.certifications === undefined ? {} : { certifications: scenario.certifications }),
   title: scenario.title,
   summary: scenario.summary,
   estimatedMinutes: scenario.estimatedMinutes,
@@ -121,7 +122,8 @@ export const build = async (options: BuildOptions): Promise<BuildResult> => {
     excludedDrafts: 0,
     skippedDrafts,
   };
-  const { services, categories, confusionGroups, areas, gameRules, badges } = shared;
+  const { services, categories, confusionGroups, areas, gameRules, badges, certifications } =
+    shared;
   if (
     !report.ok ||
     services === undefined ||
@@ -129,7 +131,8 @@ export const build = async (options: BuildOptions): Promise<BuildResult> => {
     confusionGroups === undefined ||
     areas === undefined ||
     gameRules === undefined ||
-    badges === undefined
+    badges === undefined ||
+    certifications === undefined
   ) {
     return result;
   }
@@ -140,9 +143,15 @@ export const build = async (options: BuildOptions): Promise<BuildResult> => {
   const parsed = valid.filter((scenario) => bundled.has(scenario.status));
   const listing = listedStatuses(includeDrafts);
   const listed = parsed.filter((scenario) => listing.has(scenario.status));
+  const listedIds = new Set(listed.map((scenario) => scenario.id));
   const index: BundleIndex = {
     schemaVersion: BUNDLE_SCHEMA_VERSION,
     areas,
+    // A route only points at listed scenarios: drafts and retired ones are not in the listing.
+    certifications: certifications.map((certification) => ({
+      ...certification,
+      route: certification.route.filter((id) => listedIds.has(id)),
+    })),
     scenarios: listed.map(indexEntry),
   };
 

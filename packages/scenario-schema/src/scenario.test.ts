@@ -33,6 +33,13 @@ describe("parseScenario: real content", () => {
     expect(slots).toHaveLength(7);
   });
 
+  it("keeps certification tags", () => {
+    const input = { ...example(), certifications: [{ exam: "SAA-C03", domains: [2, 4] }] };
+    const result = parseScenario(input);
+    if (!result.success) throw new Error(formatIssues(result.issues));
+    expect(result.data.certifications).toEqual([{ exam: "SAA-C03", domains: [2, 4] }]);
+  });
+
   it("accepts the scenario template", () => {
     const result = parseScenario(parseYaml(templateRaw));
     if (!result.success) throw new Error(formatIssues(result.issues));
