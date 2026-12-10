@@ -8,6 +8,7 @@
 // Lovable: Profile, .profile-hero, .rank-band, .rank-emblem, .rank-copy, .profile-grid,
 // .profile-section (blueprint-app.tsx, styles.css).
 import {
+  areaMastery,
   rankProgress,
   unlockedLevelsByArea,
   updatePreferences,
@@ -36,6 +37,7 @@ import {
   RotateCcwIcon,
   TriangleAlertIcon,
   DownloadIcon,
+  LockIcon,
 } from "lucide-react";
 import { useId, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -88,6 +90,10 @@ function Profile({ bundle }: { bundle: ContentBundle }) {
           <div className="mt-4 grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
             <CompletedScenarios progress={progress} bundle={bundle} />
             <UnlockedLevels progress={progress} bundle={bundle} />
+          </div>
+          <div className="mt-4 grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
+            <Badges earned={progress.badges} bundle={bundle} />
+            <Mastery progress={progress} bundle={bundle} />
           </div>
         </>
       )}
@@ -271,6 +277,117 @@ function UnlockedLevels({ progress, bundle }: { progress: PlayerProgress; bundle
             </dd>
           </div>
         ))}
+      </dl>
+    </Section>
+  );
+}
+
+/**
+ * RF-GAM-02 and RF-GAM-07: every badge of badges.yaml in its order, earned or pending; a secret
+ * one shows only that it exists until it is earned. The state is a word too, not only a color.
+ */
+function Badges({ earned, bundle }: { earned: readonly string[]; bundle: ContentBundle }) {
+  const { t } = useTranslation();
+  const has = new Set(earned);
+  const count = bundle.badges.filter((badge) => has.has(badge.id)).length;
+  return (
+    <Section
+      kicker={t("profile.badgesKicker")}
+      title={t("profile.badges")}
+      aside={
+        <p className="text-sm text-muted-foreground">
+          {t("profile.badgesCount", {
+            earned: formatNumber(count),
+            total: formatNumber(bundle.badges.length),
+          })}
+        </p>
+      }
+    >
+      <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+        {bundle.badges.map((badge) => {
+          const won = has.has(badge.id);
+          const hidden = badge.secret && !won;
+          return (
+            <li
+              key={badge.id}
+              className={cn(
+                "grid grid-cols-[auto_1fr] items-start gap-3 rounded-md border p-3",
+                won ? "border-success bg-success-soft" : "bg-muted/40",
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "grid size-9 place-items-center rounded-full",
+                  won ? "bg-success text-primary-foreground" : "bg-muted text-muted-foreground",
+                )}
+              >
+                {hidden ? <LockIcon className="size-4" /> : <AwardIcon className="size-4" />}
+              </span>
+              <div className="min-w-0">
+                <p className="font-semibold">{hidden ? t("profile.badgeSecret") : badge.name}</p>
+                <p className="text-sm text-muted-foreground">
+                  {hidden ? t("profile.badgeSecretHint") : badge.description}
+                </p>
+                <p className="mt-1 text-xs font-bold tracking-[0.06em] uppercase">
+                  {won ? t("profile.badgeEarned") : t("profile.badgePending")}
+                </p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
+  );
+}
+
+/** RF-GAM-04: for each area of interest, the share of its playable scenarios done all green. */
+function Mastery({ progress, bundle }: { progress: PlayerProgress; bundle: ContentBundle }) {
+  const { t } = useTranslation();
+  const areas = bundle.index.areas;
+  return (
+    <Section kicker={t("profile.masteryKicker")} title={t("profile.mastery")}>
+      <p className="mt-2 text-muted-foreground">{t("profile.masteryLead")}</p>
+      <dl className="mt-4 grid gap-3">
+        {progress.interests.map((area) => {
+          const name = areas.find((a) => a.id === area)?.name ?? area;
+          const { mastered, total, percent } = areaMastery(
+            progress.best,
+            bundle.index.scenarios,
+            area,
+          );
+          const value = t("profile.masteryValue", {
+            mastered: formatNumber(mastered),
+            total: formatNumber(total),
+          });
+          return (
+            <div key={area}>
+              <dt className="flex flex-wrap justify-between gap-2 font-semibold">
+                <span>{name}</span>
+                {total === 0 ? null : (
+                  <span className="font-normal text-muted-foreground">{value}</span>
+                )}
+              </dt>
+              <dd className="mt-1">
+                {total === 0 ? (
+                  <span className="text-sm text-muted-foreground">{t("profile.masteryEmpty")}</span>
+                ) : (
+                  <div
+                    role="progressbar"
+                    aria-label={t("profile.masteryLabel", { area: name })}
+                    aria-valuemin={0}
+                    aria-valuemax={total}
+                    aria-valuenow={mastered}
+                    aria-valuetext={value}
+                    className="h-2 w-full overflow-hidden rounded-full bg-muted"
+                  >
+                    <div className="h-full bg-success" style={{ width: `${percent}%` }} />
+                  </div>
+                )}
+              </dd>
+            </div>
+          );
+        })}
       </dl>
     </Section>
   );
