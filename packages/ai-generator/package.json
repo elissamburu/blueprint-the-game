@@ -1,0 +1,41 @@
+{
+  "name": "@blueprint/ai-generator",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Generación de escenarios con IA para el Studio local (ADR-0013, ADR-0031): generar, reparar, criticar. Solo lo usa el servidor del Studio.",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "clean": "rimraf dist coverage .turbo"
+  },
+  "dependencies": {
+    "@anthropic-ai/bedrock-sdk": "^1.2.1",
+    "@anthropic-ai/sdk": "^1.18.0",
+    "@blueprint/content-lint": "workspace:*",
+    "@blueprint/scenario-schema": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@blueprint/config": "workspace:*",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "eslint": "catalog:",
+    "rimraf": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "yaml": "catalog:"
+  }
+}

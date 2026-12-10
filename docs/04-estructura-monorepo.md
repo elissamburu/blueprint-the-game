@@ -83,7 +83,7 @@ blueprint/
 │   ├── diagram/                       # renderer React Flow compartido (web + studio), editor visual (studio); auto-layout con elkjs en el subpath `layout`, sin React
 │   ├── play/                          # pantalla de juego compartida (web + preview del studio): controlador, paleta, feedback,
 │   │                                  # adaptadores drag / tap / teclado → comandos (ADR-0008); lo propio de cada app entra por GameHost (ADR-0025)
-│   ├── ai-generator/                  # prompts, tool schema, bucle de reparación, revisión crítica
+│   ├── ai-generator/                  # prompts, schema de salida estructurada, bucle de reparación, revisión crítica
 │   │   └── src/providers/             # bedrock.ts (default), anthropic.ts — interfaz LlmProvider
 │   ├── catalog/                       # loader y helpers del catálogo (búsqueda, categorías, grupos de confusión)
 │   ├── api-contract/                  # contratos Zod de la API compartidos front/back
