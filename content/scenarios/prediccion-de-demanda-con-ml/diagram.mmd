@@ -1,0 +1,39 @@
+%% Archivo generado por pnpm content:gen a partir de scenario.yaml. No se edita a mano.
+%% Escenario: prediccion-de-demanda-con-ml v1
+flowchart LR
+  n_stores{{"Cajas de las sucursales"}}
+  n_data_team(["Equipo de datos"])
+  n_replenishment{{"Sistema de reposición"}}
+  subgraph g_cloud["Nube"]
+    n_scheduler["Amazon EventBridge"]
+    n_metrics["Amazon CloudWatch"]
+    n_sales_store["Amazon S3"]
+    n_data_prep["AWS Glue"]
+    n_stage_roles["AWS IAM"]
+    n_orchestrator["AWS Step Functions"]
+    n_image_registry["Amazon ECR"]
+    n_training["Amazon SageMaker AI"]
+    n_endpoint["Amazon SageMaker AI"]
+    n_drift_check["AWS Lambda / Amazon SageMaker AI"]
+    n_notify["Amazon SNS"]
+  end
+  n_stores ==>|"1. Sube las ventas del día"| n_sales_store
+  n_scheduler --o|"2. Dispara el flujo semanal"| n_orchestrator
+  n_orchestrator --o|"3. Lanza la preparación"| n_data_prep
+  n_stage_roles --o|"3. Credenciales temporales"| n_data_prep
+  n_data_prep ==>|"4. Escribe el dataset versionado"| n_sales_store
+  n_orchestrator --o|"5. Lanza entrenamiento y evaluación"| n_training
+  n_stage_roles --o|"5. Credenciales temporales"| n_training
+  n_image_registry ==>|"6. Imagen de entrenamiento"| n_training
+  n_training ==>|"6. Lee el dataset y guarda el modelo"| n_sales_store
+  n_orchestrator --o|"7. Despliega si mejoró"| n_endpoint
+  n_image_registry ==>|"8. Imagen de inferencia"| n_endpoint
+  n_replenishment -->|"9. Pide el pronóstico"| n_endpoint
+  n_endpoint ==>|"10. Captura pedidos y respuestas"| n_sales_store
+  n_scheduler --o|"11. Dispara el control diario"| n_drift_check
+  n_drift_check ==>|"12. Lee la muestra y la línea base"| n_sales_store
+  n_drift_check --o|"13. Publica el desvío como métrica"| n_metrics
+  n_metrics -.->|"14. La alarma supera el umbral"| n_notify
+  n_notify -.->|"15. Avisa al equipo"| n_data_team
+  classDef slot stroke-dasharray: 6 4,stroke-width:2px
+  class n_sales_store,n_data_prep,n_stage_roles,n_orchestrator,n_image_registry,n_training,n_endpoint,n_drift_check,n_notify slot

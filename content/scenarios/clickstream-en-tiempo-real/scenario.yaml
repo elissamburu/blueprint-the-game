@@ -1,0 +1,287 @@
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# yaml-language-server: $schema=../../../packages/scenario-schema/dist/scenario.schema.json
+schemaVersion: 1
+id: clickstream-en-tiempo-real
+version: 1
+status: beta
+lang: es
+level: 200
+areas: [data, serverless]
+certifications:
+  - exam: DEA-C01
+    domains: [1, 2]
+  - exam: SAA-C03
+    domains: [3]
+title: "Los clics de millones de lectores de un diario online"
+summary: "Un diario registra cada clic de sus lectores, lo guarda barato y ordenado por fecha y deja que sus analistas lo consulten con SQL sin administrar servidores."
+estimatedMinutes: 10
+authors:
+  - github: elissamburu
+
+context: |
+  Un **diario online** tiene millones de lectores por día. Los servidores del sitio ya
+  registran cada **clic** (qué nota se abrió, desde qué sección, cuánto tiempo se leyó) y
+  pueden enviarlo como un evento con el SDK.
+
+  El tráfico es muy desparejo: una noticia de último momento puede multiplicar los clics
+  por diez en pocos minutos. Ningún evento se puede perder en esos picos, y el equipo de
+  datos quiere poder **volver a procesar** los eventos de las últimas horas si descubre un
+  error, o sumar más adelante otro consumidor (por ejemplo, un tablero en vivo).
+
+  Los clics tienen que terminar en un **lago de datos** barato, en formato columnar y
+  **organizado por fecha**, porque casi todas las consultas filtran por día. Los analistas
+  saben **SQL** pero no programan, y quieren ver los datos de hace unos minutos, no de ayer.
+
+  El equipo de datos son tres personas: no quieren administrar servidores ni clústeres, y
+  prefieren configurar servicios antes que escribir y mantener código propio.
+
+objectives:
+  - id: no-servers
+    kind: hard
+    category: operations
+    text: "No administrar servidores, clústeres ni parches: toda la cadena tiene que ser administrada."
+  - id: sql-analysts
+    kind: hard
+    category: team
+    text: "Los analistas consultan los datos con SQL estándar, sin programar ni levantar infraestructura."
+  - id: replay-peaks
+    kind: soft
+    category: durability
+    text: "Absorber picos de tráfico sin perder clics, y poder reprocesar las últimas horas o sumar otro consumidor."
+  - id: fresh-data
+    kind: soft
+    category: latency
+    text: "Los clics se pueden consultar a los pocos minutos de ocurrir."
+  - id: low-cost
+    kind: soft
+    category: cost
+    text: "Almacenamiento barato para años de historia y pagar las consultas según lo que se usan."
+  - id: simple-ops
+    kind: soft
+    category: operations
+    text: "Poco código propio: configurar servicios antes que escribir y mantener programas."
+
+diagram:
+  canvas: { width: 1600, height: 840 }
+  groups:
+    - id: cloud
+      kind: aws-cloud
+      label: "Nube"
+      rect: { x: 360, y: 60, w: 1000, h: 720 }
+      parent: null
+
+  nodes:
+    - id: readers
+      type: actor
+      label: "Lectores del diario"
+      icon: users
+      position: { x: 40, y: 330 }
+
+    - id: site
+      type: external
+      label: "Servidores del sitio"
+      icon: server
+      position: { x: 200, y: 330 }
+
+    - id: analysts
+      type: actor
+      label: "Analistas"
+      icon: users
+      position: { x: 1440, y: 580 }
+
+    - id: ingest
+      type: slot
+      role: "Recibe los clics en tiempo real, absorbe los picos y los retiene unas horas para varios consumidores."
+      position: { x: 420, y: 290 }
+      group: cloud
+      answers:
+        - service: kinesis-data-streams
+          grade: optimal
+          objectives: [no-servers, replay-peaks, fresh-data]
+          rationale: >
+            Un stream administrado recibe registros en tiempo real y los retiene durante un
+            período configurable, así que se pueden volver a leer o sumar otros consumidores
+            sin tocar a los productores. En modo bajo demanda ajusta la capacidad solo y
+            absorbe los picos sin que dimensiones nada.
+          references:
+            - https://docs.aws.amazon.com/streams/latest/dev/introduction.html
+            - https://docs.aws.amazon.com/streams/latest/dev/how-do-i-size-a-stream.html
+        - service: data-firehose
+          grade: acceptable
+          objectives: [replay-peaks]
+          rationale: >
+            Los servidores podrían enviar los clics directo al servicio de entrega y la cadena
+            funcionaría con menos piezas. Pero ese servicio no retiene los registros para
+            volver a leerlos ni admite otros consumidores: si hay un error en la
+            transformación o aparece un tablero en vivo, no hay de dónde reprocesar.
+          references:
+            - https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html
+        - service: msk
+          grade: acceptable
+          objectives: [simple-ops, low-cost]
+          rationale: >
+            Kafka administrado también retiene y permite varios consumidores, y tiene una
+            opción sin servidores. Pero suma conceptos (tópicos, particiones, clientes de
+            Kafka) que el equipo no necesita y en general un costo base más alto: conviene si
+            ya tenés aplicaciones sobre Kafka, que no es el caso.
+          references:
+            - https://docs.aws.amazon.com/msk/latest/developerguide/serverless.html
+      incorrect:
+        - service: sqs
+          rationale: "Una cola entrega cada mensaje a un consumidor que lo borra al procesarlo: no sirve para releer las últimas horas ni para que varios consumidores lean los mismos clics."
+        - service: sns
+          rationale: "Empuja cada mensaje a sus suscriptores en el momento y no lo retiene: no hay forma de reprocesar después."
+      hints:
+        - "Necesitás algo que guarde los eventos un tiempo y deje leerlos más de una vez."
+        - "Buscá un servicio de streaming con consumidores propios, no una cola."
+
+    - id: delivery
+      type: slot
+      role: "Toma los clics del flujo, los agrupa unos minutos, los convierte a formato columnar y los escribe en carpetas por fecha."
+      position: { x: 660, y: 290 }
+      group: cloud
+      answers:
+        - service: data-firehose
+          grade: optimal
+          objectives: [no-servers, simple-ops, fresh-data, low-cost]
+          rationale: >
+            Servicio de entrega administrado: lee del stream, acumula registros por tamaño o
+            por tiempo, puede convertirlos a un formato columnar y los escribe con un prefijo
+            por fecha (o con particiones dinámicas). Todo se configura, sin código propio ni
+            servidores.
+          references:
+            - https://docs.aws.amazon.com/firehose/latest/dev/writing-with-kinesis-streams.html
+            - https://docs.aws.amazon.com/firehose/latest/dev/record-format-conversion.html
+            - https://docs.aws.amazon.com/firehose/latest/dev/dynamic-partitioning.html
+        - service: lambda
+          grade: acceptable
+          objectives: [simple-ops]
+          rationale: >
+            Una función puede leer el stream en lotes y escribir los archivos sin servidores,
+            pero el agrupado, la conversión de formato, el nombre de las carpetas por fecha y
+            los reintentos son código que el equipo tiene que escribir y mantener.
+          references:
+            - https://docs.aws.amazon.com/lambda/latest/dg/with-kinesis.html
+      incorrect:
+        - service: ec2
+          violates: [no-servers]
+          rationale: "Un programa propio en una instancia podría consumir el stream, pero implica administrar el sistema operativo, los parches y el escalado."
+        - service: emr
+          rationale: "Un clúster de big data con Spark puede leer y escribir estos datos, pero es desproporcionado para solo agrupar y entregar registros: hay que escribir y operar los trabajos."
+        - service: sqs
+          rationale: "Una cola no lee de un stream ni escribe archivos: solo retiene mensajes para que otro los procese."
+      hints:
+        - "Buscá un servicio que entregue datos a un destino con solo configurarlo."
+        - "Agrupa por tamaño o por tiempo antes de escribir."
+
+    - id: lake
+      type: slot
+      role: "Lago de datos: almacenamiento durable y barato donde quedan años de clics, organizados en carpetas por fecha."
+      position: { x: 900, y: 290 }
+      group: cloud
+      answers:
+        - service: s3
+          grade: optimal
+          objectives: [low-cost, no-servers, sql-analysts]
+          rationale: >
+            Almacenamiento de objetos con pago por lo guardado, clases más baratas para la
+            historia que casi no se consulta y alta durabilidad. Es el destino natural del
+            servicio de entrega y el motor de consultas lo lee directamente.
+          references:
+            - https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html
+            - https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html
+      incorrect:
+        - service: ebs
+          violates: [no-servers]
+          rationale: "Es un disco en bloque que se conecta a una instancia: necesitarías un servidor para usarlo."
+        - service: efs
+          rationale: "Es un sistema de archivos que se monta desde cómputo; cuesta más por GB que el almacenamiento de objetos y no es el destino habitual de un lago de datos."
+        - service: dynamodb
+          rationale: "Es una base clave-valor para leer y escribir ítems puntuales; no está pensada para guardar años de eventos y recorrerlos con consultas SQL ad hoc."
+      hints:
+        - "Buscá almacenamiento de objetos, no de archivos ni de bloques."
+
+    - id: catalog
+      type: slot
+      role: "Catálogo que guarda el esquema de los clics y descubre las particiones nuevas por fecha para que el motor de consultas las encuentre."
+      position: { x: 900, y: 540 }
+      group: cloud
+      answers:
+        - service: glue
+          grade: optimal
+          objectives: [sql-analysts, no-servers, simple-ops]
+          rationale: >
+            Su catálogo de datos guarda las definiciones de tablas y particiones que usa el
+            motor de consultas, y un rastreador programado recorre el lago, infiere el esquema
+            y registra las fechas nuevas sin que nadie lo haga a mano.
+          references:
+            - https://docs.aws.amazon.com/glue/latest/dg/catalog-and-crawler.html
+            - https://docs.aws.amazon.com/glue/latest/dg/add-crawler.html
+      incorrect:
+        - service: config
+          rationale: "Registra el inventario y la configuración de los recursos de la cuenta, no el esquema de los datos que hay dentro de ellos."
+        - service: step-functions
+          rationale: "Orquesta pasos de un flujo de trabajo, pero no guarda esquemas ni particiones para un motor de consultas."
+        - service: dynamodb
+          rationale: "Podrías anotar esquemas en una tabla, pero el motor de consultas no los leería: necesita un catálogo de datos compatible."
+      hints:
+        - "Es la pieza que convierte carpetas con archivos en tablas que se pueden consultar."
+        - "El mismo servicio también hace ETL sin servidores."
+
+    - id: query
+      type: slot
+      role: "Motor de consultas SQL sin servidores que lee directo del lago y cobra por los datos que recorre."
+      position: { x: 1140, y: 540 }
+      group: cloud
+      answers:
+        - service: athena
+          grade: optimal
+          objectives: [sql-analysts, no-servers, low-cost, fresh-data]
+          rationale: >
+            Consultas SQL interactivas directo sobre los archivos del lago, sin infraestructura
+            y con pago por los datos escaneados. Filtrar por la partición de fecha y usar un
+            formato columnar reduce lo que se recorre, y con eso el costo.
+          references:
+            - https://docs.aws.amazon.com/athena/latest/ug/what-is.html
+            - https://docs.aws.amazon.com/athena/latest/ug/partitions.html
+        - service: redshift
+          grade: acceptable
+          objectives: [low-cost, simple-ops]
+          rationale: >
+            Un data warehouse en su modo sin servidores también consulta archivos del lago con
+            SQL, y conviene si hay tableros con mucha concurrencia o datos cargados. Para
+            consultas ad hoc esporádicas suma un componente más que configurar y un modelo de
+            cobro por capacidad en lugar de por datos escaneados.
+          references:
+            - https://docs.aws.amazon.com/redshift/latest/dg/c-using-spectrum.html
+            - https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-whatis.html
+      incorrect:
+        - service: emr
+          rationale: "Es una plataforma de big data para trabajos de Spark o Hadoop: los analistas tendrían que trabajar con clústeres y trabajos en lugar de escribir una consulta y ver el resultado."
+        - service: opensearch
+          rationale: "Sirve para búsqueda y análisis de logs, pero hay que cargar los datos en un dominio y su fuerte no son las consultas SQL sobre años de historia en un lago."
+        - service: rds
+          rationale: "Una base relacional transaccional necesita que cargues los datos en ella y no está pensada para recorrer miles de millones de eventos."
+      hints:
+        - "Buscá un servicio que ejecute SQL sobre archivos sin moverlos."
+        - "Cobra por los datos que recorre cada consulta."
+
+  edges:
+    - { id: e1, from: readers,  to: site,     step: 1, style: sync,    label: "Abren notas y hacen clic" }
+    - { id: e2, from: site,     to: ingest,   step: 2, style: async,   label: "Envía cada clic como evento",
+        description: "En una noticia de último momento llegan diez veces más eventos en pocos minutos." }
+    - { id: e3, from: ingest,   to: delivery, step: 3, style: data,    label: "Lee los eventos en orden" }
+    - { id: e4, from: delivery, to: lake,     step: 4, style: data,    label: "Escribe lotes por fecha",
+        description: "Agrupa los eventos unos minutos y los guarda en formato columnar, en carpetas por año, mes y día." }
+    - { id: e5, from: catalog,  to: lake,     step: 5, style: control, label: "Descubre esquema y fechas" }
+    - { id: e6, from: analysts, to: query,    step: 6, style: sync,    label: "Escriben una consulta SQL" }
+    - { id: e7, from: query,    to: catalog,  step: 7, style: control, label: "Busca la tabla y particiones" }
+    - { id: e8, from: query,    to: lake,     step: 8, style: data,    label: "Lee solo las fechas pedidas",
+        description: "Si la consulta filtra por fecha, solo se recorren las carpetas de esos días." }
+
+palette:
+  mode: auto
+
+references:
+  - title: "Opciones de análisis de datos en AWS"
+    url: https://docs.aws.amazon.com/whitepapers/latest/aws-overview/analytics.html

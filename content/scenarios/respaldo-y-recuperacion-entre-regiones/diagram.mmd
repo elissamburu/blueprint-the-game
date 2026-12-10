@@ -1,0 +1,35 @@
+%% Archivo generado por pnpm content:gen a partir de scenario.yaml. No se edita a mano.
+%% Escenario: respaldo-y-recuperacion-entre-regiones v1
+flowchart LR
+  n_users(["Operadores"])
+  subgraph g_cloud["Nube"]
+    subgraph g_region_a["Región principal"]
+      n_alb_a["Application Load Balancer"]
+      n_app_a["AWS Fargate"]
+      n_db_primary["Amazon Aurora"]
+      n_docs_primary["Amazon S3"]
+    end
+    subgraph g_region_b["Región secundaria"]
+      n_alb_b["Application Load Balancer"]
+      n_app_b["AWS Fargate"]
+      n_db_secondary["Amazon Aurora"]
+      n_docs_secondary["Amazon S3"]
+    end
+    n_dns["Amazon Route 53"]
+    n_backup_plan["AWS Backup"]
+  end
+  n_users -->|"1. Resuelven el nombre del sistema"| n_dns
+  n_dns -->|"2. Responde con la región sana"| n_alb_a
+  n_dns --o|"2. Alternativa si cae la principal"| n_alb_b
+  n_alb_a -->|"3. Reparte los pedidos"| n_app_a
+  n_app_a ==>|"4. Lee y escribe pólizas y reclamos"| n_db_primary
+  n_app_a ==>|"4. Guarda documentos escaneados"| n_docs_primary
+  n_db_primary -.->|"5. Replica cambios a la otra región"| n_db_secondary
+  n_docs_primary -.->|"5. Replica cada documento nuevo"| n_docs_secondary
+  n_backup_plan --o|"6. Respalda según el plan"| n_db_primary
+  n_backup_plan --o|"6. Respalda según el plan"| n_docs_primary
+  n_alb_b -->|"7. Atiende tras la conmutación"| n_app_b
+  n_app_b ==>|"8. Usa la base promovida"| n_db_secondary
+  n_app_b ==>|"8. Lee los documentos replicados"| n_docs_secondary
+  classDef slot stroke-dasharray: 6 4,stroke-width:2px
+  class n_dns,n_backup_plan,n_db_primary,n_db_secondary,n_docs_primary,n_docs_secondary slot

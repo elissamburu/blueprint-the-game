@@ -1,0 +1,334 @@
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# yaml-language-server: $schema=../../../packages/scenario-schema/dist/scenario.schema.json
+schemaVersion: 1
+id: infraestructura-como-codigo-con-cumplimiento
+version: 1
+status: beta
+lang: es
+level: 300
+areas: [devops, security]
+certifications:
+  - exam: DOP-C02
+    domains: [2, 5, 6]
+  - exam: SOA-C03
+    domains: [3, 4]
+title: "Muchas cuentas, una sola forma de crear infraestructura y de vigilarla"
+summary: "Una empresa con decenas de cuentas despliega todo desde plantillas, detecta cambios a mano y recursos fuera de norma, corrige algunos sola y avisa al equipo."
+estimatedMinutes: 14
+authors:
+  - github: elissamburu
+
+context: |
+  Una empresa de **logística** tiene **decenas de cuentas** de AWS: una por equipo y por
+  entorno, y cada trimestre se suman cuentas nuevas. El equipo de plataforma quiere que:
+
+  - toda la infraestructura se defina **como código** y se despliegue igual en todas las
+    cuentas, también en las que se creen mañana;
+  - se detecten los **cambios hechos a mano** que se apartan del código (la deriva) y los
+    recursos que **no cumplen las políticas**, como un bucket público o un volumen sin cifrar;
+  - los incumplimientos más comunes se **corrijan solos** con procedimientos estándar, sin
+    escribir ni mantener código propio para cada caso;
+  - el **equipo de seguridad** se entere en minutos, por correo o por chat;
+  - cada cambio quede registrado (**quién, qué y cuándo**) en un archivo central que la
+    auditoría externa revisa una vez por año.
+
+objectives:
+  - id: iac-everywhere
+    kind: hard
+    category: operations
+    text: "Toda la infraestructura se define como código y se despliega igual en todas las cuentas, incluidas las que se creen mañana."
+  - id: detect-noncompliance
+    kind: hard
+    category: compliance
+    text: "Detectar en todas las cuentas los recursos que no cumplen las políticas y los cambios hechos a mano fuera del código."
+  - id: audit-trail
+    kind: hard
+    category: security
+    text: "Cada cambio queda registrado (quién, qué y cuándo) en un archivo central de toda la organización."
+  - id: auto-remediation
+    kind: soft
+    category: operations
+    text: "Los incumplimientos conocidos se corrigen solos con procedimientos estándar, sin código propio que mantener."
+  - id: notify-team
+    kind: soft
+    category: team
+    text: "El equipo de seguridad se entera solo de los incumplimientos, en minutos, sin ruido de otros cambios."
+
+diagram:
+  canvas: { width: 1760, height: 1000 }
+  groups:
+    - id: cloud
+      kind: aws-cloud
+      label: "Nube"
+      rect: { x: 180, y: 40, w: 1340, h: 920 }
+      parent: null
+    - id: mgmt
+      kind: account
+      label: "Cuenta de administración"
+      rect: { x: 220, y: 90, w: 440, h: 390 }
+      parent: cloud
+    - id: workloads
+      kind: account
+      label: "Cuentas de aplicaciones"
+      rect: { x: 220, y: 520, w: 760, h: 410 }
+      parent: cloud
+    - id: security
+      kind: account
+      label: "Cuenta de seguridad y auditoría"
+      rect: { x: 1040, y: 90, w: 440, h: 840 }
+      parent: cloud
+
+  nodes:
+    - id: platform-team
+      type: actor
+      label: "Equipo de plataforma"
+      icon: users
+      position: { x: 40, y: 170 }
+
+    - id: security-team
+      type: actor
+      label: "Equipo de seguridad"
+      icon: users
+      position: { x: 1600, y: 440 }
+
+    - id: app-servers
+      type: fixed
+      service: ec2
+      position: { x: 260, y: 600 }
+      group: workloads
+
+    - id: app-buckets
+      type: fixed
+      service: s3
+      position: { x: 260, y: 800 }
+      group: workloads
+
+    - id: log-archive
+      type: fixed
+      service: s3
+      position: { x: 1100, y: 800 }
+      group: security
+
+    - id: org
+      type: slot
+      role: "Agrupa todas las cuentas para aplicarles plantillas y reglas desde un lugar central, incluidas las nuevas."
+      position: { x: 250, y: 130 }
+      group: mgmt
+      answers:
+        - service: organizations
+          grade: optimal
+          objectives: [iac-everywhere, audit-trail]
+          rationale: >
+            Agrupa las cuentas en una organización con unidades organizativas: las plantillas se
+            pueden desplegar por unidad y llegar solas a las cuentas que se suman, y el registro
+            de actividad se puede crear una vez para toda la organización.
+          references:
+            - https://docs.aws.amazon.com/organizations/latest/userguide/orgs_introduction.html
+            - https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/what-is-cfnstacksets.html
+        - service: control-tower
+          grade: optimal
+          objectives: [iac-everywhere, audit-trail]
+          rationale: >
+            Arma una landing zone gobernada sobre la organización: cuentas estandarizadas,
+            cuentas de auditoría y de archivo de logs, y controles aplicados por unidad
+            organizativa, también a las cuentas nuevas.
+          references:
+            - https://docs.aws.amazon.com/controltower/latest/userguide/what-is-control-tower.html
+      incorrect:
+        - service: ram
+          rationale: "Comparte recursos entre cuentas, pero no agrupa las cuentas ni sirve de destino para desplegar plantillas en todas."
+        - service: iam-identity-center
+          rationale: "Da acceso de las personas a varias cuentas; no organiza las cuentas para desplegar ni para auditar."
+      hints:
+        - "Primero necesitás que todas las cuentas formen parte de una misma estructura."
+
+    - id: iac
+      type: slot
+      role: "Despliega las mismas plantillas en todas las cuentas y regiones, y detecta la deriva de cada pila."
+      position: { x: 440, y: 130 }
+      group: mgmt
+      answers:
+        - service: cloudformation
+          grade: optimal
+          objectives: [iac-everywhere, detect-noncompliance]
+          rationale: >
+            Las plantillas se despliegan como conjuntos de pilas en varias cuentas y regiones con
+            una sola operación; con la organización como destino, las cuentas nuevas reciben las
+            pilas automáticamente. La detección de deriva compara cada recurso con la plantilla.
+          references:
+            - https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/what-is-cfnstacksets.html
+            - https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-stack-drift.html
+      incorrect:
+        - service: codedeploy
+          rationale: "Despliega versiones de aplicaciones sobre infraestructura que ya existe; no crea la infraestructura a partir de plantillas."
+        - service: elastic-beanstalk
+          rationale: "Crea el entorno de una aplicación web, pero no define ni despliega la infraestructura general de decenas de cuentas."
+      hints:
+        - "Buscá cómo desplegar la misma plantilla en muchas cuentas y regiones de una vez."
+
+    - id: trail
+      type: slot
+      role: "Registro de cada llamada a la API en todas las cuentas: quién, qué, cuándo y desde dónde."
+      position: { x: 345, y: 300 }
+      group: mgmt
+      answers:
+        - service: cloudtrail
+          grade: optimal
+          objectives: [audit-trail]
+          rationale: >
+            Un registro de actividad creado para la organización guarda las llamadas a la API de
+            todas las cuentas en un bucket central; las cuentas miembro lo ven pero no lo pueden
+            modificar ni borrar.
+          references:
+            - https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-trail-organization.html
+            - https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html
+      incorrect:
+        - service: config
+          rationale: "Registra cómo quedó configurado cada recurso a lo largo del tiempo, pero el registro de quién hizo cada llamada a la API es otro servicio."
+        - service: cloudwatch
+          rationale: "Guarda métricas y logs que le envíes, pero no registra por sí mismo las llamadas a la API de la cuenta."
+        - service: x-ray
+          rationale: "Sigue pedidos dentro de una aplicación; no audita las acciones sobre la cuenta."
+      hints:
+        - "La auditoría pregunta quién hizo cada cambio, no cómo quedó el recurso."
+
+    - id: compliance
+      type: slot
+      role: "Registra la configuración de cada recurso y la evalúa contra reglas, incluida la deriva de las pilas."
+      position: { x: 520, y: 560 }
+      group: workloads
+      answers:
+        - service: config
+          grade: optimal
+          objectives: [detect-noncompliance]
+          rationale: >
+            Registra la configuración de los recursos y la evalúa con reglas administradas o
+            propias (hay una que marca las pilas con deriva). Los paquetes de conformidad se
+            despliegan en toda la organización y un agregador junta los resultados en una cuenta.
+          references:
+            - https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html
+            - https://docs.aws.amazon.com/config/latest/developerguide/cloudformation-stack-drift-detection-check.html
+            - https://docs.aws.amazon.com/config/latest/developerguide/conformance-packs.html
+            - https://docs.aws.amazon.com/config/latest/developerguide/aggregate-data.html
+      incorrect:
+        - service: security-hub
+          rationale: "Prioriza hallazgos y tiene controles de postura, pero esos controles se apoyan en el registro de configuración de otro servicio y no detectan la deriva de las pilas."
+        - service: guardduty
+          rationale: "Detecta amenazas analizando actividad; no evalúa si la configuración de un recurso cumple una política."
+        - service: inspector
+          rationale: "Busca vulnerabilidades de software en instancias e imágenes; no evalúa reglas de configuración."
+      hints:
+        - "Necesitás un inventario de cómo está configurado cada recurso y reglas que lo evalúen."
+
+    - id: remediation
+      type: slot
+      role: "Procedimientos estándar de corrección que se ejecutan solos sobre el recurso que incumple."
+      position: { x: 760, y: 700 }
+      group: workloads
+      answers:
+        - service: systems-manager
+          grade: optimal
+          objectives: [auto-remediation]
+          rationale: >
+            Los runbooks de automatización (muchos ya escritos por AWS, como bloquear el acceso
+            público a un bucket) se asocian a una regla de cumplimiento y se ejecutan solos
+            sobre el recurso que la incumple, sin código propio que mantener.
+          references:
+            - https://docs.aws.amazon.com/config/latest/developerguide/remediation.html
+            - https://docs.aws.amazon.com/config/latest/developerguide/setup-autoremediation.html
+            - https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-automation.html
+        - service: lambda
+          grade: acceptable
+          objectives: [auto-remediation]
+          rationale: >
+            Una función disparada por el evento de incumplimiento puede corregir el recurso, pero
+            cada caso es código propio que hay que escribir, probar y mantener, cuando ya existen
+            procedimientos estándar listos para usar.
+          references:
+            - https://docs.aws.amazon.com/lambda/latest/dg/welcome.html
+      incorrect:
+        - service: codedeploy
+          rationale: "Despliega aplicaciones; no ejecuta acciones de corrección sobre un recurso puntual."
+        - service: step-functions
+          rationale: "Orquesta pasos, pero no trae acciones de corrección listas: cada paso igual tendría que programarse."
+      hints:
+        - "Ya existen documentos con pasos de corrección escritos por AWS para los casos comunes."
+
+    - id: events
+      type: slot
+      role: "Bus que recibe los cambios de cumplimiento de todas las cuentas y los filtra según reglas."
+      position: { x: 1100, y: 160 }
+      group: security
+      answers:
+        - service: eventbridge
+          grade: optimal
+          objectives: [notify-team]
+          rationale: >
+            Cada cambio de cumplimiento genera un evento; una regla filtra solo los que pasaron a
+            "no cumple" y los envía a sus destinos. Los eventos de varias cuentas pueden llegar a
+            un bus central en la cuenta de seguridad.
+          references:
+            - https://docs.aws.amazon.com/config/latest/developerguide/monitor-config-with-cloudwatchevents.html
+            - https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-what-is.html
+        - service: sns
+          grade: acceptable
+          objectives: [notify-team]
+          rationale: >
+            El registro de configuración puede publicar sus notificaciones directo en un tópico,
+            pero manda todo (cambios de configuración, entregas, evaluaciones) sin filtrar: el
+            equipo recibe mucho ruido además de los incumplimientos.
+          references:
+            - https://docs.aws.amazon.com/config/latest/developerguide/notifications-for-AWS-Config.html
+      incorrect:
+        - service: sqs
+          rationale: "Retiene mensajes para un consumidor, pero no filtra eventos por contenido ni los reparte a varios destinos."
+        - service: kinesis-data-streams
+          rationale: "Es un stream para procesar grandes volúmenes de datos; no enruta eventos sueltos según reglas."
+      hints:
+        - "Lo que importa no es cada cambio, sino solo los que pasan a incumplir."
+
+    - id: notify
+      type: slot
+      role: "Reparte cada aviso de incumplimiento al correo y al chat del equipo de seguridad."
+      position: { x: 1300, y: 400 }
+      group: security
+      answers:
+        - service: sns
+          grade: optimal
+          objectives: [notify-team]
+          rationale: >
+            Un tópico de pub/sub entrega cada mensaje a todos sus suscriptores en el momento:
+            correo, chat a través de integraciones, u otros destinos.
+          references:
+            - https://docs.aws.amazon.com/sns/latest/dg/welcome.html
+      incorrect:
+        - service: sqs
+          rationale: "Guarda el mensaje hasta que alguien lo busque; no avisa a personas."
+        - service: mq
+          rationale: "Un broker para aplicaciones que hablan protocolos de mensajería; no entrega correos ni avisos a personas."
+      hints:
+        - "Un mensaje, varios destinatarios, en el momento."
+
+  edges:
+    - { id: e1,  from: platform-team, to: iac,          step: 1, style: sync,    label: "Publica las plantillas" }
+    - { id: e2,  from: iac,           to: org,          step: 2, style: control, label: "Obtiene las cuentas de destino" }
+    - { id: e3,  from: iac,           to: app-servers,  step: 3, style: control, label: "Crea los recursos" }
+    - { id: e4,  from: iac,           to: app-buckets,  step: 3, style: control, label: "Crea los recursos" }
+    - { id: e5,  from: compliance,    to: app-servers,  step: 4, style: data,    label: "Registra y evalúa" }
+    - { id: e6,  from: compliance,    to: app-buckets,  step: 4, style: data,    label: "Registra y evalúa" }
+    - { id: e7,  from: compliance,    to: remediation,  step: 5, style: control, label: "Corrige el incumplimiento" }
+    - { id: e8,  from: compliance,    to: events,       step: 5, style: async,   label: "Cambio de cumplimiento" }
+    - { id: e9,  from: remediation,   to: app-buckets,  step: 6, style: control, label: "Bloquea el acceso público" }
+    - { id: e10, from: events,        to: notify,       step: 6, style: async,   label: "Solo los incumplimientos" }
+    - { id: e11, from: notify,        to: security-team, step: 7, style: async,  label: "Correo y chat" }
+    - { id: e12, from: trail,         to: log-archive,  step: 8, style: data,    label: "Guarda quién cambió qué",
+        description: "El registro cubre todas las cuentas de la organización." }
+
+palette:
+  mode: auto
+
+references:
+  - title: "StackSets: pilas en varias cuentas y regiones"
+    url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/what-is-cfnstacksets.html
+  - title: "Corrección de recursos que no cumplen con AWS Config"
+    url: https://docs.aws.amazon.com/config/latest/developerguide/remediation.html

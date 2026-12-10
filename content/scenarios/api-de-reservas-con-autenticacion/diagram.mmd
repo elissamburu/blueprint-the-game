@@ -1,0 +1,21 @@
+%% Archivo generado por pnpm content:gen a partir de scenario.yaml. No se edita a mano.
+%% Escenario: api-de-reservas-con-autenticacion v1
+flowchart LR
+  n_player(["App del jugador"])
+  subgraph g_cloud["Nube"]
+    n_user_directory["Amazon Cognito"]
+    n_api_entry["Amazon API Gateway"]
+    n_booking_logic["AWS Lambda"]
+    n_bookings_db["Amazon DynamoDB"]
+    n_tracing["AWS X-Ray"]
+  end
+  n_player -->|"1. Se registra e inicia sesión"| n_user_directory
+  n_user_directory -->|"2. Devuelve tokens firmados"| n_player
+  n_player -->|"3. Pide sus reservas con el token"| n_api_entry
+  n_api_entry --o|"4. Valida el token"| n_user_directory
+  n_api_entry -->|"5. Reenvía con la identidad del jugador"| n_booking_logic
+  n_booking_logic ==>|"6. Consulta por id del jugador"| n_bookings_db
+  n_api_entry --o|"7. Envía su tramo de la traza"| n_tracing
+  n_booking_logic --o|"7. Envía su tramo de la traza"| n_tracing
+  classDef slot stroke-dasharray: 6 4,stroke-width:2px
+  class n_user_directory,n_api_entry,n_booking_logic,n_bookings_db,n_tracing slot

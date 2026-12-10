@@ -1,0 +1,267 @@
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# yaml-language-server: $schema=../../../packages/scenario-schema/dist/scenario.schema.json
+schemaVersion: 1
+id: api-de-reservas-con-autenticacion
+version: 1
+status: beta
+lang: es
+level: 200
+areas: [serverless, security]
+certifications:
+  - exam: DVA-C03
+    domains: [1, 2, 4]
+  - exam: SAA-C03
+    domains: [1]
+title: "Reservas de canchas de pádel desde el celular"
+summary: "Una app móvil donde cada jugador se registra, inicia sesión y ve solo sus reservas, sobre una API sin servidores que se puede trazar."
+estimatedMinutes: 9
+authors:
+  - github: elissamburu
+
+context: |
+  Un grupo de **clubes de pádel** lanza una app móvil para reservar canchas. Cada jugador
+  **se registra con su correo, inicia sesión** y desde ahí consulta los turnos libres, reserva
+  y cancela. Un jugador **nunca** puede ver ni cancelar las reservas de otro.
+
+  La app habla con una **API REST** (`/reservas`, `/reservas/{id}`). Todas las consultas son
+  del estilo "las reservas de este jugador, ordenadas por fecha" o "esta reserva": no hay
+  reportes ni cruces complejos, y la respuesta tiene que ser rápida y pareja aunque crezcan los
+  clubes y los jugadores.
+
+  El equipo son dos desarrolladores. No quieren administrar servidores ni programar el login
+  desde cero. El uso se concentra a la tarde y los fines de semana, y casi no hay pedidos de
+  madrugada. Cuando un jugador se queja de que "la app tarda", quieren ver **en qué tramo** del
+  pedido se fue el tiempo.
+
+objectives:
+  - id: no-servers
+    kind: hard
+    category: operations
+    text: "No administrar servidores, sistemas operativos ni parches."
+  - id: own-bookings-only
+    kind: hard
+    category: security
+    text: "Solo usuarios registrados usan la API, y cada uno ve y cambia solo sus reservas según la identidad de un token validado."
+  - id: predictable-latency
+    kind: soft
+    category: latency
+    text: "Consultar y crear reservas responde rápido y parejo aunque crezcan los clubes y los jugadores."
+  - id: low-cost
+    kind: soft
+    category: cost
+    text: "Pagar poco en las horas sin uso: casi no hay pedidos de madrugada."
+  - id: trace-requests
+    kind: soft
+    category: operations
+    text: "Ante un pedido lento, ver de punta a punta en qué tramo se fue el tiempo."
+
+diagram:
+  canvas: { width: 1400, height: 800 }
+  groups:
+    - id: cloud
+      kind: aws-cloud
+      label: "Nube"
+      rect: { x: 200, y: 60, w: 1160, h: 700 }
+      parent: null
+
+  nodes:
+    - id: player
+      type: actor
+      label: "App del jugador"
+      icon: mobile
+      position: { x: 40, y: 360 }
+
+    - id: user-directory
+      type: slot
+      role: "Directorio de usuarios administrado: registro, verificación del correo, inicio de sesión y emisión de tokens firmados."
+      position: { x: 300, y: 120 }
+      group: cloud
+      answers:
+        - service: cognito
+          grade: optimal
+          objectives: [own-bookings-only, no-servers]
+          rationale: >
+            Un grupo de usuarios resuelve registro, verificación, inicio de sesión y recuperación
+            de contraseña sin que el equipo guarde contraseñas, y entrega tokens firmados con la
+            identidad del jugador que la API puede validar.
+          references:
+            - https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools.html
+            - https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-integrate-with-cognito.html
+      incorrect:
+        - service: iam
+          rationale: "Da identidades y permisos a quienes operan la cuenta de AWS y a los servicios; no está pensado para el registro e inicio de sesión de miles de usuarios finales de una app."
+        - service: iam-identity-center
+          rationale: "Da acceso a los empleados a las cuentas y aplicaciones de la empresa; no administra a los jugadores de una app pública."
+        - service: dynamodb
+          rationale: "Podrías guardar usuarios y contraseñas cifradas, pero tendrías que programar registro, login, recuperación y emisión de tokens: justo lo que el equipo no quiere hacer."
+        - service: secrets-manager
+          rationale: "Guarda secretos de la aplicación (claves, credenciales de bases), no cuentas de usuarios finales ni inicios de sesión."
+      hints:
+        - "Buscá un servicio de identidad para usuarios finales de apps web y móviles."
+
+    - id: api-entry
+      type: slot
+      role: "Punto de entrada HTTPS de la API REST: rechaza pedidos sin token válido antes de ejecutar la lógica y participa de la traza."
+      position: { x: 300, y: 460 }
+      group: cloud
+      answers:
+        - service: apigateway
+          grade: optimal
+          objectives: [no-servers, own-bookings-only, low-cost, trace-requests]
+          rationale: >
+            Una API REST administrada con un autorizador del directorio de usuarios valida el
+            token en cada pedido y rechaza los inválidos sin invocar la lógica. Cobra por pedido
+            y en las API REST se puede activar el trazado de cada etapa.
+          references:
+            - https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-integrate-with-cognito.html
+            - https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-xray.html
+        - service: alb
+          grade: acceptable
+          objectives: [low-cost]
+          rationale: >
+            Un balanceador puede invocar funciones, pero cobra por hora aunque no lleguen pedidos
+            de madrugada, y su autenticación integrada está pensada para navegadores con
+            redirecciones: para tokens de una app móvil tendrías que validarlos en tu código.
+          references:
+            - https://docs.aws.amazon.com/elasticloadbalancing/latest/application/lambda-functions.html
+      incorrect:
+        - service: appsync
+          rationale: "Expone APIs GraphQL; la app ya usa rutas REST y habría que reescribir el cliente y el esquema."
+        - service: cloudfront
+          rationale: "Es una red de entrega de contenido que cachea cerca del usuario; no valida tokens del directorio ni invoca la lógica por sí sola."
+        - service: ec2
+          violates: [no-servers]
+          rationale: "Un servidor web propio funciona, pero tendrías que administrar sistema operativo, parches y escalado."
+      hints:
+        - "Buscá una API administrada que cobre por pedido y valide tokens sin código."
+        - "Para participar de la traza, conviene el tipo de API REST."
+
+    - id: booking-logic
+      type: slot
+      role: "Lógica breve que toma la identidad del token validado y lee o escribe solo las reservas de ese jugador."
+      position: { x: 620, y: 460 }
+      group: cloud
+      answers:
+        - service: lambda
+          grade: optimal
+          objectives: [no-servers, low-cost, own-bookings-only, trace-requests]
+          rationale: >
+            Cómputo por evento sin servidores que no cobra cuando no hay pedidos. Recibe los datos
+            del token ya validado por la API y usa el id del jugador como clave al consultar, en
+            vez de confiar en un parámetro que manda la app. Con el trazado activo, envía su tramo.
+          references:
+            - https://docs.aws.amazon.com/lambda/latest/dg/welcome.html
+            - https://docs.aws.amazon.com/lambda/latest/dg/services-xray.html
+        - service: fargate
+          grade: acceptable
+          objectives: [low-cost]
+          rationale: >
+            Contenedores sin administrar servidores cumplen la restricción, pero para pedidos de
+            milisegundos tenés que mantener tareas encendidas también de madrugada o esperar el
+            arranque de un contenedor en cada pico.
+          references:
+            - https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html
+      incorrect:
+        - service: ec2
+          violates: [no-servers]
+          rationale: "Funciona, pero implica administrar instancias, sistema operativo y escalado."
+        - service: step-functions
+          rationale: "Orquesta pasos de un flujo con estado; para leer o escribir una reserva en milisegundos no hay flujo que coordinar."
+      hints:
+        - "Cada pedido dura milisegundos y de madrugada casi no hay ninguno."
+
+    - id: bookings-db
+      type: slot
+      role: "Base clave-valor con el jugador como clave y la fecha como orden, con latencia baja y pareja a cualquier escala."
+      position: { x: 940, y: 460 }
+      group: cloud
+      answers:
+        - service: dynamodb
+          grade: optimal
+          objectives: [predictable-latency, no-servers, low-cost]
+          rationale: >
+            Con el jugador como clave de partición y la fecha como clave de ordenamiento, "mis
+            reservas por fecha" es una sola consulta con latencia pareja aunque crezcan los
+            datos. En modo bajo demanda no hay capacidad que dimensionar y se paga por pedido.
+          references:
+            - https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.CoreComponents.html
+            - https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html
+        - service: aurora
+          grade: acceptable
+          objectives: [predictable-latency, low-cost]
+          rationale: >
+            Una base relacional administrada puede escalar su capacidad sin servidores, pero suma
+            esquema, manejo de conexiones desde funciones y una latencia que depende de cada
+            consulta, para un acceso que siempre es por clave.
+          references:
+            - https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html
+        - service: rds
+          grade: acceptable
+          objectives: [predictable-latency, low-cost]
+          rationale: >
+            Una base relacional administrada guarda las reservas sin problema, pero elegís el
+            tamaño de la instancia y la pagás por hora aunque no haya pedidos, y desde funciones
+            tenés que cuidar la cantidad de conexiones.
+          references:
+            - https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html
+      incorrect:
+        - service: elasticache
+          rationale: "Es una caché en memoria para acelerar lecturas; no es el almacén principal y durable de las reservas."
+        - service: s3
+          rationale: "Guarda objetos completos: no está pensado para consultar las reservas de un jugador por rango de fechas ni para actualizar registros chicos con latencia baja."
+        - service: neptune
+          rationale: "Es una base de grafos para relaciones entre muchas entidades; acá el acceso es siempre por jugador y fecha."
+      hints:
+        - "El acceso es siempre por jugador y por rango de fechas: clave y orden."
+
+    - id: tracing
+      type: slot
+      role: "Recibe tramos de cada pedido y arma la traza de punta a punta, con un mapa de servicios y el tiempo de cada tramo."
+      position: { x: 780, y: 140 }
+      group: cloud
+      answers:
+        - service: x-ray
+          grade: optimal
+          objectives: [trace-requests]
+          rationale: >
+            Junta los segmentos que envían la API y la función (incluidas las llamadas a la base
+            hechas con el SDK) bajo un mismo id de traza, y muestra un mapa de servicios con la
+            latencia de cada tramo para encontrar dónde se va el tiempo.
+          references:
+            - https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html
+            - https://docs.aws.amazon.com/lambda/latest/dg/services-xray.html
+        - service: cloudwatch
+          grade: acceptable
+          objectives: [trace-requests]
+          rationale: >
+            Con los logs y las métricas de cada servicio ves que hay pedidos lentos y en qué
+            servicio sube la latencia, pero correlacionar a mano los tramos de un mismo pedido es
+            lento: las trazas distribuidas te lo dan armado.
+          references:
+            - https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html
+      incorrect:
+        - service: cloudtrail
+          rationale: "Registra las llamadas a la API de AWS para auditoría (quién creó o cambió qué recurso); no sigue el recorrido de cada pedido de la app."
+        - service: config
+          rationale: "Registra la configuración de los recursos y sus cambios; no mide la latencia de los pedidos."
+      hints:
+        - "No alcanza con logs sueltos: necesitás unir los tramos de un mismo pedido."
+
+  edges:
+    - { id: e1, from: player,         to: user-directory, step: 1, style: sync,    label: "Se registra e inicia sesión" }
+    - { id: e2, from: user-directory, to: player,         step: 2, style: sync,    label: "Devuelve tokens firmados" }
+    - { id: e3, from: player,         to: api-entry,      step: 3, style: sync,    label: "Pide sus reservas con el token" }
+    - { id: e4, from: api-entry,      to: user-directory, step: 4, style: control, label: "Valida el token",
+        description: "Sin un token válido el pedido se rechaza y la lógica ni se ejecuta." }
+    - { id: e5, from: api-entry,      to: booking-logic,  step: 5, style: sync,    label: "Reenvía con la identidad del jugador" }
+    - { id: e6, from: booking-logic,  to: bookings-db,    step: 6, style: data,    label: "Consulta por id del jugador",
+        description: "El id sale del token validado, no de un parámetro que manda la app." }
+    - { id: e7, from: api-entry,      to: tracing,        step: 7, style: control, label: "Envía su tramo de la traza" }
+    - { id: e8, from: booking-logic,  to: tracing,        step: 7, style: control, label: "Envía su tramo de la traza" }
+
+palette:
+  mode: auto
+
+references:
+  - title: "Controlar el acceso a una API REST con un grupo de usuarios"
+    url: https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-integrate-with-cognito.html

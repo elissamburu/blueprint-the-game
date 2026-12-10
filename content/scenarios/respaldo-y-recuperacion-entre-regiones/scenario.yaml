@@ -1,0 +1,337 @@
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# yaml-language-server: $schema=../../../packages/scenario-schema/dist/scenario.schema.json
+schemaVersion: 1
+id: respaldo-y-recuperacion-entre-regiones
+version: 1
+status: beta
+lang: es
+level: 200
+areas: [storage, databases]
+certifications:
+  - exam: SOA-C03
+    domains: [2]
+  - exam: SAP-C03
+    domains: [4]
+title: "Una prepaga que tiene que sobrevivir a la caída de una región entera"
+summary: "El back office de una prepaga respalda todo con políticas centrales, replica la base y los documentos a otra región y redirige a los usuarios si la principal cae."
+estimatedMinutes: 10
+authors:
+  - github: elissamburu
+
+context: |
+  Una **prepaga** (empresa de medicina privada) corre su **back office** en la nube: los
+  operadores cargan afiliados, pólizas y reclamos, y adjuntan los **documentos escaneados**
+  de cada reclamo (recetas, facturas, estudios).
+
+  El regulador le exige un **plan de continuidad** que contemple la **pérdida completa de
+  la región** donde corre el sistema. El directorio fijó los objetivos:
+
+  - **RPO** (cuántos datos se pueden perder): para la base de pólizas y reclamos, como
+    mucho **unos minutos** de transacciones;
+  - **RTO** (en cuánto tiempo hay que volver a atender): **menos de una hora**, desde la
+    otra región;
+  - además, **respaldos de todo** con políticas centralizadas, la retención que pide el
+    regulador y protección contra borrados accidentales o malintencionados.
+
+  La aplicación ya está desplegada en las dos regiones (en la secundaria, con la capacidad
+  mínima) detrás de un balanceador en cada una. Falta resolver los datos y cómo llegan los
+  usuarios a la región que esté funcionando. La región secundaria casi nunca se usa, así
+  que tiene que costar lo menos posible.
+
+objectives:
+  - id: survive-region
+    kind: hard
+    category: availability
+    text: "Si se pierde la región principal, el sistema vuelve a funcionar desde la secundaria, con sus datos."
+  - id: rpo-minutes
+    kind: hard
+    category: durability
+    text: "Ante la pérdida de la región, la base de pólizas y reclamos pierde como mucho unos minutos de transacciones."
+  - id: rto-hour
+    kind: soft
+    category: availability
+    text: "Volver a atender desde la otra región en menos de una hora, con pocos pasos manuales."
+  - id: central-backups
+    kind: soft
+    category: compliance
+    text: "Respaldos de todos los recursos con políticas centralizadas, la retención que exige el regulador y protección contra borrados."
+  - id: low-cost
+    kind: soft
+    category: cost
+    text: "La región secundaria cuesta lo menos posible mientras no se usa."
+
+diagram:
+  canvas: { width: 1700, height: 1000 }
+  groups:
+    - id: cloud
+      kind: aws-cloud
+      label: "Nube"
+      rect: { x: 200, y: 40, w: 1460, h: 920 }
+      parent: null
+    - id: region-a
+      kind: region
+      label: "Región principal"
+      rect: { x: 460, y: 80, w: 560, h: 840 }
+      parent: cloud
+    - id: region-b
+      kind: region
+      label: "Región secundaria"
+      rect: { x: 1060, y: 80, w: 560, h: 840 }
+      parent: cloud
+
+  nodes:
+    - id: users
+      type: actor
+      label: "Operadores"
+      icon: users
+      position: { x: 40, y: 440 }
+
+    - id: alb-a
+      type: fixed
+      service: alb
+      position: { x: 520, y: 140 }
+      group: region-a
+
+    - id: app-a
+      type: fixed
+      service: fargate
+      position: { x: 520, y: 300 }
+      group: region-a
+
+    - id: alb-b
+      type: fixed
+      service: alb
+      position: { x: 1120, y: 140 }
+      group: region-b
+
+    - id: app-b
+      type: fixed
+      service: fargate
+      position: { x: 1120, y: 300 }
+      group: region-b
+
+    - id: dns
+      type: slot
+      role: "Resuelve el nombre del sistema hacia la región que está sana: chequea la principal y, si falla, responde con la secundaria."
+      position: { x: 240, y: 400 }
+      group: cloud
+      answers:
+        - service: route53
+          grade: optimal
+          objectives: [survive-region, rto-hour, low-cost]
+          rationale: >
+            Con un enrutamiento de conmutación por error y chequeos de salud, el DNS responde
+            con el registro primario mientras esté sano y con el secundario cuando deja de
+            estarlo, sin intervención manual. Cobra por zona, consultas y chequeos.
+          references:
+            - https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover.html
+            - https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-failover.html
+        - service: global-accelerator
+          grade: acceptable
+          objectives: [low-cost]
+          rationale: >
+            También dirige el tráfico a la región sana con chequeos de salud y conmuta más
+            rápido porque no depende de cachés de DNS. Pero suma un cargo fijo por hora y un
+            recargo por tráfico que este back office, con pocos usuarios, no necesita.
+          references:
+            - https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html
+      incorrect:
+        - service: cloudfront
+          rationale: "Tiene conmutación entre orígenes, pero solo para pedidos GET, HEAD y OPTIONS: las altas de reclamos de los operadores no conmutarían."
+      hints:
+        - "Los usuarios llegan por un nombre: algo tiene que responder con otra dirección cuando la principal cae."
+        - "Buscá chequeos de salud combinados con un enrutamiento de conmutación por error."
+
+    - id: backup-plan
+      type: slot
+      role: "Políticas centrales de respaldo: programa copias de la base y los documentos, las duplica en otra región y las protege contra borrados."
+      position: { x: 240, y: 720 }
+      group: cloud
+      answers:
+        - service: backup
+          grade: optimal
+          objectives: [central-backups, survive-region]
+          rationale: >
+            Un plan de respaldo define frecuencia, retención y copia a una bóveda en otra
+            región para todos los recursos asignados, desde un solo lugar. Con el bloqueo de
+            bóveda, nadie (ni un administrador) puede borrar copias antes de que venza su
+            retención.
+          references:
+            - https://docs.aws.amazon.com/aws-backup/latest/devguide/whatisbackup.html
+            - https://docs.aws.amazon.com/aws-backup/latest/devguide/cross-region-backup.html
+            - https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html
+        - service: lambda
+          grade: acceptable
+          objectives: [central-backups]
+          rationale: >
+            Funciones programadas pueden sacar instantáneas de cada recurso y copiarlas a otra
+            región, pero cada tipo de recurso necesita su propio código, la retención y los
+            reportes de cumplimiento son tuyos, y no hay un bloqueo que impida borrar copias.
+          references:
+            - https://docs.aws.amazon.com/lambda/latest/dg/welcome.html
+      incorrect:
+        - service: storage-gateway
+          rationale: "Conecta almacenamiento de un centro de datos propio con la nube; no define políticas de respaldo para los recursos que ya están en la nube."
+        - service: config
+          rationale: "Puede evaluar si los recursos tienen respaldo, pero no hace las copias ni las duplica en otra región."
+      hints:
+        - "Buscá un servicio que centralice planes de respaldo para muchos tipos de recursos."
+        - "Las copias tienen que quedar en una bóveda de otra región, protegidas contra borrados."
+
+    - id: db-primary
+      type: slot
+      role: "Base relacional de pólizas y reclamos en la región principal, con réplica continua hacia otra región."
+      position: { x: 520, y: 480 }
+      group: region-a
+      answers:
+        - service: aurora
+          grade: optimal
+          objectives: [rpo-minutes, rto-hour, survive-region]
+          rationale: >
+            Como base global, replica los cambios a clústeres secundarios en otras regiones
+            con infraestructura dedicada y una latencia típica menor a un segundo, y admite
+            conmutación administrada a la región secundaria: cumple holgadamente un RPO de
+            minutos.
+          references:
+            - https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html
+            - https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database-disaster-recovery.html
+        - service: rds
+          grade: acceptable
+          objectives: [rto-hour]
+          rationale: >
+            Una réplica de lectura en otra región también recibe los cambios de forma
+            asíncrona. Pero para conmutar hay que promoverla a mano, queda como una base
+            independiente y hay que reconfigurar la aplicación: más pasos manuales para
+            cumplir la hora.
+          references:
+            - https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.XRgn.html
+      incorrect:
+        - service: dynamodb
+          rationale: "Tiene tablas globales entre regiones, pero es una base NoSQL: no sirve para un modelo relacional de pólizas y reclamos sin reescribir la aplicación."
+        - service: redshift
+          rationale: "Es un data warehouse para análisis, no la base transaccional donde los operadores cargan reclamos."
+      hints:
+        - "Buscá un motor relacional con una opción de base global entre regiones."
+
+    - id: db-secondary
+      type: slot
+      role: "Copia de la base en la región secundaria: recibe los cambios en forma continua y se promueve si cae la principal."
+      position: { x: 1120, y: 480 }
+      group: region-b
+      answers:
+        - service: aurora
+          grade: optimal
+          objectives: [rpo-minutes, rto-hour, survive-region]
+          rationale: >
+            Es el clúster secundario de la base global: de solo lectura mientras todo anda
+            bien y promovible a principal ante la pérdida de la región, con datos atrasados
+            típicamente menos de un segundo.
+          references:
+            - https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database-disaster-recovery.html
+        - service: rds
+          grade: acceptable
+          objectives: [rto-hour]
+          rationale: >
+            Una réplica de lectura entre regiones cumple el RPO, pero la promoción es manual y
+            después hay que apuntar la aplicación a la nueva base.
+          references:
+            - https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.XRgn.html
+      incorrect:
+        - service: backup
+          violates: [rpo-minutes]
+          rationale: "Restaurar la base desde copias periódicas duplicadas en esta región sirve como último recurso, pero perderías todo lo ocurrido desde la última copia: mucho más que unos minutos."
+        - service: dynamodb
+          rationale: "No es relacional: la aplicación no podría usarla como copia de la base principal."
+      hints:
+        - "Es el mismo motor que la base principal, como segunda pieza de una misma base global."
+
+    - id: docs-primary
+      type: slot
+      role: "Almacén durable de los documentos escaneados de cada reclamo, con copia automática de cada documento nuevo a otra región."
+      position: { x: 800, y: 480 }
+      group: region-a
+      answers:
+        - service: s3
+          grade: optimal
+          objectives: [survive-region, low-cost]
+          rationale: >
+            Almacenamiento de objetos con replicación entre regiones: cada objeto nuevo se
+            copia en forma asíncrona a un bucket de otra región. Requiere el control de
+            versiones activado en ambos y cobra por lo guardado, sin servidores.
+          references:
+            - https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html
+            - https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-what-is-isnot-replicated.html
+        - service: efs
+          grade: acceptable
+          objectives: [low-cost]
+          rationale: >
+            Un sistema de archivos compartido también se puede replicar a otra región, pero
+            se monta desde el cómputo y cuesta más por GB que el almacenamiento de objetos
+            para documentos que casi nunca se vuelven a leer.
+          references:
+            - https://docs.aws.amazon.com/efs/latest/ug/efs-replication.html
+      incorrect:
+        - service: ebs
+          rationale: "Es un disco de una sola zona atado a una instancia: no lo comparten las tareas de la aplicación ni se replica solo a otra región."
+        - service: storage-gateway
+          rationale: "Sirve para acceder desde un centro de datos propio a almacenamiento en la nube; acá no hay nada en un centro de datos propio."
+      hints:
+        - "Los documentos son archivos enteros que se suben y se leen por la aplicación: buscá almacenamiento de objetos."
+
+    - id: docs-secondary
+      type: slot
+      role: "Destino de la copia de los documentos en la región secundaria; casi nunca se lee, así que conviene guardarlo en una clase más barata."
+      position: { x: 1400, y: 480 }
+      group: region-b
+      answers:
+        - service: s3
+          grade: optimal
+          objectives: [survive-region, low-cost]
+          rationale: >
+            Es el bucket de destino de la replicación entre regiones. La regla de replicación
+            puede guardar las copias en una clase de almacenamiento distinta, más barata para
+            datos que solo se leen en una contingencia.
+          references:
+            - https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html
+            - https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html
+        - service: efs
+          grade: acceptable
+          objectives: [low-cost]
+          rationale: >
+            Es el destino si en la principal usaste un sistema de archivos replicado, pero
+            cuesta más por GB que guardar copias de objetos en una clase de acceso poco
+            frecuente.
+          references:
+            - https://docs.aws.amazon.com/efs/latest/ug/efs-replication.html
+      incorrect:
+        - service: ebs
+          rationale: "Un disco atado a una instancia no puede ser destino de una replicación entre regiones."
+        - service: fsx
+          rationale: "Son sistemas de archivos especializados (Windows, Lustre, NetApp, ZFS); no son el destino de la replicación de documentos guardados como objetos."
+      hints:
+        - "Tiene que ser el mismo tipo de almacenamiento que el origen."
+
+  edges:
+    - { id: e1,  from: users,        to: dns,            step: 1, style: sync,    label: "Resuelven el nombre del sistema" }
+    - { id: e2,  from: dns,          to: alb-a,          step: 2, style: sync,    label: "Responde con la región sana",
+        description: "Mientras los chequeos de salud de la región principal den bien, los operadores llegan ahí." }
+    - { id: e3,  from: dns,          to: alb-b,          step: 2, style: control, label: "Alternativa si cae la principal" }
+    - { id: e4,  from: alb-a,        to: app-a,          step: 3, style: sync,    label: "Reparte los pedidos" }
+    - { id: e5,  from: app-a,        to: db-primary,     step: 4, style: data,    label: "Lee y escribe pólizas y reclamos" }
+    - { id: e6,  from: app-a,        to: docs-primary,   step: 4, style: data,    label: "Guarda documentos escaneados" }
+    - { id: e7,  from: db-primary,   to: db-secondary,   step: 5, style: async,   label: "Replica cambios a la otra región",
+        description: "La réplica es continua: eso es lo que permite perder solo segundos o minutos." }
+    - { id: e8,  from: docs-primary, to: docs-secondary, step: 5, style: async,   label: "Replica cada documento nuevo" }
+    - { id: e9,  from: backup-plan,  to: db-primary,     step: 6, style: control, label: "Respalda según el plan",
+        description: "Cada copia se duplica en una bóveda de la región secundaria y se conserva lo que exige el regulador. La réplica no reemplaza al respaldo: si alguien borra o corrompe datos en la base, ese cambio también se replica." }
+    - { id: e10, from: backup-plan,  to: docs-primary,   step: 6, style: control, label: "Respalda según el plan" }
+    - { id: e11, from: alb-b,        to: app-b,          step: 7, style: sync,    label: "Atiende tras la conmutación" }
+    - { id: e12, from: app-b,        to: db-secondary,   step: 8, style: data,    label: "Usa la base promovida" }
+    - { id: e13, from: app-b,        to: docs-secondary, step: 8, style: data,    label: "Lee los documentos replicados" }
+
+palette:
+  mode: auto
+
+references:
+  - title: "Opciones de recuperación ante desastres en la nube"
+    url: https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html

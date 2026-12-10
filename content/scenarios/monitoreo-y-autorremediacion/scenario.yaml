@@ -1,0 +1,233 @@
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# yaml-language-server: $schema=../../../packages/scenario-schema/dist/scenario.schema.json
+schemaVersion: 1
+id: monitoreo-y-autorremediacion
+version: 1
+status: beta
+lang: es
+level: 200
+areas: [observability, compute]
+certifications:
+  - exam: SOA-C03
+    domains: [1]
+  - exam: DOP-C02
+    domains: [4, 5]
+title: "Una tienda online que se arregla sola antes de despertar a la guardia"
+summary: "Métricas y logs de toda la flota en un lugar, alarmas de latencia y disco, corrección automática y aviso solo cuando la automatización falla."
+estimatedMinutes: 10
+authors:
+  - github: elissamburu
+
+context: |
+  Una **tienda online** de artículos deportivos corre en una **flota de instancias** detrás de
+  un balanceador. Hoy, cuando algo anda mal, alguien de la guardia entra por la noche a una
+  instancia, mira los logs a mano y reinicia el servicio.
+
+  El equipo quiere dar vuelta eso:
+
+  - juntar **métricas y logs** de todas las instancias en un solo lugar, incluido el **uso de
+    disco**, que no se mide sin instalar nada;
+  - tener **alarmas** sobre la **latencia** de la tienda y sobre el **disco**;
+  - que las fallas conocidas se **corrijan solas**: si el servicio deja de responder, reiniciarlo;
+    si la latencia sube por exceso de tráfico, **sumar instancias**;
+  - que la guardia reciba un aviso **solo cuando la corrección automática falla**.
+
+objectives:
+  - id: central-telemetry
+    kind: hard
+    category: operations
+    text: "Métricas y logs de todas las instancias en un solo lugar, incluidos el uso de disco y la latencia."
+  - id: self-healing
+    kind: hard
+    category: operations
+    text: "Las fallas conocidas se corrigen solas, sin que nadie entre a las instancias."
+  - id: quiet-on-call
+    kind: soft
+    category: team
+    text: "La guardia recibe un aviso solo cuando la corrección automática falla."
+  - id: pay-for-peaks
+    kind: soft
+    category: cost
+    text: "La capacidad extra se paga solo mientras hace falta."
+
+diagram:
+  canvas: { width: 1600, height: 900 }
+  groups:
+    - id: cloud
+      kind: aws-cloud
+      label: "Nube"
+      rect: { x: 200, y: 40, w: 1180, h: 820 }
+      parent: null
+
+  nodes:
+    - id: shoppers
+      type: actor
+      label: "Clientes de la tienda"
+      icon: browser
+      position: { x: 40, y: 220 }
+
+    - id: on-call
+      type: actor
+      label: "Guardia"
+      icon: user
+      position: { x: 1440, y: 660 }
+
+    - id: entry
+      type: fixed
+      service: alb
+      position: { x: 260, y: 220 }
+      group: cloud
+
+    - id: fleet
+      type: fixed
+      service: ec2
+      position: { x: 520, y: 220 }
+      group: cloud
+
+    - id: monitoring
+      type: slot
+      role: "Recibe métricas y logs de la flota y del balanceador, y dispara alarmas de latencia y de disco."
+      position: { x: 800, y: 160 }
+      group: cloud
+      answers:
+        - service: cloudwatch
+          grade: optimal
+          objectives: [central-telemetry]
+          rationale: >
+            Junta métricas y logs en un solo lugar. El uso de disco no es una métrica estándar de
+            las instancias: lo envía un agente instalado en cada una, que también manda los logs.
+            Las alarmas vigilan esas métricas y la latencia del balanceador contra un umbral.
+          references:
+            - https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html
+            - https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/metrics-collected-by-CloudWatch-agent.html
+            - https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html
+      incorrect:
+        - service: cloudtrail
+          violates: [central-telemetry]
+          rationale: "Registra llamadas a la API de la cuenta; no junta métricas de disco ni logs de la aplicación."
+        - service: x-ray
+          rationale: "Muestra trazas de pedidos para diagnosticar latencia, pero no mide el disco ni dispara las alarmas de la flota."
+        - service: config
+          rationale: "Registra cómo están configurados los recursos; no mide su rendimiento."
+      hints:
+        - "El uso de disco se ve desde adentro de la instancia: hace falta un agente."
+
+    - id: routing
+      type: slot
+      role: "Recibe los cambios de estado de las alarmas y de las correcciones, y los envía al destino que corresponde."
+      position: { x: 1060, y: 160 }
+      group: cloud
+      answers:
+        - service: eventbridge
+          grade: optimal
+          objectives: [self-healing, quiet-on-call]
+          rationale: >
+            Cada cambio de estado de una alarma es un evento: una regla lo envía a la corrección
+            automática. Otra regla escucha el resultado de esa corrección y, solo si falló, avisa
+            a la guardia.
+          references:
+            - https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch-and-eventbridge.html
+            - https://docs.aws.amazon.com/systems-manager/latest/userguide/automation-cwe-target.html
+            - https://docs.aws.amazon.com/systems-manager/latest/userguide/monitoring-eventbridge-events.html
+      incorrect:
+        - service: sqs
+          rationale: "Guarda mensajes para que un consumidor los busque; no filtra eventos por contenido ni dispara acciones por sí sola."
+        - service: kinesis-data-streams
+          rationale: "Es un stream para grandes volúmenes de datos; no enruta eventos sueltos según reglas."
+      hints:
+        - "Necesitás reglas del tipo «si pasa X, hacé Y»."
+        - "La misma pieza escucha el resultado de la corrección para decidir si avisa."
+
+    - id: remediation
+      type: slot
+      role: "Ejecuta pasos de corrección dentro de las instancias (reiniciar el servicio, limpiar el disco) sin entrar a mano."
+      position: { x: 800, y: 460 }
+      group: cloud
+      answers:
+        - service: systems-manager
+          grade: optimal
+          objectives: [self-healing]
+          rationale: >
+            Un runbook de automatización corre comandos en las instancias administradas (por
+            ejemplo, reiniciar el servicio o borrar archivos temporales) sin abrir puertos ni
+            entrar por SSH, y su resultado queda registrado.
+          references:
+            - https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-automation.html
+            - https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command.html
+      incorrect:
+        - service: lambda
+          rationale: "Corre código por evento, pero fuera de las instancias: por sí sola no puede ejecutar comandos dentro de ellas."
+        - service: codedeploy
+          rationale: "Despliega versiones nuevas de la aplicación; no está pensado para correr pasos de corrección ante una alarma."
+      hints:
+        - "Buscá cómo ejecutar comandos en una flota de instancias sin conectarte a ninguna."
+
+    - id: scaling
+      type: slot
+      role: "Suma instancias a la flota cuando sube la latencia y las saca cuando baja la demanda."
+      position: { x: 520, y: 460 }
+      group: cloud
+      answers:
+        - service: ec2-auto-scaling
+          grade: optimal
+          objectives: [self-healing, pay-for-peaks]
+          rationale: >
+            Un grupo con una política de escalado dinámico agrega instancias cuando una métrica
+            supera el objetivo y las quita cuando baja, así que la capacidad extra se paga solo
+            durante el pico. Además reemplaza las instancias que fallan los chequeos de salud.
+          references:
+            - https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html
+            - https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scale-based-on-demand.html
+            - https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html
+      incorrect:
+        - service: lambda
+          rationale: "Escala sus propias ejecuciones, pero no agrega instancias a la flota de la tienda."
+        - service: batch
+          rationale: "Aprovisiona capacidad para trabajos por lotes que terminan, no para un sitio web que atiende pedidos."
+      hints:
+        - "Pensá en un grupo de instancias con una política que mire la latencia."
+
+    - id: notify
+      type: slot
+      role: "Avisa a la guardia por correo y por mensaje de texto cuando la corrección automática no alcanzó."
+      position: { x: 1060, y: 620 }
+      group: cloud
+      answers:
+        - service: sns
+          grade: optimal
+          objectives: [quiet-on-call]
+          rationale: >
+            Un tópico de pub/sub entrega el aviso en el momento a todos sus suscriptores: correo,
+            mensajes de texto o herramientas de guardia.
+          references:
+            - https://docs.aws.amazon.com/sns/latest/dg/welcome.html
+      incorrect:
+        - service: sqs
+          rationale: "Retiene el mensaje hasta que alguien lo busque; no avisa a personas."
+        - service: mq
+          rationale: "Un broker para aplicaciones; no entrega correos ni mensajes de texto."
+      hints:
+        - "Un aviso, varios canales, en el momento."
+
+  edges:
+    - { id: e1,  from: shoppers,    to: entry,       step: 1, style: sync,    label: "Compra en la tienda" }
+    - { id: e2,  from: entry,       to: fleet,       step: 2, style: sync,    label: "Reparte los pedidos" }
+    - { id: e3,  from: fleet,       to: monitoring,  step: 3, style: data,    label: "Disco, métricas y logs" }
+    - { id: e4,  from: entry,       to: monitoring,  step: 3, style: data,    label: "Latencia de los pedidos" }
+    - { id: e5,  from: monitoring,  to: scaling,     step: 4, style: control, label: "Alarma de latencia" }
+    - { id: e6,  from: monitoring,  to: routing,     step: 4, style: async,   label: "Alarma de disco o servicio" }
+    - { id: e7,  from: scaling,     to: fleet,       step: 5, style: control, label: "Suma o saca instancias" }
+    - { id: e8,  from: routing,     to: remediation, step: 5, style: control, label: "Lanza la corrección" }
+    - { id: e9,  from: remediation, to: fleet,       step: 6, style: control, label: "Reinicia o limpia" }
+    - { id: e10, from: remediation, to: routing,     step: 7, style: async,   label: "Resultado de la corrección" }
+    - { id: e11, from: routing,     to: notify,      step: 8, style: async,   label: "Solo si falló" }
+    - { id: e12, from: notify,      to: on-call,     step: 9, style: async,   label: "Aviso a la guardia" }
+
+palette:
+  mode: auto
+
+references:
+  - title: "Ejecutar automatizaciones a partir de eventos"
+    url: https://docs.aws.amazon.com/systems-manager/latest/userguide/automation-cwe-target.html
+  - title: "Métricas recolectadas por el agente de CloudWatch"
+    url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/metrics-collected-by-CloudWatch-agent.html

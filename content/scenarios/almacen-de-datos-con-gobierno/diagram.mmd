@@ -1,0 +1,30 @@
+%% Archivo generado por pnpm content:gen a partir de scenario.yaml. No se edita a mano.
+%% Escenario: almacen-de-datos-con-gobierno v1
+flowchart LR
+  n_sources{{"Sistemas de ventas"}}
+  n_bi_users(["Analistas de BI"])
+  subgraph g_cloud["Nube"]
+    n_alerts["Amazon SNS"]
+    n_lake["Amazon S3"]
+    n_pii_discovery["Amazon Macie"]
+    n_etl["AWS Glue"]
+    n_warehouse["Amazon Redshift"]
+    n_keys["AWS KMS"]
+    n_orchestrator["AWS Step Functions"]
+    n_monitoring["Amazon CloudWatch"]
+    n_audit["AWS CloudTrail"]
+  end
+  n_sources ==>|"1. Exportan las ventas cada noche"| n_lake
+  n_pii_discovery --o|"2. Busca datos personales"| n_lake
+  n_orchestrator --o|"3. Lanza la consolidación"| n_etl
+  n_etl ==>|"4. Lee los archivos crudos"| n_lake
+  n_etl ==>|"5. Carga ventas enmascaradas"| n_warehouse
+  n_bi_users -->|"6. Consultan los tableros"| n_warehouse
+  n_keys --o|"7. Cifra en reposo"| n_lake
+  n_keys --o|"7. Cifra en reposo"| n_warehouse
+  n_orchestrator --o|"8. Publica métricas de ejecución"| n_monitoring
+  n_monitoring -.->|"9. Alarma por ejecución fallida"| n_alerts
+  n_lake --o|"10. Registra cada lectura"| n_audit
+  n_keys --o|"10. Registra cada uso de clave"| n_audit
+  classDef slot stroke-dasharray: 6 4,stroke-width:2px
+  class n_lake,n_pii_discovery,n_etl,n_warehouse,n_keys,n_orchestrator,n_monitoring,n_audit slot

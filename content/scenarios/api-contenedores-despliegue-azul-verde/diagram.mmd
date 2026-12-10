@@ -1,0 +1,31 @@
+%% Archivo generado por pnpm content:gen a partir de scenario.yaml. No se edita a mano.
+%% Escenario: api-contenedores-despliegue-azul-verde v1
+flowchart LR
+  n_devs(["Equipo de desarrollo"])
+  n_repo{{"Repositorio Git"}}
+  n_buyers(["Compradores de entradas"])
+  subgraph g_cloud["Nube"]
+    n_pipeline["AWS CodePipeline"]
+    n_build["AWS CodeBuild"]
+    n_registry["Amazon ECR"]
+    n_orchestrator["Amazon ECS"]
+    n_capacity["AWS Fargate"]
+    n_deployer["AWS CodeDeploy / Amazon ECS"]
+    n_balancer["Application Load Balancer"]
+    n_alarms["Amazon CloudWatch"]
+  end
+  n_devs -->|"1. Sube un commit"| n_repo
+  n_repo -.->|"2. Avisa del cambio"| n_pipeline
+  n_pipeline --o|"3. Compila y prueba"| n_build
+  n_build ==>|"4. Publica la imagen versionada"| n_registry
+  n_pipeline --o|"5. Pide el despliegue"| n_deployer
+  n_deployer --o|"6. Crea las tareas verdes"| n_orchestrator
+  n_orchestrator ==>|"7. Descarga la imagen"| n_registry
+  n_orchestrator --o|"7. Ubica las tareas"| n_capacity
+  n_deployer --o|"8. Mueve el tráfico a verde"| n_balancer
+  n_buyers -->|"9. Compra entradas"| n_balancer
+  n_balancer -->|"10. Reparte los pedidos"| n_capacity
+  n_balancer ==>|"11. Métricas de errores HTTP"| n_alarms
+  n_alarms --o|"12. Si suena, vuelve a azul"| n_deployer
+  classDef slot stroke-dasharray: 6 4,stroke-width:2px
+  class n_pipeline,n_build,n_registry,n_orchestrator,n_capacity,n_deployer,n_balancer,n_alarms slot
