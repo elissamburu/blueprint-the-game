@@ -139,6 +139,7 @@ Desde F2.1 todas las experiencias incluyen el nivel 0, porque no hay un nivel an
 | RF-PLAY-16 | **Versión imprimible** del escenario, con estilos de impresión y "Guardar como PDF" del navegador, sin servidor. Ver CA. | C | F1 |
 | RF-PLAY-17 | **Animaciones**: microinteracciones al colocar un servicio, al mostrar el resultado de un casillero y al subir de rango, diseñadas en la herramienta de diseño como referencia visual ([ADR-0021](adr/0021-ui-shadcn-tailwind-y-referencia-visual.md)) y con alternativa sin movimiento bajo `prefers-reduced-motion` ([accesibilidad](accesibilidad.md#3-preferencias-del-sistema)). | C | F1 |
 | RF-PLAY-18 | **La partida en curso se guarda localmente y se retoma al volver**: recargar, cerrar la pestaña o salir al listado no pierde lo jugado ni borra los errores, las pistas usadas ni las soluciones vistas. Ver CA. | M | F2.1 |
+| RF-PLAY-19 | **Modo texto**: el escenario se puede jugar completo en una representación equivalente al diagrama, navegable con lector de pantalla y útil con lupa o zoom, que se elige en cualquier momento y queda recordada ([ADR-0022](adr/0022-modo-texto.md)). Ver CA. | S | F6 |
 
 **CA RF-PLAY-01**
 - Al entrar a cada escenario se abre el **brief**: nivel, áreas, duración estimada, contexto, restricciones, metas y una vista previa del diagrama de solo lectura con los casilleros vacíos. "Empezar a diseñar" (o Esc) lo cierra y deja el tablero.
@@ -168,6 +169,15 @@ Desde F2.1 todas las experiencias incluyen el nivel 0, porque no hay un nivel an
 - Mostrar la solución **nunca resta** progreso ni XP ya ganada y **nunca baja el mejor resultado** guardado del escenario: si una partida con soluciones vistas da menos puntos, se conserva el mejor anterior.
 - La decisión de qué se revela y cuánto puntúa la toma el motor (`game-engine`) con un comando nuevo, no la UI. Ese comando se suma a los de [ADR-0008](adr/0008-interaccion-desacoplada.md) con un ADR que lo extienda, propuesto en el PR que lo implementa.
 - Existe también en el modo texto ([ADR-0022](adr/0022-modo-texto.md)).
+
+**CA RF-PLAY-19**
+- El caso y los objetivos van como encabezados y listas; el flujo, como una lista ordenada de pasos (los pasos en paralelo, en un mismo ítem), con origen → destino, etiqueta y descripción. Los grupos aparecen como ubicación del nodo, no como pasos.
+- Cada casillero aparece en el primer paso donde interviene, como un grupo de controles con su número y rol; en los pasos siguientes, como un enlace a ese grupo. Los casilleros que no participan de ninguna arista van en "Otros componentes".
+- Cada casillero se juega con un selector con las opciones de la paleta y "Colocar", pista, "Ver solución" y, según el grado, "Me quedo con esta" o "Probar otra". Todos emiten los comandos del motor de [ADR-0008](adr/0008-interaccion-desacoplada.md) y [ADR-0024](adr/0024-comando-revealsolution.md).
+- El resultado (grado con texto e ícono, explicación, objetivos y referencias) aparece dentro del grupo del casillero y se anuncia una sola vez.
+- Cambiar entre diagrama y modo texto no pierde nada de la partida; la elección se recuerda en el navegador.
+- Todo el modo texto usa `rem` y no tiene scroll horizontal con zoom al 400 % (1.4.10).
+- Ningún texto nombra un servicio oculto antes de colocarlo o revelarlo (RF-PLAY-02).
 
 **CA RF-PLAY-15**
 - El botón "Reproducir flujo" está en la barra del juego con ícono y texto visible (no solo ícono), con el mismo comportamiento que tenía la opción del menú.

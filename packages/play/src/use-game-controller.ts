@@ -81,8 +81,17 @@ export interface GameController {
   /** "Probar otra": empties the slot and selects it for the next service. */
   retry: (slotId: string) => void;
   revealHint: (slotId: string) => void;
-  /** "Ver solución" of one slot, or of every unresolved slot with null (RF-PLAY-14). */
-  revealSolution: (slotId: string | null) => void;
+  /**
+   * "Ver solución" of one slot, or of every unresolved slot with null (RF-PLAY-14). `quiet`: the
+   * caller moves the focus to the result, so only a rejection is announced (text mode).
+   */
+  revealSolution: (slotId: string | null, options?: { quiet?: boolean }) => void;
+  /**
+   * Text mode (ADR-0022): runs the commands of a control whose result takes the focus, so only a
+   * rejection is announced (the result is read once, where the focus lands). Returns the last
+   * outcome.
+   */
+  runQuietly: (cmds: readonly Command[]) => CommandOutcome | null;
   /** "Empezar de nuevo" (RF-PLAY-18): the board empties and nothing stays selected. */
   restart: () => void;
   closeFeedback: () => void;
@@ -104,11 +113,13 @@ export const useGameController = (
   }, []);
 
   const run = useCallback(
-    (cmds: readonly Command[]) => {
+    (cmds: readonly Command[], quiet = false): CommandOutcome | null => {
       let last = "";
+      let lastOutcome: CommandOutcome | null = null;
       for (const command of cmds) {
         const outcome = store.getState().dispatch(command);
         if (outcome === null) continue;
+        lastOutcome = outcome;
         if (outcome.type === "servicePlaced") setFeedbackSlotId(outcome.slotId);
         // One revealed slot shows its explanation next to it; the whole solution shows none.
         if (outcome.type === "solutionRevealed") {
@@ -122,10 +133,13 @@ export const useGameController = (
         }
         // The release after a placement is not news: the placement is.
         const releasing = outcome.type === "slotSelected" && outcome.slotId === null && last !== "";
-        if (!releasing) last = announceOutcome(t, outcome, names) || last;
+        if (!releasing && (!quiet || outcome.type === "rejected")) {
+          last = announceOutcome(t, outcome, names) || last;
+        }
         if (outcome.type === "rejected") break;
       }
       announce(last);
+      return lastOutcome;
     },
     [store, t, names, announce],
   );
@@ -174,9 +188,13 @@ export const useGameController = (
       run([commands.clearSlot(slotId), commands.selectSlot(slotId)]);
     },
     revealHint: (slotId) => run([commands.useHint(slotId)]),
-    revealSolution: (slotId) => {
+    revealSolution: (slotId, options) => {
       setPendingServiceId(null);
-      run([commands.revealSolution(slotId)]);
+      run([commands.revealSolution(slotId)], options?.quiet === true);
+    },
+    runQuietly: (cmds) => {
+      setPendingServiceId(null);
+      return run(cmds, true);
     },
     restart: () => {
       setPendingServiceId(null);
