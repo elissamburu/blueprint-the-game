@@ -22,7 +22,8 @@
     "print": "Versión imprimible",
     "restart": "Empezar de nuevo",
     "restartUnavailable": "Todavía no hiciste ninguna jugada",
-    "textMode": "Modo texto"
+    "textMode": "Modo texto",
+    "playFlowShort": "Flujo"
   },
   "restart": {
     "title": "¿Empezar de nuevo?",
@@ -169,5 +170,11 @@
     "missing": "Elegí un servicio de la lista antes de colocarlo.",
     "hints": "Pistas",
     "solution": "Ver solución"
+  },
+  "sheet": {
+    "title": "Elegí un servicio",
+    "titleCards": "Elegí una tarjeta",
+    "slot": "Para el casillero {{number}}: {{role}}",
+    "close": "Cerrar sin colocar"
   }
 }

@@ -188,7 +188,7 @@ function BandNode({ children }: { children: ReactNode }) {
 const STATUSES: readonly ScenarioStatus[] = ["new", "in-progress", "completed-green", "completed"];
 
 const selectClass =
-  "h-10 rounded-md border bg-card py-2 pr-[1.8rem] pl-[0.65rem] text-sm text-foreground";
+  "h-10 min-w-0 rounded-md border bg-card py-2 pr-[1.8rem] pl-[0.65rem] text-sm text-foreground";
 
 function Filters({
   filters,

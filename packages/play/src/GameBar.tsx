@@ -155,17 +155,26 @@ export function GameBar({
           onClick={() => onTextModeChange(!textMode)}
         >
           <FileTextIcon aria-hidden />
-          {t("top.textMode")}
+          <span className="sr-only sm:not-sr-only">{t("top.textMode")}</span>
         </Button>
         {!textMode && (
           <>
-            <Button variant="outline" className="text-sm" onClick={onPlayFlow}>
+            <Button
+              variant="outline"
+              className="text-sm"
+              aria-label={t("top.playFlow")}
+              onClick={onPlayFlow}
+            >
               <PlayIcon aria-hidden />
-              {t("top.playFlow")}
+              {/* A phone keeps a short visible text, inside the name (WCAG 2.5.3, CA RF-PLAY-15). */}
+              <span className="sm:hidden">{t("top.playFlowShort")}</span>
+              <span className="hidden sm:inline">{t("top.playFlow")}</span>
             </Button>
             <Button
               ref={focusModeRef}
               variant="outline"
+              // Not on a phone: the bar has no room and the board already takes the whole screen.
+              className="hidden sm:inline-flex"
               onClick={onFocusMode}
               title={t("top.focusMode")}
             >

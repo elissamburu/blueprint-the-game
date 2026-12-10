@@ -27,7 +27,7 @@ import {
   PanelRightOpenIcon,
   SearchIcon,
 } from "lucide-react";
-import { useId, useMemo, useState, type KeyboardEvent, type Ref } from "react";
+import { useId, useMemo, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { cardAccessibleName, cardPlainName, entryIcon } from "./catalog-entry";
 import { useServiceDraggable } from "./interaction/drag";
@@ -72,40 +72,22 @@ export function Palette({
   const { t } = useTranslation("play");
   const baseId = useId();
   const contentId = `${baseId}-content`;
-  const [query, setQuery] = useState("");
-  const [closedGroups, setClosedGroups] = useState<ReadonlySet<string>>(new Set());
-  const groups = useMemo(
-    () => groupPalette(serviceIds, catalog, categories, query, plainNames),
-    [serviceIds, catalog, categories, query, plainNames],
-  );
+  const browser = usePaletteBrowser({
+    serviceIds,
+    catalog,
+    iconSrc,
+    categories,
+    placed,
+    pendingServiceId,
+    onChoose,
+    searchRef,
+    plainNames,
+    draggable: true,
+  });
   const allGroups = useMemo(
     () => groupPalette(serviceIds, catalog, categories, ""),
     [serviceIds, catalog, categories],
   );
-  const searching = query.trim() !== "";
-
-  const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
-    const first = groups[0]?.services[0];
-    if (event.key === "Enter" && searching && first !== undefined) {
-      event.preventDefault();
-      onChoose(first.id);
-      // The search did its job: the next choice starts from the whole palette.
-      setQuery("");
-    } else if (event.key === "Escape" && query !== "") {
-      // First Esc clears the search; the next one reaches the screen and cancels the selection.
-      event.preventDefault();
-      event.stopPropagation();
-      setQuery("");
-    } else if (event.key === "ArrowDown") {
-      const button = event.currentTarget
-        .closest("[data-palette]")
-        ?.querySelector<HTMLButtonElement>("[data-palette-service]");
-      if (button) {
-        event.preventDefault();
-        button.focus();
-      }
-    }
-  };
 
   // Level 0 with concepts: the cards are not all services (ADR-0027 §6).
   const cards = plainNames && serviceIds.some((id) => catalog.get(id)?.type === "concept");
@@ -188,84 +170,161 @@ export function Palette({
               </div>
               <span className="ml-auto">{toggle}</span>
             </div>
-            <label htmlFor={`${baseId}-search`} className="sr-only">
-              {t("palette.search")}
-            </label>
-            <div className="relative mt-3">
-              <SearchIcon
-                aria-hidden
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <input
-                ref={searchRef}
-                id={`${baseId}-search`}
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                onKeyDown={onSearchKey}
-                placeholder={t("palette.searchPlaceholder")}
-                autoComplete="off"
-                className="min-h-10 w-full rounded-md border bg-card pr-2 pl-9 text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-              />
-            </div>
+            {browser.search}
             <p className="mt-2 text-sm text-muted-foreground">{help}</p>
           </div>
           <div id={contentId} className="min-h-0 flex-1 overflow-y-auto px-4 py-2">
-            {groups.length === 0 && (
-              <p className="py-6 text-center text-sm text-muted-foreground">
-                {t("palette.noResults")}
-              </p>
-            )}
-            {groups.map(({ category, services }) => {
-              const open = searching || !closedGroups.has(category.id);
-              const listId = `${baseId}-${category.id}`;
-              return (
-                <section key={category.id} className="border-b py-2 last:border-b-0">
-                  <h3>
-                    <button
-                      type="button"
-                      aria-expanded={open}
-                      aria-controls={listId}
-                      onClick={() =>
-                        setClosedGroups((current) => {
-                          const next = new Set(current);
-                          if (!next.delete(category.id)) next.add(category.id);
-                          return next;
-                        })
-                      }
-                      className="flex w-full items-center gap-2 rounded-md px-1 py-[0.35rem] text-left text-sm font-semibold hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-                    >
-                      <ChevronDownIcon
-                        aria-hidden
-                        className={cn("size-4 transition-transform", !open && "-rotate-90")}
-                      />
-                      <span className="flex-1">{category.name}</span>
-                      <span className="text-muted-foreground">{services.length}</span>
-                    </button>
-                  </h3>
-                  <ul id={listId} hidden={!open} className="mt-1 flex flex-col gap-[0.4rem]">
-                    {services.map((service) => (
-                      <li key={service.id}>
-                        <PaletteItem
-                          service={service}
-                          pending={pendingServiceId === service.id}
-                          placed={placed.has(service.id)}
-                          iconSrc={iconSrc}
-                          onChoose={onChoose}
-                          plainNames={plainNames}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              );
-            })}
+            {browser.list}
           </div>
         </>
       )}
     </aside>
   );
 }
+
+export interface PaletteBrowserOptions {
+  serviceIds: readonly string[];
+  catalog: ReadonlyMap<string, Service>;
+  iconSrc: (serviceId: string) => string | undefined;
+  categories: readonly Pick<Category, "id" | "name">[];
+  placed: ReadonlySet<string>;
+  pendingServiceId: string | null;
+  onChoose: (serviceId: string) => void;
+  searchRef?: Ref<HTMLInputElement> | undefined;
+  plainNames?: boolean;
+  /** The cards can be dragged to the board (side panel); not in the bottom sheet. */
+  draggable: boolean;
+}
+
+/**
+ * The search box and the services grouped by category, with their own state (the query and the
+ * closed groups): the side panel and the bottom sheet of narrow screens show the same palette.
+ */
+export const usePaletteBrowser = ({
+  serviceIds,
+  catalog,
+  iconSrc,
+  categories,
+  placed,
+  pendingServiceId,
+  onChoose,
+  searchRef,
+  plainNames = false,
+  draggable,
+}: PaletteBrowserOptions): { search: ReactNode; list: ReactNode } => {
+  const { t } = useTranslation("play");
+  const baseId = useId();
+  const [query, setQuery] = useState("");
+  const [closedGroups, setClosedGroups] = useState<ReadonlySet<string>>(new Set());
+  const groups = useMemo(
+    () => groupPalette(serviceIds, catalog, categories, query, plainNames),
+    [serviceIds, catalog, categories, query, plainNames],
+  );
+  const searching = query.trim() !== "";
+
+  const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    const first = groups[0]?.services[0];
+    if (event.key === "Enter" && searching && first !== undefined) {
+      event.preventDefault();
+      onChoose(first.id);
+      // The search did its job: the next choice starts from the whole palette.
+      setQuery("");
+    } else if (event.key === "Escape" && query !== "") {
+      // First Esc clears the search; the next one reaches the screen and cancels the selection.
+      event.preventDefault();
+      event.stopPropagation();
+      setQuery("");
+    } else if (event.key === "ArrowDown") {
+      const button = event.currentTarget
+        .closest("[data-palette]")
+        ?.querySelector<HTMLButtonElement>("[data-palette-service]");
+      if (button) {
+        event.preventDefault();
+        button.focus();
+      }
+    }
+  };
+
+  const search = (
+    <>
+      <label htmlFor={`${baseId}-search`} className="sr-only">
+        {t("palette.search")}
+      </label>
+      <div className="relative mt-3">
+        <SearchIcon
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <input
+          ref={searchRef}
+          id={`${baseId}-search`}
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={onSearchKey}
+          placeholder={t("palette.searchPlaceholder")}
+          autoComplete="off"
+          className="min-h-10 w-full rounded-md border bg-card pr-2 pl-9 text-base focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:text-sm"
+        />
+      </div>
+    </>
+  );
+
+  const list = (
+    <>
+      {groups.length === 0 && (
+        <p className="py-6 text-center text-sm text-muted-foreground">{t("palette.noResults")}</p>
+      )}
+      {groups.map(({ category, services }) => {
+        const open = searching || !closedGroups.has(category.id);
+        const listId = `${baseId}-${category.id}`;
+        return (
+          <section key={category.id} className="border-b py-2 last:border-b-0">
+            <h3>
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={listId}
+                onClick={() =>
+                  setClosedGroups((current) => {
+                    const next = new Set(current);
+                    if (!next.delete(category.id)) next.add(category.id);
+                    return next;
+                  })
+                }
+                className="flex min-h-10 w-full items-center gap-2 rounded-md px-1 py-[0.35rem] text-left text-sm font-semibold hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+              >
+                <ChevronDownIcon
+                  aria-hidden
+                  className={cn("size-4 transition-transform", !open && "-rotate-90")}
+                />
+                <span className="flex-1">{category.name}</span>
+                <span className="text-muted-foreground">{services.length}</span>
+              </button>
+            </h3>
+            <ul id={listId} hidden={!open} className="mt-1 flex flex-col gap-[0.4rem]">
+              {services.map((service) => (
+                <li key={service.id}>
+                  <PaletteItem
+                    service={service}
+                    pending={pendingServiceId === service.id}
+                    placed={placed.has(service.id)}
+                    iconSrc={iconSrc}
+                    onChoose={onChoose}
+                    plainNames={plainNames}
+                    draggable={draggable}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </>
+  );
+
+  return { search, list };
+};
 
 function PaletteItem({
   service,
@@ -274,6 +333,7 @@ function PaletteItem({
   iconSrc,
   onChoose,
   plainNames,
+  draggable,
 }: {
   service: Service;
   pending: boolean;
@@ -281,6 +341,7 @@ function PaletteItem({
   iconSrc: (serviceId: string) => string | undefined;
   onChoose: (serviceId: string) => void;
   plainNames: boolean;
+  draggable: boolean;
 }) {
   const { t } = useTranslation("play");
   const { setNodeRef, listeners, isDragging } = useServiceDraggable(service.id);
@@ -293,14 +354,15 @@ function PaletteItem({
   );
   return (
     <button
-      ref={setNodeRef}
+      ref={draggable ? setNodeRef : undefined}
       type="button"
       data-palette-service={service.id}
       aria-pressed={pending}
       onClick={() => onChoose(service.id)}
-      {...listeners}
+      {...(draggable ? listeners : {})}
       className={cn(
-        "flex w-full cursor-grab items-center gap-[0.6rem] rounded-md border bg-card p-[0.45rem] text-left text-sm font-semibold shadow-xs hover:border-primary focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing",
+        "flex min-h-11 w-full items-center gap-[0.6rem] rounded-md border bg-card p-[0.45rem] text-left text-sm font-semibold shadow-xs hover:border-primary focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+        draggable && "cursor-grab active:cursor-grabbing",
         pending && "border-primary bg-blueprint-soft ring-2 ring-primary",
         isDragging && "opacity-50",
       )}

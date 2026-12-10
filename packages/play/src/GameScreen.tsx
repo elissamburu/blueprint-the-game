@@ -7,7 +7,9 @@
 // src/interaction (ADR-0008) and every grade, score, completion and unlock comes from game-engine.
 // What belongs to the app that mounts it (progress, routes, layout, icons, the saved game in
 // progress) comes through the GameHost port (ADR-0025). "Modo texto" (RF-PLAY-19, ADR-0022) shows
-// the TextMode adapter instead of the board and the palette, over the same session.
+// the TextMode adapter instead of the board and the palette, over the same session. On a narrow
+// screen (F6) the board takes the whole width: there is no side palette, and a tap on a slot opens
+// the palette as a bottom sheet (PaletteSheet), with the same slot-first commands.
 // Lovable: GameScreen, .game-shell, .game-redesign, .game-layout (src/components/blueprint-app.tsx,
 // styles.css).
 import {
@@ -28,11 +30,13 @@ import {
   scenarioResult,
   slotNodes,
   slotNumbers,
+  slotStatus,
 } from "@blueprint/game-engine";
 import type { Scenario, Service } from "@blueprint/scenario-schema";
 import { ServiceIcon } from "@blueprint/ui/components/service-icon";
 import { ServiceName } from "@blueprint/ui/components/service-name";
 import { EXIT_MS } from "@blueprint/ui/lib/motion";
+import { useMediaQuery } from "@blueprint/ui/lib/use-media-query";
 import { useReducedMotion } from "@blueprint/ui/lib/use-reduced-motion";
 import {
   useCallback,
@@ -54,6 +58,7 @@ import { HintAction, showsHintAction } from "./HintAction";
 import type { GameBundle, GameHost } from "./host";
 import { ServiceDndContext } from "./interaction/drag";
 import { Palette } from "./Palette";
+import { PaletteSheet } from "./PaletteSheet";
 import { RestartDialog } from "./RestartDialog";
 import { ScenarioBrief } from "./ScenarioBrief";
 import { TextMode, type TextFocusRequest, type TextFocusTarget } from "./TextMode";
@@ -64,6 +69,12 @@ import { useFeedbackPlacement } from "./use-feedback-placement";
 import { useFocusMode } from "./use-focus-mode";
 import { useGameController, type Names } from "./use-game-controller";
 import { usePresence } from "./use-presence";
+
+/**
+ * Narrow screens (below Tailwind's md, in rem so a large text size counts too): the palette is a
+ * bottom sheet instead of a side panel, which would leave the board a strip.
+ */
+export const COMPACT_GAME_QUERY = "(max-width: 47.99rem)";
 
 /** A slot reached with Tab is in place once the board's reveal (200 ms) is over. */
 const REVEAL_SETTLE_MS = 250;
@@ -178,6 +189,11 @@ export default function GameScreen({ scenario, bundle, host }: GameScreenProps) 
   const [caseInset, setCaseInset] = useState(0);
   const [paletteCollapsed, setPaletteCollapsed] = useFlagPreference(PALETTE_COLLAPSED_KEY);
   const focus = useFocusMode();
+  const compact = useMediaQuery(COMPACT_GAME_QUERY);
+  /** Slot the bottom sheet chooses a service for (narrow screens only). */
+  const [sheetSlotId, setSheetSlotId] = useState<string | null>(null);
+  /** The slot the sheet was last opened for: it takes the focus back when the sheet closes. */
+  const sheetFor = useRef<string | null>(null);
   const [textMode, setTextMode] = useFlagPreference(TEXT_MODE_KEY);
   const [textFocus, setTextFocus] = useState<TextFocusRequest | null>(null);
   const requestTextFocus = useCallback(
@@ -274,7 +290,30 @@ export default function GameScreen({ scenario, bundle, host }: GameScreenProps) 
   const onSlotActivate = (slotId: string) => {
     const slotFirst = game.pendingServiceId === null;
     game.activateSlot(slotId);
-    if (slotFirst) focusPalette();
+    if (!slotFirst) return;
+    if (!compact) {
+      focusPalette();
+      return;
+    }
+    // A tap on a slot that still takes a service opens the sheet; a resolved one only shows its
+    // feedback, as on a wide screen.
+    const slot = session.slots.find((s) => s.slotId === slotId);
+    const status = slot === undefined ? null : slotStatus(slot);
+    if (status === "empty" || status === "incorrect" || status === "acceptable") {
+      sheetFor.current = slotId;
+      setSheetSlotId(slotId);
+    }
+  };
+
+  /** A service tapped in the bottom sheet: placed in its slot, which keeps the focus. */
+  const onSheetChoose = (serviceId: string) => {
+    setSheetSlotId(null);
+    onChoose(serviceId);
+  };
+
+  const onSheetCancel = () => {
+    setSheetSlotId(null);
+    game.cancel();
   };
 
   const onChoose = (serviceId: string) => {
@@ -563,25 +602,42 @@ export default function GameScreen({ scenario, bundle, host }: GameScreenProps) 
                 )}
               </div>
             </div>
-            <Palette
-              serviceIds={palette.services}
-              catalog={services}
-              iconSrc={iconSrc}
-              categories={catalog.categories}
-              placed={placed}
-              pendingServiceId={game.pendingServiceId}
-              targetRole={
-                session.selectedSlotId === null ? null : names.slotRole(session.selectedSlotId)
-              }
-              onChoose={onChoose}
-              collapsed={paletteCollapsed}
-              onCollapsedChange={setPaletteCollapsed}
-              searchRef={searchRef}
-              plainNames={plainNames}
-            />
+            {!compact && (
+              <Palette
+                serviceIds={palette.services}
+                catalog={services}
+                iconSrc={iconSrc}
+                categories={catalog.categories}
+                placed={placed}
+                pendingServiceId={game.pendingServiceId}
+                targetRole={
+                  session.selectedSlotId === null ? null : names.slotRole(session.selectedSlotId)
+                }
+                onChoose={onChoose}
+                collapsed={paletteCollapsed}
+                onCollapsedChange={setPaletteCollapsed}
+                searchRef={searchRef}
+                plainNames={plainNames}
+              />
+            )}
           </div>
         </ServiceDndContext>
       )}
+      <PaletteSheet
+        role={compact && !textMode && sheetSlotId !== null ? names.slotRole(sheetSlotId) : null}
+        slotNumber={sheetSlotId === null ? null : (numbers.get(sheetSlotId) ?? null)}
+        serviceIds={palette.services}
+        catalog={services}
+        iconSrc={iconSrc}
+        categories={catalog.categories}
+        placed={placed}
+        onChoose={onSheetChoose}
+        onCancel={onSheetCancel}
+        returnFocus={() => {
+          if (sheetFor.current !== null) focusSlot(sheetFor.current);
+        }}
+        plainNames={plainNames}
+      />
       <ScenarioBrief
         scenario={scenario}
         areaNames={areaNames}
