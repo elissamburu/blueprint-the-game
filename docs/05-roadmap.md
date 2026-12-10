@@ -139,7 +139,7 @@ La beta ya está publicada en una cuenta **compartida** con otros proyectos, con
 
 **DoD**: un invitado juega, crea su cuenta (verificación por email), su progreso sube a la nube, lo ve al ingresar en otro navegador, cambia su nombre visible y elimina su cuenta sin que queden ítems suyos en la tabla ni su usuario en Cognito; sin sesión el juego funciona igual que antes; JS inicial < 250 KB gzip; el e2e de la CSP sigue en 0 violaciones.
 
-**Pendiente para F4 completo**: re-evaluación en el servidor (el cliente hoy puede escribir su propio XP), alias único, vincular la cuenta de Google con la de contraseña del mismo email. Las insignias (con las secretas ocultas hasta ganarlas), la maestría por área, la racha diaria con su comodín semanal y el álbum de servicios (`/album`) ya están en la web. Las fichas del álbum muestran «cuándo conviene» y «cuándo no» solo para los servicios del catálogo que tienen esos textos (hoy, uno). «Descargar mis datos» (RF-AUTH-07) ya está en el perfil: arma el JSON en el navegador con lo que ya tiene (cuenta, progreso e insignias); con la API de [ADR-0030](adr/0030-api-del-servidor-para-f4.md) la fuente pasa a ser `GET /me/export`, con el mismo formato.
+**Pendiente para F4 completo**: re-evaluación en el servidor (el cliente hoy puede escribir su propio XP), alias único, vincular la cuenta de Google con la de contraseña del mismo email. Las insignias (con las secretas ocultas hasta ganarlas), la maestría por área, la racha diaria con su comodín semanal y el álbum de servicios (`/album`) ya están en la web. Las fichas del álbum muestran «cuándo conviene» y «cuándo no» para las 91 entradas del catálogo. «Descargar mis datos» (RF-AUTH-07) ya está en el perfil: arma el JSON en el navegador con lo que ya tiene (cuenta, progreso e insignias); con la API de [ADR-0030](adr/0030-api-del-servidor-para-f4.md) la fuente pasa a ser `GET /me/export`, con el mismo formato.
 
 ## F4.1 · Rutas de certificación
 **Estado**: 🚧 en un PR. Se adelanta de F7 la parte visible de RF-NAV-07 para mostrarla como novedad; el **modo examen** (RF-PLAY-12) sigue en F7.
@@ -152,6 +152,8 @@ La beta ya está publicada en una cuenta **compartida** con otros proyectos, con
 **DoD**: `content:validate` pasa y falla con L023 ante un dominio inexistente y con C014 ante un escenario de la ruta sin etiqueta; un invitado abre «Rutas», entra a SAA-C03 y ve la ruta en orden con los niveles no abiertos bloqueados (e2e); axe sin violaciones `critical` ni `serious` en las dos páginas; el JS inicial sigue < 250 KB gzip.
 
 ## F4 · Cuentas, progreso y gamificación
+**Estado**: ⏸ la parte del servidor queda postergada (decisión del mantenedor, 2026-12-10) hasta que [ADR-0030](adr/0030-api-del-servidor-para-f4.md) se acepte y se respondan sus preguntas abiertas; mientras tanto se avanza con F5. Lo que no necesita servidor ya está hecho (ver «Pendiente para F4 completo» en [F4 MVP](#f4-mvp--cuenta-y-perfil-en-la-nube)).
+
 **Objetivo**: registro, progreso en la nube, insignias.
 
 - `infra/modules/{auth,api,data}`, `services/api`, `packages/api-contract`.
@@ -161,6 +163,8 @@ La beta ya está publicada en una cuenta **compartida** con otros proyectos, con
 **DoD**: un invitado se registra, importa su progreso y el servidor recalcula el mismo XP; al borrar la cuenta no quedan datos personales.
 
 ## F5 · IA en el Studio
+**Estado**: 🚧 en curso, antes de cerrar F4 (ver su estado). Salida estructurada y proveedores: [ADR-0031](adr/0031-salida-estructurada-y-proveedores-de-ia.md).
+
 **Objetivo**: generar escenarios con IA en minutos.
 
 - `packages/ai-generator` (Bedrock + Anthropic), generar, bucle de reparación, revisión crítica, regeneración parcial, creación de PR con `gh`.
@@ -173,6 +177,15 @@ La beta ya está publicada en una cuenta **compartida** con otros proyectos, con
 - **Modo texto**: representación alternativa del juego navegable con lector de pantalla y útil con lupa ([ADR-0022](adr/0022-modo-texto.md)).
 
 > La accesibilidad no empieza en F6: cada fase cumple [accesibilidad](accesibilidad.md). F6 agrega el modo texto y la auditoría completa.
+
+**Estado**: 🚧 se empieza por el modo texto, en paralelo con F4 y F5: no depende de cuentas, de IA ni de infraestructura.
+
+| PR | Alcance | RF | Dependencias nuevas |
+|---|---|---|---|
+| 1 · `docs` | ADR-0022 aceptado con sus precisiones (selector nativo, foco al resultado, sin reproductor de flujo ni modo foco en modo texto), RF-PLAY-19 y este plan. | — | — |
+| 2 · `feat(play)` modo texto | Derivación pura del esquema en texto en `packages/diagram` (pasos, casilleros por paso, ubicación y "Otros componentes"); vista de modo texto en `packages/play` como un adaptador más, con el botón "Modo texto" en la barra y la preferencia guardada; e2e que completa el escenario de 200 en modo texto, con axe y sin scroll horizontal a 320 px. | RF-PLAY-19 | — |
+| 3 · Layout responsive, toque con bottom sheet y PWA | Se planifican después del modo texto, con diseño previo en Lovable y un ADR para la PWA (caché offline y CSP). | RF-PLAY-05 (mobile) | a definir |
+| 4 · Cierre | Auditoría WCAG 2.2 AA, protocolo manual completo y sesión con personas usuarias reales (mantenedor). | — | — |
 
 **DoD**: el escenario de 200 se completa en un teléfono de 390 px sin drag; el mismo escenario se completa en modo texto con NVDA y con Narrador; auditoría sin hallazgos AA abiertos; el [protocolo de pruebas manuales](accesibilidad.md#7-protocolo-de-pruebas) completo (solo teclado, NVDA y Narrador, zoom 400 % y Lupa de Windows, modo de contraste de Windows, movimiento reducido) sin hallazgos abiertos, y al menos una sesión con personas usuarias reales de lector de pantalla y de lupa.
 
