@@ -61,6 +61,14 @@ export function PaletteSheet({
   if (role !== null && (shown?.role !== role || shown.number !== slotNumber)) {
     setShown({ role, number: slotNumber });
   }
+  // Each opening starts afresh: no search left from the last one.
+  const open = role !== null;
+  const [wasOpen, setWasOpen] = useState(open);
+  const [openings, setOpenings] = useState(0);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setOpenings((count) => count + 1);
+  }
   const browser = usePaletteBrowser({
     serviceIds,
     catalog,
@@ -74,12 +82,13 @@ export function PaletteSheet({
     },
     plainNames,
     draggable: false,
+    resetKey: openings,
   });
   const cards = plainNames && serviceIds.some((id) => catalog.get(id)?.type === "concept");
 
   return (
     <Dialog
-      open={role !== null}
+      open={open}
       onOpenChange={(open) => {
         if (open) return;
         // Choosing a service closes it too (the slot stops being selected): that is not a cancel.
@@ -93,6 +102,9 @@ export function PaletteSheet({
         data-palette-sheet=""
         tabIndex={-1}
         onOpenAutoFocus={(event) => {
+          // A choice closes the sheet from outside (the slot is cleared), and Radix does not call
+          // onOpenChange then: the flag is reset here, or the next close would not cancel.
+          chosen.current = false;
           event.preventDefault();
           contentRef.current?.focus();
         }}

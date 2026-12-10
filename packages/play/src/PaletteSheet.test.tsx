@@ -21,9 +21,9 @@ const setup = (role: string | null = "Guarda los PDF.") => {
     onCancel: vi.fn(),
     returnFocus: vi.fn(),
   };
-  render(
+  const sheet = (shownRole: string | null) => (
     <PaletteSheet
-      role={role}
+      role={shownRole}
       slotNumber={3}
       serviceIds={palette.services}
       catalog={services}
@@ -31,9 +31,12 @@ const setup = (role: string | null = "Guarda los PDF.") => {
       categories={bundle.catalog.categories}
       placed={new Set(["lambda"])}
       {...props}
-    />,
+    />
   );
-  return { ...props, user: userEvent.setup() };
+  const { rerender } = render(sheet(role));
+  /** Like GameScreen: the slot of the sheet changes from outside (a choice closes it). */
+  const show = (shownRole: string | null) => rerender(sheet(shownRole));
+  return { ...props, show, user: userEvent.setup() };
 };
 
 describe("PaletteSheet", () => {
@@ -65,6 +68,27 @@ describe("PaletteSheet", () => {
     const { user, onCancel } = setup();
     await user.click(screen.getByRole("button", { name: "Cerrar sin colocar" }));
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("after a choice, the next opening closes with one press of the X", async () => {
+    const { user, show, onCancel } = setup();
+    await user.click(screen.getByRole("button", { name: /^Amazon S3/ }));
+    // The screen closes the sheet after a choice, without going through onOpenChange.
+    show(null);
+    show("Guarda los PDF.");
+    await user.click(screen.getByRole("button", { name: "Cerrar sin colocar" }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens every time with the whole palette, not the last search", async () => {
+    const { user, show } = setup();
+    await user.type(screen.getByRole("searchbox", { name: "Buscar servicio" }), "lam");
+    await user.click(screen.getByRole("button", { name: "Cerrar sin colocar" }));
+    show(null);
+    show("Guarda los PDF.");
+    expect(screen.getByRole<HTMLInputElement>("searchbox", { name: "Buscar servicio" }).value).toBe(
+      "",
+    );
   });
 
   it("closes with Esc as a cancel", async () => {

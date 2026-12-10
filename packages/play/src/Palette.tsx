@@ -194,6 +194,8 @@ export interface PaletteBrowserOptions {
   plainNames?: boolean;
   /** The cards can be dragged to the board (side panel); not in the bottom sheet. */
   draggable: boolean;
+  /** A new value clears the search: the bottom sheet starts each opening with the whole palette. */
+  resetKey?: number;
 }
 
 /**
@@ -211,10 +213,16 @@ export const usePaletteBrowser = ({
   searchRef,
   plainNames = false,
   draggable,
+  resetKey,
 }: PaletteBrowserOptions): { search: ReactNode; list: ReactNode } => {
   const { t } = useTranslation("play");
   const baseId = useId();
   const [query, setQuery] = useState("");
+  const [lastResetKey, setLastResetKey] = useState(resetKey);
+  if (resetKey !== lastResetKey) {
+    setLastResetKey(resetKey);
+    setQuery("");
+  }
   const [closedGroups, setClosedGroups] = useState<ReadonlySet<string>>(new Set());
   const groups = useMemo(
     () => groupPalette(serviceIds, catalog, categories, query, plainNames),

@@ -32,6 +32,10 @@ test("un escenario se completa en un teléfono de 390 px tocando, sin arrastrar"
 }) => {
   await onboard(page, { areas: [AREAS.serverless], experience: EXPERIENCE.beginner });
   expect(await horizontalScroll(page), "listado").toBe(0);
+  // The whole text, also on a phone: the accessible name starts with what is seen (WCAG 2.5.3).
+  await expect(page.getByRole("button", { name: "Continuar con Google" })).toHaveText(
+    "Continuar con Google",
+  );
   await expect(page.getByRole("navigation", { name: "Principal" })).toBeInViewport();
 
   await scenarioCard(page, CLUB_PHOTOS.title)
@@ -56,12 +60,26 @@ test("un escenario se completa en un teléfono de 390 px tocando, sin arrastrar"
     );
   });
 
+  await test.step("girar el teléfono con la paleta abierta no la vuelve a abrir sola", async () => {
+    await slot(page, thumbnailer.role).tap();
+    await expect(sheet(page)).toBeVisible();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(sheet(page)).toBeHidden();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(sheet(page)).toBeHidden();
+    await page.getByRole("button", { name: "Ajustar a la pantalla" }).tap();
+  });
+
   await test.step("un error y después el óptimo, siempre tocando", async () => {
     await slot(page, thumbnailer.role).tap();
     await sheet(page).getByRole("button", { name: thumbnailer.incorrect, exact: true }).tap();
     await expect(sheet(page)).toBeHidden();
     await expect(feedback(page, "Incorrecto")).toBeVisible();
     await expect(slot(page, thumbnailer.role)).toBeFocused();
+    // After a choice, the X closes the next sheet at the first press.
+    await slot(page, thumbnailer.role).tap();
+    await sheet(page).getByRole("button", { name: "Cerrar sin colocar" }).tap();
+    await expect(sheet(page)).toBeHidden();
     // A red slot takes another service: the sheet opens again.
     await slot(page, thumbnailer.role).tap();
     await sheet(page).getByRole("button", { name: thumbnailer.optimal, exact: true }).tap();

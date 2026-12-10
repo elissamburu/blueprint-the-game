@@ -166,7 +166,7 @@ export function GameBar({
               onClick={onPlayFlow}
             >
               <PlayIcon aria-hidden />
-              {/* A phone keeps a short visible text, inside the name (WCAG 2.5.3, CA RF-PLAY-15). */}
+              {/* A phone keeps a short visible text, the start of the name (WCAG 2.5.3, CA RF-PLAY-15). */}
               <span className="sm:hidden">{t("top.playFlowShort")}</span>
               <span className="hidden sm:inline">{t("top.playFlow")}</span>
             </Button>

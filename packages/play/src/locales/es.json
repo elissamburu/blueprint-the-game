@@ -23,7 +23,7 @@
     "restart": "Empezar de nuevo",
     "restartUnavailable": "Todavía no hiciste ninguna jugada",
     "textMode": "Modo texto",
-    "playFlowShort": "Flujo"
+    "playFlowShort": "Reproducir"
   },
   "restart": {
     "title": "¿Empezar de nuevo?",

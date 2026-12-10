@@ -195,6 +195,10 @@ export default function GameScreen({ scenario, bundle, host }: GameScreenProps) 
   /** The slot the sheet was last opened for: it takes the focus back when the sheet closes. */
   const sheetFor = useRef<string | null>(null);
   const [textMode, setTextMode] = useFlagPreference(TEXT_MODE_KEY);
+  // The sheet only exists on a narrow screen and outside the text mode. Turning the phone or
+  // switching to the text mode hides it without a close: it is forgotten, or it would come back
+  // by itself when the screen is narrow again. The slot stays selected, as on a wide screen.
+  if (sheetSlotId !== null && (!compact || textMode)) setSheetSlotId(null);
   const [textFocus, setTextFocus] = useState<TextFocusRequest | null>(null);
   const requestTextFocus = useCallback(
     (slotId: string, target: TextFocusTarget) =>
