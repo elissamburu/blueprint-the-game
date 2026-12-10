@@ -2,6 +2,8 @@
 // Shared by the e2e server and the specs: the port, and the temporary copy of content/ the server
 // writes to. The real content/ is never touched.
 import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -81,9 +83,44 @@ export const goToLineEnd = async (page: Page, line: number) => {
   expect(await cursorLine(page)).toBe(line);
 };
 
+/**
+ * The same axe as the game's e2e and the jsdom tests (the catalog's `axe-core`), so a bump of
+ * `@axe-core/playwright` does not change the rules without notice.
+ */
+const AXE_SOURCE = readFileSync(
+  createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
+  "utf8",
+);
+
+/**
+ * Off for the same reason as in the game (docs/accesibilidad.md §7): axe 4.14's
+ * `label-content-name-mismatch` is stricter than WCAG 2.5.3, and the manual voice-control test
+ * covers the criterion.
+ */
+const RULES = { "label-content-name-mismatch": { enabled: false } };
+
+/**
+ * Entrance animations (dialogs fade and zoom in) blend the text with the overlay until they end:
+ * axe measured contrast mid-fade and failed now and then. A cancelled animation rejects
+ * `finished`; its element is gone, which is just as good.
+ */
+const settle = (page: Page) =>
+  page.evaluate(async () => {
+    await Promise.all(
+      document
+        .getAnimations()
+        // Endless ones (CodeMirror's blinking cursor, spinners) never finish.
+        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    );
+  });
+
 /** axe on the page as it is now; the violations are soft failures, named by `screen`. */
 export const expectNoViolations = async (page: Page, screen: string) => {
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  await settle(page);
+  const { violations } = await new AxeBuilder({ page, axeSource: AXE_SOURCE })
+    .options({ rules: RULES })
+    .analyze();
   const found = violations.flatMap((violation) =>
     violation.nodes.map(
       (node) =>
