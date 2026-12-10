@@ -43,7 +43,10 @@
     - number: 5
       name: Security, Compliance, and Governance for AI Solutions
   route:
+    - farmacia-asistente-ia
+    - reclamos-resumen-ia
     - insurance-docs-assistant
+    - manuales-tecnicos-rag
     - sensitive-claims-assistant
 
 - exam: AIB-C01
@@ -60,8 +63,9 @@
       name: AI Governance and Responsible AI Leadership
     - number: 4
       name: Business Readiness, Leadership, and AI Transformation
-  # Pendiente: todavía no hay escenarios para esta ruta.
-  route: []
+  route:
+    - farmacia-asistente-ia
+    - reclamos-resumen-ia
 
 - exam: SAA-C03
   name: AWS Certified Solutions Architect - Associate
@@ -82,6 +86,8 @@
     - serverless-pdf-processing
     - kubernetes-api-migration
     - insurance-docs-assistant
+    - api-de-reservas-con-autenticacion
+    - clickstream-en-tiempo-real
     - private-vpc-service-access
     - private-eks-least-privilege
     - sensitive-claims-assistant
@@ -103,6 +109,8 @@
   route:
     - serverless-pdf-processing
     - insurance-docs-assistant
+    - api-de-reservas-con-autenticacion
+    - api-contenedores-despliegue-azul-verde
 
 - exam: SOA-C03
   name: AWS Certified CloudOps Engineer - Associate
@@ -122,6 +130,9 @@
       name: Networking and Content Delivery
   route:
     - static-website-https
+    - monitoreo-y-autorremediacion
+    - respaldo-y-recuperacion-entre-regiones
+    - infraestructura-como-codigo-con-cumplimiento
 
 - exam: DEA-C01
   name: AWS Certified Data Engineer - Associate
@@ -139,6 +150,8 @@
       name: Data Security and Governance
   route:
     - serverless-pdf-processing
+    - clickstream-en-tiempo-real
+    - almacen-de-datos-con-gobierno
 
 - exam: MLA-C02
   name: AWS Certified Machine Learning Engineer - Associate
@@ -155,6 +168,7 @@
     - number: 4
       name: Operating, Monitoring, and Securing ML and AI Solutions
   route:
+    - prediccion-de-demanda-con-ml
     - gpu-inference-on-eks
 
 - exam: SAP-C03
@@ -175,6 +189,7 @@
       name: Operational Excellence and Automation
   route:
     - kubernetes-api-migration
+    - respaldo-y-recuperacion-entre-regiones
     - private-vpc-service-access
     - private-eks-least-privilege
     - sensitive-claims-assistant
@@ -198,8 +213,10 @@
       name: Incident and Event Response
     - number: 6
       name: Security and Compliance
-  # Pendiente: todavía no hay escenarios para esta ruta.
-  route: []
+  route:
+    - monitoreo-y-autorremediacion
+    - api-contenedores-despliegue-azul-verde
+    - infraestructura-como-codigo-con-cumplimiento
 
 - exam: AIP-C01
   name: AWS Certified Generative AI Developer - Professional
@@ -219,6 +236,7 @@
       name: Testing, Validation, and Troubleshooting
   route:
     - insurance-docs-assistant
+    - manuales-tecnicos-rag
     - sensitive-claims-assistant
     - gpu-inference-on-eks
 
@@ -263,3 +281,4 @@
     - private-vpc-service-access
     - private-eks-least-privilege
     - sensitive-claims-assistant
+    - almacen-de-datos-con-gobierno

@@ -1,0 +1,37 @@
+%% Archivo generado por pnpm content:gen a partir de scenario.yaml. No se edita a mano.
+%% Escenario: infraestructura-como-codigo-con-cumplimiento v1
+flowchart LR
+  n_platform_team(["Equipo de plataforma"])
+  n_security_team(["Equipo de seguridad"])
+  subgraph g_cloud["Nube"]
+    subgraph g_mgmt["Cuenta de administración"]
+      n_org["AWS Organizations / AWS Control Tower"]
+      n_iac["AWS CloudFormation"]
+      n_trail["AWS CloudTrail"]
+    end
+    subgraph g_workloads["Cuentas de aplicaciones"]
+      n_app_servers["Amazon EC2"]
+      n_app_buckets["Amazon S3"]
+      n_compliance["AWS Config"]
+      n_remediation["AWS Systems Manager"]
+    end
+    subgraph g_security["Cuenta de seguridad y auditoría"]
+      n_log_archive["Amazon S3"]
+      n_events["Amazon EventBridge"]
+      n_notify["Amazon SNS"]
+    end
+  end
+  n_platform_team -->|"1. Publica las plantillas"| n_iac
+  n_iac --o|"2. Obtiene las cuentas de destino"| n_org
+  n_iac --o|"3. Crea los recursos"| n_app_servers
+  n_iac --o|"3. Crea los recursos"| n_app_buckets
+  n_compliance ==>|"4. Registra y evalúa"| n_app_servers
+  n_compliance ==>|"4. Registra y evalúa"| n_app_buckets
+  n_compliance --o|"5. Corrige el incumplimiento"| n_remediation
+  n_compliance -.->|"5. Cambio de cumplimiento"| n_events
+  n_remediation --o|"6. Bloquea el acceso público"| n_app_buckets
+  n_events -.->|"6. Solo los incumplimientos"| n_notify
+  n_notify -.->|"7. Correo y chat"| n_security_team
+  n_trail ==>|"8. Guarda quién cambió qué"| n_log_archive
+  classDef slot stroke-dasharray: 6 4,stroke-width:2px
+  class n_org,n_iac,n_trail,n_compliance,n_remediation,n_events,n_notify slot

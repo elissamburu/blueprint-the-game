@@ -1,0 +1,28 @@
+%% Archivo generado por pnpm content:gen a partir de scenario.yaml. No se edita a mano.
+%% Escenario: monitoreo-y-autorremediacion v1
+flowchart LR
+  n_shoppers(["Clientes de la tienda"])
+  n_on_call(["Guardia"])
+  subgraph g_cloud["Nube"]
+    n_entry["Application Load Balancer"]
+    n_fleet["Amazon EC2"]
+    n_monitoring["Amazon CloudWatch"]
+    n_routing["Amazon EventBridge"]
+    n_remediation["AWS Systems Manager"]
+    n_scaling["Amazon EC2 Auto Scaling"]
+    n_notify["Amazon SNS"]
+  end
+  n_shoppers -->|"1. Compra en la tienda"| n_entry
+  n_entry -->|"2. Reparte los pedidos"| n_fleet
+  n_fleet ==>|"3. Disco, métricas y logs"| n_monitoring
+  n_entry ==>|"3. Latencia de los pedidos"| n_monitoring
+  n_monitoring --o|"4. Alarma de latencia"| n_scaling
+  n_monitoring -.->|"4. Alarma de disco o servicio"| n_routing
+  n_scaling --o|"5. Suma o saca instancias"| n_fleet
+  n_routing --o|"5. Lanza la corrección"| n_remediation
+  n_remediation --o|"6. Reinicia o limpia"| n_fleet
+  n_remediation -.->|"7. Resultado de la corrección"| n_routing
+  n_routing -.->|"8. Solo si falló"| n_notify
+  n_notify -.->|"9. Aviso a la guardia"| n_on_call
+  classDef slot stroke-dasharray: 6 4,stroke-width:2px
+  class n_monitoring,n_routing,n_remediation,n_scaling,n_notify slot

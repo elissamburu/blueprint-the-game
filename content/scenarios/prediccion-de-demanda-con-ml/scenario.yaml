@@ -1,0 +1,432 @@
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# yaml-language-server: $schema=../../../packages/scenario-schema/dist/scenario.schema.json
+schemaVersion: 1
+id: prediccion-de-demanda-con-ml
+version: 1
+status: beta
+lang: es
+level: 300
+areas: [ml, data]
+certifications:
+  - exam: MLA-C02
+    domains: [1, 2, 3, 4]
+title: "Pronóstico semanal de demanda para una cadena de supermercados"
+summary: "Un modelo propio que se reentrena cada semana con las ventas, se sirve detrás de un endpoint y avisa cuando los datos cambian."
+estimatedMinutes: 14
+authors:
+  - github: elissamburu
+
+context: |
+  Una cadena de **60 supermercados** quiere pronosticar cuántas unidades de cada producto va a
+  vender cada sucursal la semana siguiente, para ajustar los pedidos de reposición.
+
+  Las cajas de las sucursales suben **todas las noches** un archivo con las ventas del día.
+  Una vez por semana, esas ventas se limpian, se cruzan con el calendario de feriados y
+  promociones, y con ese dataset se **entrena y evalúa** un modelo propio de pronóstico. El
+  código de entrenamiento e inferencia lo escribió el equipo y lo empaqueta en contenedores;
+  el entrenamiento tarda **más de una hora**.
+
+  Si la nueva versión del modelo mejora las métricas de la anterior, se despliega detrás de un
+  **endpoint** que consulta el sistema de reposición de las sucursales. Cuando los datos que
+  recibe el modelo empiezan a parecerse poco a los del entrenamiento (una promoción nueva, una
+  sucursal que abre), el equipo quiere **enterarse en el día**.
+
+  El equipo de datos son tres personas que saben de modelos, no de infraestructura. Auditoría
+  pidió que cada etapa tenga **solo los permisos que necesita** y que no haya claves de acceso
+  guardadas en el código.
+
+objectives:
+  - id: no-servers
+    kind: hard
+    category: operations
+    text: "No administrar servidores, clústeres ni sistemas operativos para preparar datos, entrenar ni servir el modelo."
+  - id: least-privilege
+    kind: hard
+    category: security
+    text: "Cada etapa usa credenciales temporales con permisos solo sobre sus datos y acciones; nada de claves fijas en el código."
+  - id: reproducible
+    kind: soft
+    category: operations
+    text: "Cada versión del modelo se puede reproducir: con qué datos, qué código y qué métricas se entrenó, y sin pasos manuales."
+  - id: drift-alert
+    kind: soft
+    category: performance
+    text: "Si los datos que recibe el modelo se alejan de los del entrenamiento, el equipo se entera en el día sin mirar tableros."
+  - id: simple-ops
+    kind: soft
+    category: team
+    text: "Un equipo chico de ciencia de datos: pocas piezas para configurar y servicios que se integran entre sí."
+
+diagram:
+  canvas: { width: 1600, height: 960 }
+  groups:
+    - id: cloud
+      kind: aws-cloud
+      label: "Nube"
+      rect: { x: 200, y: 40, w: 1180, h: 880 }
+      parent: null
+
+  nodes:
+    - id: stores
+      type: external
+      label: "Cajas de las sucursales"
+      icon: server
+      position: { x: 40, y: 140 }
+
+    - id: data-team
+      type: actor
+      label: "Equipo de datos"
+      icon: users
+      position: { x: 40, y: 680 }
+
+    - id: replenishment
+      type: external
+      label: "Sistema de reposición"
+      icon: server
+      position: { x: 1440, y: 680 }
+
+    - id: scheduler
+      type: fixed
+      service: eventbridge
+      position: { x: 720, y: 120 }
+      group: cloud
+
+    - id: metrics
+      type: fixed
+      service: cloudwatch
+      position: { x: 480, y: 680 }
+      group: cloud
+
+    - id: sales-store
+      type: slot
+      role: "Almacén durable y versionado de las ventas crudas, el dataset preparado, los artefactos del modelo y los datos capturados."
+      position: { x: 240, y: 100 }
+      group: cloud
+      answers:
+        - service: s3
+          grade: optimal
+          objectives: [no-servers, reproducible]
+          rationale: >
+            Almacenamiento de objetos sin servidores que es la fuente y el destino natural de los
+            trabajos de preparación y entrenamiento. Con el versionado activado, cada versión del
+            dataset queda guardada y se puede volver a la exacta con la que se entrenó un modelo.
+          references:
+            - https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html
+            - https://docs.aws.amazon.com/sagemaker/latest/dg/how-it-works-training.html
+      incorrect:
+        - service: ebs
+          violates: [no-servers]
+          rationale: "Es un disco en bloque que se conecta a una instancia: necesitás un servidor para escribir y leer, y no lo comparten la preparación, el entrenamiento y el endpoint."
+        - service: efs
+          rationale: "Es un sistema de archivos que se monta desde cómputo dentro de una red; las cajas no pueden subir directo y no trae versionado de cada archivo."
+        - service: redshift
+          rationale: "Es un data warehouse para análisis con SQL. Sirve para reportes, pero no es donde se guardan archivos crudos, artefactos del modelo ni datos capturados del endpoint."
+        - service: dynamodb
+          rationale: "Es una base clave-valor con ítems chicos; no está pensada para guardar archivos de ventas ni artefactos de modelos."
+      hints:
+        - "Todos los trabajos del diagrama leen y escriben archivos acá."
+        - "Buscá almacenamiento de objetos que guarde versiones anteriores de cada archivo."
+
+    - id: data-prep
+      type: slot
+      role: "ETL sin servidores que limpia y cruza las ventas, escribe el dataset preparado y registra su esquema en un catálogo de tablas."
+      position: { x: 480, y: 100 }
+      group: cloud
+      answers:
+        - service: glue
+          grade: optimal
+          objectives: [no-servers, reproducible, simple-ops]
+          rationale: >
+            Ejecuta trabajos de Spark sin servidores, cobra mientras corre el trabajo y registra
+            las tablas en su catálogo de datos, que también pueden consultar los analistas. Se
+            lanza desde un orquestador y espera a que termine, como un paso más del flujo semanal.
+          references:
+            - https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html
+            - https://docs.aws.amazon.com/step-functions/latest/dg/connect-glue.html
+        - service: emr
+          grade: acceptable
+          objectives: [simple-ops]
+          rationale: >
+            Su opción sin servidores corre los mismos trabajos de Spark sin clúster que operar,
+            pero tenés que elegir versión de la plataforma y configurar la aplicación, y el
+            catálogo de tablas es otra pieza: más configuración que un ETL sin servidores con
+            catálogo integrado para un lote semanal.
+          references:
+            - https://docs.aws.amazon.com/emr/latest/EMR-Serverless-UserGuide/emr-serverless.html
+        - service: sagemaker-ai
+          grade: acceptable
+          objectives: [simple-ops]
+          rationale: >
+            Sus trabajos de procesamiento preparan datos sin servidores y encajan bien en un flujo
+            de ML, pero no registran el esquema en un catálogo de tablas compartido: tendrías que
+            sumar otra pieza para que los analistas encuentren y consulten el dataset.
+          references:
+            - https://docs.aws.amazon.com/sagemaker/latest/dg/processing-job.html
+      incorrect:
+        - service: ec2
+          violates: [no-servers]
+          rationale: "Podrías correr Spark en instancias propias, pero tendrías que administrar sistema operativo, parches y el escalado del clúster."
+        - service: lambda
+          rationale: "Cada ejecución tiene un tiempo máximo de 15 minutos y memoria acotada: no es el motor para cruzar todo el histórico de ventas de la cadena."
+        - service: data-firehose
+          rationale: "Entrega flujos de datos a destinos con transformaciones registro por registro; no hace cruces ni agregaciones sobre todo el histórico."
+      hints:
+        - "Buscá un servicio de ETL sin servidores que además tenga un catálogo de tablas."
+
+    - id: stage-roles
+      type: slot
+      role: "Identidades que asume cada etapa, con credenciales temporales y permisos solo sobre sus datos y acciones."
+      position: { x: 480, y: 360 }
+      group: cloud
+      answers:
+        - service: iam
+          grade: optimal
+          objectives: [least-privilege]
+          rationale: >
+            Un rol por etapa (preparación, orquestación, entrenamiento, endpoint) entrega
+            credenciales temporales al servicio que lo asume. Cada política da acceso solo a los
+            prefijos de datos y a las acciones de esa etapa, sin claves guardadas en el código.
+          references:
+            - https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html
+            - https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-roles.html
+            - https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html
+      incorrect:
+        - service: secrets-manager
+          violates: [least-privilege]
+          rationale: "Guardar ahí las claves de acceso de un usuario no las vuelve temporales: siguen siendo credenciales de larga duración, y si todas las etapas usan la misma, todas tienen los mismos permisos."
+        - service: iam-identity-center
+          rationale: "Da acceso a las personas del equipo a las cuentas con su usuario corporativo; no es la identidad que asume un trabajo de entrenamiento o un endpoint."
+        - service: cognito
+          rationale: "Administra usuarios finales de aplicaciones web y móviles; no da permisos a los servicios que corren cada etapa."
+        - service: kms
+          rationale: "Administra las claves de cifrado de los datos. Ayuda a protegerlos, pero no define qué puede hacer cada etapa."
+      hints:
+        - "Cada servicio asume una identidad y recibe credenciales que vencen solas."
+        - "Una por etapa, cada una con su propia política."
+
+    - id: orchestrator
+      type: slot
+      role: "Flujo de trabajo sin servidores que encadena preparación, entrenamiento, evaluación y despliegue, con condiciones y reintentos."
+      position: { x: 720, y: 360 }
+      group: cloud
+      answers:
+        - service: step-functions
+          grade: optimal
+          objectives: [no-servers, reproducible, simple-ops]
+          rationale: >
+            Tiene integraciones optimizadas que lanzan el trabajo de ETL y el de entrenamiento y
+            esperan a que terminen, una condición sobre las métricas para decidir el despliegue y
+            un historial de cada ejecución. No hay servidores y el flujo queda versionado como código.
+          references:
+            - https://docs.aws.amazon.com/step-functions/latest/dg/connect-sagemaker.html
+            - https://docs.aws.amazon.com/step-functions/latest/dg/connect-glue.html
+        - service: sagemaker-ai
+          grade: acceptable
+          objectives: [simple-ops]
+          rationale: >
+            Sus pipelines nativos registran el linaje de punta a punta y tienen pasos de
+            entrenamiento, condición y registro del modelo, pero no tienen un paso nativo para
+            el ETL de este diagrama: lo tendrías que lanzar con una función o con un paso de
+            espera por aviso externo.
+          references:
+            - https://docs.aws.amazon.com/sagemaker/latest/dg/build-and-manage-steps-types.html
+      incorrect:
+        - service: lambda
+          rationale: "Una función que lance cada paso y espere su resultado choca con el máximo de 15 minutos por ejecución: el entrenamiento dura más y el estado del flujo se perdería."
+        - service: codepipeline
+          rationale: "Automatiza la entrega de cambios de código (fuente, compilación, despliegue); no está pensado para coordinar un reentrenamiento semanal con datos y condiciones sobre las métricas del modelo."
+        - service: sqs
+          rationale: "Una cola guarda mensajes para que alguien los procese; no coordina pasos, no espera trabajos largos ni decide según las métricas."
+      hints:
+        - "Buscá un orquestador de pasos con estado que sepa esperar trabajos largos."
+        - "Tiene que poder lanzar tanto el ETL como el entrenamiento sin código intermedio."
+
+    - id: image-registry
+      type: slot
+      role: "Registro privado de imágenes de contenedor con el código propio de entrenamiento e inferencia, versionadas por etiqueta."
+      position: { x: 1200, y: 100 }
+      group: cloud
+      answers:
+        - service: ecr
+          grade: optimal
+          objectives: [reproducible, no-servers, least-privilege]
+          rationale: >
+            Registro de contenedores administrado de donde los trabajos de entrenamiento y el
+            endpoint descargan las imágenes propias. Cada versión queda con su etiqueta y su
+            digest, y el acceso se controla con políticas por repositorio.
+          references:
+            - https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html
+            - https://docs.aws.amazon.com/sagemaker/latest/dg/docker-containers.html
+      incorrect:
+        - service: s3
+          rationale: "Podés guardar un archivo con la imagen exportada, pero el entrenamiento y el endpoint descargan imágenes de un registro de contenedores, no de un almacén de objetos."
+        - service: codebuild
+          rationale: "Puede construir la imagen a partir del código, pero no la almacena para que otros servicios la descarguen."
+        - service: ecs
+          rationale: "Orquesta y ejecuta contenedores; no es el registro donde se guardan las imágenes."
+      hints:
+        - "Es donde quedan las imágenes después de construirlas."
+
+    - id: training
+      type: slot
+      role: "Entrena y evalúa el modelo en cómputo que existe solo durante la ejecución y registra cada versión con sus métricas."
+      position: { x: 960, y: 360 }
+      group: cloud
+      answers:
+        - service: sagemaker-ai
+          grade: optimal
+          objectives: [no-servers, reproducible, simple-ops]
+          rationale: >
+            Los trabajos de entrenamiento crean la capacidad, corren tu imagen con los datos del
+            almacén y la liberan al terminar: pagás solo esas horas. El registro de modelos guarda
+            cada versión con sus métricas y su estado de aprobación antes de desplegarla.
+          references:
+            - https://docs.aws.amazon.com/sagemaker/latest/dg/how-it-works-training.html
+            - https://docs.aws.amazon.com/sagemaker/latest/dg/model-registry.html
+        - service: batch
+          grade: acceptable
+          objectives: [reproducible, simple-ops]
+          rationale: >
+            Con capacidad sin servidores puede correr el contenedor de entrenamiento como un
+            trabajo por lotes, pero no guarda métricas, artefactos ni versiones del modelo: el
+            seguimiento de experimentos y la aprobación los tenés que armar vos.
+          references:
+            - https://docs.aws.amazon.com/batch/latest/userguide/fargate.html
+      incorrect:
+        - service: ec2
+          violates: [no-servers]
+          rationale: "Entrenar en instancias propias funciona, pero tenés que administrar el sistema operativo, los drivers y apagarlas al terminar."
+        - service: bedrock
+          rationale: "Ofrece y personaliza modelos fundacionales generativos; no entrena desde cero un modelo propio de pronóstico con tu código."
+        - service: glue
+          rationale: "Es un ETL: prepara datos, pero no entrena ni registra versiones de modelos."
+      hints:
+        - "Buscá la plataforma de aprendizaje automático que crea la capacidad solo mientras entrena."
+
+    - id: endpoint
+      type: slot
+      role: "Sirve la versión aprobada del modelo detrás de un endpoint HTTPS y captura una muestra de los pedidos y respuestas."
+      position: { x: 960, y: 640 }
+      group: cloud
+      answers:
+        - service: sagemaker-ai
+          grade: optimal
+          objectives: [no-servers, drift-alert, simple-ops]
+          rationale: >
+            Despliega el modelo aprobado en un endpoint de tiempo real administrado, con escalado
+            automático, y puede capturar los pedidos y respuestas en el almacén de objetos para
+            compararlos después con los datos de entrenamiento.
+          references:
+            - https://docs.aws.amazon.com/sagemaker/latest/dg/realtime-endpoints.html
+            - https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor-data-capture.html
+        - service: lambda
+          grade: acceptable
+          objectives: [drift-alert, simple-ops]
+          rationale: >
+            Una función con el modelo empaquetado en una imagen de contenedor puede responder
+            pronósticos sin servidores, pero perdés la captura de datos integrada y el despliegue
+            directo desde el registro de modelos: los tenés que programar vos.
+          references:
+            - https://docs.aws.amazon.com/lambda/latest/dg/images-create.html
+      incorrect:
+        - service: ec2
+          violates: [no-servers]
+          rationale: "Un servidor de inferencia propio funciona, pero tenés que administrar instancias, parches y escalado."
+        - service: bedrock
+          rationale: "Sirve modelos fundacionales generativos; no está pensado para servir un modelo tabular de pronóstico entrenado por el equipo."
+        - service: apigateway
+          rationale: "Expone APIs, pero no ejecuta el modelo: necesitaría algo detrás que haga la inferencia."
+      hints:
+        - "Es la misma plataforma donde entrenaste y registraste el modelo."
+
+    - id: drift-check
+      type: slot
+      role: "Tarea programada que compara los datos capturados del endpoint con la línea base del entrenamiento y publica el desvío como métrica."
+      position: { x: 720, y: 640 }
+      group: cloud
+      answers:
+        - service: lambda
+          grade: optimal
+          objectives: [no-servers, drift-alert, simple-ops]
+          rationale: >
+            Una función disparada por un programa compara la muestra capturada con la línea base
+            del entrenamiento y publica el desvío como métrica personalizada. Es uno de los
+            patrones que AWS recomienda para reemplazar el monitor de modelos integrado, que ya no
+            acepta clientes nuevos.
+          references:
+            - https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor-availability-change.html
+            - https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/publishingMetrics.html
+        - service: sagemaker-ai
+          grade: optimal
+          objectives: [no-servers, drift-alert]
+          rationale: >
+            Un trabajo de procesamiento programado puede correr la misma comparación con tu
+            propio contenedor, sin servidores, y publicar el desvío como métrica. AWS lo propone
+            como alternativa al monitor de modelos integrado, que ya no acepta clientes nuevos.
+          references:
+            - https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor-availability-change.html
+            - https://docs.aws.amazon.com/sagemaker/latest/dg/processing-job.html
+      incorrect:
+        - service: cloudwatch
+          rationale: "Guarda métricas y dispara alarmas, pero no lee los datos capturados ni calcula su distribución: alguien tiene que calcular el desvío y publicarlo como métrica."
+        - service: x-ray
+          rationale: "Traza pedidos entre servicios para encontrar demoras; no analiza la distribución de los datos que recibe el modelo."
+        - service: cloudtrail
+          rationale: "Registra las llamadas a la API de AWS para auditoría; no mira el contenido de los pedidos al modelo."
+      hints:
+        - "Alguien tiene que leer la muestra capturada, compararla con la línea base y publicar un número."
+        - "Corre unos minutos por día: cómputo por evento o un trabajo que se apaga al terminar."
+
+    - id: notify
+      type: slot
+      role: "Canal que recibe la alarma de desvío y avisa al equipo por correo o mensaje en el momento."
+      position: { x: 240, y: 640 }
+      group: cloud
+      answers:
+        - service: sns
+          grade: optimal
+          objectives: [drift-alert, simple-ops]
+          rationale: >
+            Las alarmas de métricas publican directamente en un tema, que reparte el aviso a
+            todas sus suscripciones (correo, mensajes, otros sistemas) en el momento.
+          references:
+            - https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html
+            - https://docs.aws.amazon.com/sns/latest/dg/welcome.html
+      incorrect:
+        - service: sqs
+          rationale: "Retiene el mensaje hasta que un consumidor lo lea; nadie del equipo se entera si no hay un programa leyendo la cola."
+        - service: mq
+          rationale: "Es un broker de mensajería para aplicaciones con protocolos estándar; no avisa a personas por correo y suma un broker que dimensionar."
+      hints:
+        - "Buscá publicación y suscripción: un aviso, muchos destinatarios."
+
+  edges:
+    - { id: e1,  from: stores,         to: sales-store,    step: 1,  style: data,    label: "Sube las ventas del día" }
+    - { id: e2,  from: scheduler,      to: orchestrator,   step: 2,  style: control, label: "Dispara el flujo semanal" }
+    - { id: e3,  from: orchestrator,   to: data-prep,      step: 3,  style: control, label: "Lanza la preparación" }
+    - { id: e4,  from: stage-roles,    to: data-prep,      step: 3,  style: control, label: "Credenciales temporales" }
+    - { id: e5,  from: data-prep,      to: sales-store,    step: 4,  style: data,    label: "Escribe el dataset versionado",
+        description: "Lee las ventas crudas, las cruza con feriados y promociones y guarda una versión nueva del dataset." }
+    - { id: e6,  from: orchestrator,   to: training,       step: 5,  style: control, label: "Lanza entrenamiento y evaluación" }
+    - { id: e7,  from: stage-roles,    to: training,       step: 5,  style: control, label: "Credenciales temporales" }
+    - { id: e8,  from: image-registry, to: training,       step: 6,  style: data,    label: "Imagen de entrenamiento" }
+    - { id: e9,  from: training,       to: sales-store,    step: 6,  style: data,    label: "Lee el dataset y guarda el modelo" }
+    - { id: e10, from: orchestrator,   to: endpoint,       step: 7,  style: control, label: "Despliega si mejoró",
+        description: "Una condición compara las métricas de la versión nueva con las de la que está en producción." }
+    - { id: e11, from: image-registry, to: endpoint,       step: 8,  style: data,    label: "Imagen de inferencia" }
+    - { id: e12, from: replenishment,  to: endpoint,       step: 9,  style: sync,    label: "Pide el pronóstico" }
+    - { id: e13, from: endpoint,       to: sales-store,    step: 10, style: data,    label: "Captura pedidos y respuestas" }
+    - { id: e14, from: scheduler,      to: drift-check,    step: 11, style: control, label: "Dispara el control diario" }
+    - { id: e15, from: drift-check,    to: sales-store,    step: 12, style: data,    label: "Lee la muestra y la línea base" }
+    - { id: e16, from: drift-check,    to: metrics,        step: 13, style: control, label: "Publica el desvío como métrica" }
+    - { id: e17, from: metrics,        to: notify,         step: 14, style: async,   label: "La alarma supera el umbral" }
+    - { id: e18, from: notify,         to: data-team,      step: 15, style: async,   label: "Avisa al equipo" }
+
+palette:
+  mode: auto
+
+references:
+  - title: "Orquestar flujos de aprendizaje automático con Step Functions y SageMaker AI"
+    url: https://docs.aws.amazon.com/step-functions/latest/dg/connect-sagemaker.html
+  - title: "Roles de ejecución de SageMaker AI"
+    url: https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-roles.html

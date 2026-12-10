@@ -1,0 +1,245 @@
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# yaml-language-server: $schema=../../../packages/scenario-schema/dist/scenario.schema.json
+schemaVersion: 1
+id: reclamos-resumen-ia
+version: 1
+status: beta
+lang: es
+level: 100
+areas: [ml]
+certifications:
+  - exam: AIB-C01
+    domains: [1, 2]
+  - exam: AIF-C01
+    domains: [1, 2]
+title: "Miles de reclamos de clientes, convertidos en datos para decidir dónde invertir"
+summary: "Una distribuidora quiere clasificar y resumir los reclamos escritos y las llamadas grabadas, con un piloto chico que demuestre su valor antes de escalar."
+estimatedMinutes: 6
+authors:
+  - github: elissamburu
+
+context: |
+  Una **distribuidora de alimentos y bebidas** recibe unos **5.000 reclamos por mes**: la mitad
+  llega **por escrito** (formulario web y correo) y la otra mitad son **llamadas grabadas** del
+  centro de atención, todas en español.
+
+  Hoy nadie los lee completos. El comité de dirección tiene que decidir dónde invertir el año
+  que viene (logística, envases, atención) y quiere saber **de qué se queja la gente**, **qué
+  tan enojada está** y **por qué producto o región**.
+
+  La idea es **empezar chico**: procesar en lote un mes de reclamos, comparar el resultado con
+  lo que hoy hace a mano una analista y, **solo si el valor se demuestra**, ampliarlo. Los
+  nombres de las marcas propias son poco comunes y se pronuncian de muchas formas en las
+  llamadas.
+
+  La empresa no tiene científicos de datos ni quiere contratarlos para el piloto.
+
+objectives:
+  - id: no-own-models
+    kind: hard
+    category: team
+    text: "Sin entrenar ni hospedar modelos propios: solo servicios de IA ya entrenados."
+  - id: both-channels
+    kind: hard
+    category: operations
+    text: "Analizar con el mismo criterio los reclamos escritos y las llamadas grabadas."
+  - id: comparable-metrics
+    kind: soft
+    category: performance
+    text: "Cada reclamo queda con indicadores consistentes (sentimiento, temas, productos) que se pueden contar y comparar."
+  - id: readable-summary
+    kind: soft
+    category: operations
+    text: "Un resumen breve de cada reclamo, para que el comité no tenga que leer miles de textos."
+  - id: brand-names
+    kind: soft
+    category: performance
+    text: "Las marcas propias se reconocen bien aunque se pronuncien de distintas formas."
+  - id: start-small
+    kind: soft
+    category: cost
+    text: "Un piloto en lote que se paga por uso, sin capacidad reservada ni compromisos."
+
+diagram:
+  canvas: { width: 1400, height: 760 }
+  groups:
+    - id: cloud
+      kind: aws-cloud
+      label: "Nube"
+      rect: { x: 220, y: 40, w: 1140, h: 680 }
+      parent: null
+
+  nodes:
+    - id: customers
+      type: actor
+      label: "Clientes"
+      icon: users
+      position: { x: 40, y: 140 }
+
+    - id: committee
+      type: actor
+      label: "Comité de dirección"
+      icon: users
+      position: { x: 40, y: 560 }
+
+    - id: pipeline
+      type: fixed
+      service: lambda
+      position: { x: 620, y: 340 }
+      group: cloud
+
+    - id: reports
+      type: fixed
+      service: athena
+      position: { x: 300, y: 560 }
+      group: cloud
+
+    - id: intake-store
+      type: slot
+      role: "Repositorio durable donde se juntan los reclamos escritos, las grabaciones y los resultados de cada análisis."
+      position: { x: 300, y: 100 }
+      group: cloud
+      answers:
+        - service: s3
+          grade: optimal
+          objectives: [both-channels, start-small]
+          rationale: >
+            Almacenamiento de objetos que cobra por lo guardado y guarda tanto textos como
+            audio. Los trabajos en lote de transcripción, de análisis de texto y de inferencia
+            de modelos leen la entrada desde un bucket y dejan ahí los resultados, que después
+            se consultan con SQL.
+          references:
+            - https://docs.aws.amazon.com/transcribe/latest/dg/what-is.html
+            - https://docs.aws.amazon.com/comprehend/latest/dg/api-async.html
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference.html
+      incorrect:
+        - service: efs
+          rationale: "Es un sistema de archivos que se monta desde cómputo; los trabajos en lote de los servicios de IA leen y escriben en almacenamiento de objetos."
+        - service: ebs
+          rationale: "Es un disco en bloque conectado a una instancia: requiere un servidor y los servicios de IA no lo leen directamente."
+        - service: dynamodb
+          rationale: "Es una base clave-valor con ítems de hasta 400 KB: no sirve para guardar grabaciones de audio ni es la entrada de los trabajos en lote."
+      hints:
+        - "Tiene que guardar archivos de audio y de texto, y ser la entrada y la salida de los procesos en lote."
+
+    - id: speech-to-text
+      type: slot
+      role: "Servicio de voz a texto que convierte las llamadas grabadas en transcripciones, con un vocabulario propio para las marcas."
+      position: { x: 620, y: 100 }
+      group: cloud
+      answers:
+        - service: transcribe
+          grade: optimal
+          objectives: [both-channels, brand-names, no-own-models, start-small]
+          rationale: >
+            Reconocimiento de voz ya entrenado que transcribe en lote archivos guardados en un
+            bucket. Un vocabulario personalizado mejora el reconocimiento de marcas y nombres
+            propios sin entrenar ningún modelo. Así las llamadas pasan a ser texto y se analizan
+            igual que los reclamos escritos.
+          references:
+            - https://docs.aws.amazon.com/transcribe/latest/dg/what-is.html
+            - https://docs.aws.amazon.com/transcribe/latest/dg/custom-vocabulary.html
+        - service: bedrock
+          grade: acceptable
+          objectives: [brand-names]
+          rationale: >
+            Su automatización de datos multimodal también procesa audio: devuelve la
+            transcripción y un resumen. Pero es una canalización más amplia que lo que pide este
+            paso, y para ajustar el reconocimiento de las marcas el servicio especializado de
+            voz a texto ofrece vocabularios personalizados.
+          references:
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/audio-processing.html
+      incorrect:
+        - service: comprehend
+          violates: [both-channels]
+          rationale: "Analiza texto, no audio: sin un paso previo de voz a texto, las llamadas quedarían afuera del análisis."
+        - service: sagemaker-ai
+          violates: [no-own-models]
+          rationale: "Te permitiría entrenar u hospedar un modelo propio de reconocimiento de voz, justo lo que la empresa no puede hacer."
+      hints:
+        - "Antes de analizar una llamada, hay que convertirla en texto."
+        - "Buscá un servicio especializado en voz que acepte una lista de palabras propias."
+
+    - id: text-analytics
+      type: slot
+      role: "Análisis de lenguaje natural ya entrenado que detecta en cada reclamo el sentimiento, las frases clave y los productos mencionados."
+      position: { x: 940, y: 100 }
+      group: cloud
+      answers:
+        - service: comprehend
+          grade: optimal
+          objectives: [comparable-metrics, no-own-models, start-small]
+          rationale: >
+            Procesamiento de lenguaje natural ya entrenado, también en español: devuelve el
+            sentimiento (positivo, negativo, neutro o mixto) con un puntaje, las frases clave y
+            las entidades de cada texto. Son etiquetas con un formato fijo, fáciles de contar
+            por producto y región, y se procesan en trabajos en lote.
+          references:
+            - https://docs.aws.amazon.com/comprehend/latest/dg/how-sentiment.html
+            - https://docs.aws.amazon.com/comprehend/latest/dg/how-key-phrases.html
+            - https://docs.aws.amazon.com/comprehend/latest/dg/supported-languages.html
+        - service: bedrock
+          grade: acceptable
+          objectives: [comparable-metrics]
+          rationale: >
+            Un modelo fundacional puede clasificar el sentimiento y los temas con un prompt, y
+            hasta con categorías propias. Pero la salida es menos determinista: hay que fijar el
+            formato, validarlo y vigilar que la misma queja no reciba etiquetas distintas.
+          references:
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html
+      incorrect:
+        - service: textract
+          rationale: "Extrae texto, formularios y tablas de documentos escaneados; no detecta sentimiento ni temas."
+        - service: rekognition
+          rationale: "Analiza imágenes y video; no interpreta el contenido de un texto."
+        - service: sagemaker-ai
+          violates: [no-own-models]
+          rationale: "Sirve para entrenar y hospedar un clasificador propio: requiere un equipo que la empresa no tiene."
+      hints:
+        - "Buscá un servicio de lenguaje natural que devuelva etiquetas con formato fijo."
+        - "El sentimiento y las frases clave ya vienen resueltos, sin entrenar nada."
+
+    - id: summarizer
+      type: slot
+      role: "Modelo fundacional administrado que redacta un resumen breve de cada reclamo, procesado en lote."
+      position: { x: 940, y: 480 }
+      group: cloud
+      answers:
+        - service: bedrock
+          grade: optimal
+          objectives: [readable-summary, no-own-models, start-small]
+          rationale: >
+            Da acceso a modelos fundacionales ya entrenados que redactan un resumen a partir de
+            cada texto. La inferencia en lote toma los pedidos desde un bucket y deja las
+            respuestas en otro, sin capacidad encendida: encaja con un piloto de un mes de
+            reclamos.
+          references:
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference.html
+      incorrect:
+        - service: comprehend
+          rationale: "Extrae frases clave y entidades, pero no redacta un resumen con sus propias palabras."
+        - service: sagemaker-ai
+          violates: [no-own-models]
+          rationale: "Sirve para entrenar, ajustar y hospedar modelos propios en endpoints: más equipo y más operación que lo que el piloto permite."
+      hints:
+        - "Redactar un texto nuevo es una tarea de IA generativa."
+
+  edges:
+    - { id: e1, from: customers,      to: intake-store,   step: 1, style: data,    label: "Reclamos escritos y llamadas" }
+    - { id: e2, from: pipeline,       to: speech-to-text, step: 2, style: control, label: "Lanza la transcripción en lote" }
+    - { id: e3, from: speech-to-text, to: intake-store,   step: 3, style: data,    label: "Guarda las transcripciones",
+        description: "Desde acá, llamadas y reclamos escritos siguen el mismo camino." }
+    - { id: e4, from: pipeline,       to: text-analytics, step: 4, style: sync,    label: "Pide sentimiento y temas" }
+    - { id: e5, from: pipeline,       to: summarizer,     step: 5, style: sync,    label: "Pide un resumen por reclamo" }
+    - { id: e6, from: pipeline,       to: intake-store,   step: 6, style: data,    label: "Guarda etiquetas y resúmenes" }
+    - { id: e7, from: committee,      to: reports,        step: 7, style: sync,    label: "Consulta el piloto",
+        description: "Reclamos por producto, región y sentimiento, comparados con el análisis manual." }
+    - { id: e8, from: reports,        to: intake-store,   step: 8, style: data,    label: "Lee los resultados" }
+
+palette:
+  mode: auto
+
+references:
+  - title: "Inferencia en lote con modelos fundacionales"
+    url: https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference.html

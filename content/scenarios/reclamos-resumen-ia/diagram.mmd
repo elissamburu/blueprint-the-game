@@ -1,0 +1,23 @@
+%% Archivo generado por pnpm content:gen a partir de scenario.yaml. No se edita a mano.
+%% Escenario: reclamos-resumen-ia v1
+flowchart LR
+  n_customers(["Clientes"])
+  n_committee(["Comité de dirección"])
+  subgraph g_cloud["Nube"]
+    n_pipeline["AWS Lambda"]
+    n_reports["Amazon Athena"]
+    n_intake_store["Amazon S3"]
+    n_speech_to_text["Amazon Transcribe"]
+    n_text_analytics["Amazon Comprehend"]
+    n_summarizer["Amazon Bedrock"]
+  end
+  n_customers ==>|"1. Reclamos escritos y llamadas"| n_intake_store
+  n_pipeline --o|"2. Lanza la transcripción en lote"| n_speech_to_text
+  n_speech_to_text ==>|"3. Guarda las transcripciones"| n_intake_store
+  n_pipeline -->|"4. Pide sentimiento y temas"| n_text_analytics
+  n_pipeline -->|"5. Pide un resumen por reclamo"| n_summarizer
+  n_pipeline ==>|"6. Guarda etiquetas y resúmenes"| n_intake_store
+  n_committee -->|"7. Consulta el piloto"| n_reports
+  n_reports ==>|"8. Lee los resultados"| n_intake_store
+  classDef slot stroke-dasharray: 6 4,stroke-width:2px
+  class n_intake_store,n_speech_to_text,n_text_analytics,n_summarizer slot

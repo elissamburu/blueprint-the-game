@@ -1,0 +1,23 @@
+%% Archivo generado por pnpm content:gen a partir de scenario.yaml. No se edita a mano.
+%% Escenario: clickstream-en-tiempo-real v1
+flowchart LR
+  n_readers(["Lectores del diario"])
+  n_site{{"Servidores del sitio"}}
+  n_analysts(["Analistas"])
+  subgraph g_cloud["Nube"]
+    n_ingest["Amazon Kinesis Data Streams"]
+    n_delivery["Amazon Data Firehose"]
+    n_lake["Amazon S3"]
+    n_catalog["AWS Glue"]
+    n_query["Amazon Athena"]
+  end
+  n_readers -->|"1. Abren notas y hacen clic"| n_site
+  n_site -.->|"2. Envía cada clic como evento"| n_ingest
+  n_ingest ==>|"3. Lee los eventos en orden"| n_delivery
+  n_delivery ==>|"4. Escribe lotes por fecha"| n_lake
+  n_catalog --o|"5. Descubre esquema y fechas"| n_lake
+  n_analysts -->|"6. Escriben una consulta SQL"| n_query
+  n_query --o|"7. Busca la tabla y particiones"| n_catalog
+  n_query ==>|"8. Lee solo las fechas pedidas"| n_lake
+  classDef slot stroke-dasharray: 6 4,stroke-width:2px
+  class n_ingest,n_delivery,n_lake,n_catalog,n_query slot

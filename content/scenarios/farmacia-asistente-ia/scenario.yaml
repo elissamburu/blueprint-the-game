@@ -1,0 +1,235 @@
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# yaml-language-server: $schema=../../../packages/scenario-schema/dist/scenario.schema.json
+schemaVersion: 1
+id: farmacia-asistente-ia
+version: 1
+status: beta
+lang: es
+level: 100
+areas: [ml]
+certifications:
+  - exam: AIB-C01
+    domains: [2, 3]
+  - exam: AIF-C01
+    domains: [3, 4]
+title: "Un asistente de procedimientos para la mesa de ayuda de una cadena de farmacias"
+summary: "El personal pregunta cómo resolver trámites internos; el asistente responde con los manuales, nunca da consejos médicos y deja registro de cada consulta."
+estimatedMinutes: 6
+authors:
+  - github: elissamburu
+
+context: |
+  Una **cadena de farmacias** con 120 sucursales tiene una **mesa de ayuda interna** que recibe
+  todo el día preguntas del personal: cómo anular una venta con obra social, qué hacer si
+  llega un pedido incompleto, cómo registrar una devolución. Las respuestas están en unos
+  **300 documentos de procedimientos** que el área de calidad actualiza seguido.
+
+  La dirección quiere probar un **asistente de IA generativa** para la mesa de ayuda, con tres
+  condiciones:
+
+  - **Valor medible**: un piloto en 10 sucursales, con datos de uso por sucursal para decidir
+    si vale la pena ampliarlo.
+  - **IA responsable**: el asistente es para el **personal**, no para los clientes. Nunca puede
+    dar indicaciones médicas, de dosis ni de medicamentos: esas preguntas se bloquean y se
+    derivan a un **farmacéutico**, que es quien decide.
+  - **Gobierno**: auditoría tiene que poder ver **quién** consultó, **cuándo**, con **qué
+    modelo**, **qué preguntó** y **qué le respondió** el asistente.
+
+  La app interna de la mesa de ayuda ya existe. La empresa no tiene científicos de datos.
+
+objectives:
+  - id: grounded-procedures
+    kind: hard
+    category: compliance
+    text: "El asistente responde solo con los procedimientos internos vigentes de la cadena."
+  - id: no-medical-advice
+    kind: hard
+    category: compliance
+    text: "Nunca da indicaciones médicas, de dosis ni de medicamentos: esas preguntas se bloquean y se derivan a un farmacéutico."
+  - id: usage-trace
+    kind: hard
+    category: compliance
+    text: "Queda registrado quién consultó, cuándo, con qué modelo, qué preguntó y qué respondió el asistente."
+  - id: no-own-models
+    kind: hard
+    category: team
+    text: "Sin entrenar, ajustar ni hospedar modelos propios: no hay científicos de datos."
+  - id: measure-value
+    kind: soft
+    category: operations
+    text: "Medir el uso y el consumo por sucursal durante el piloto para decidir con datos si se amplía."
+  - id: pay-per-use
+    kind: soft
+    category: cost
+    text: "En el piloto, pagar por uso y sin compromisos de capacidad."
+
+diagram:
+  canvas: { width: 1400, height: 760 }
+  groups:
+    - id: cloud
+      kind: aws-cloud
+      label: "Nube"
+      rect: { x: 220, y: 40, w: 1140, h: 680 }
+      parent: null
+
+  nodes:
+    - id: quality
+      type: actor
+      label: "Área de calidad"
+      icon: users
+      position: { x: 40, y: 120 }
+
+    - id: staff
+      type: actor
+      label: "Personal de mesa de ayuda"
+      icon: users
+      position: { x: 40, y: 440 }
+
+    - id: helpdesk-app
+      type: fixed
+      service: lambda
+      position: { x: 320, y: 440 }
+      group: cloud
+
+    - id: docs-store
+      type: slot
+      role: "Repositorio durable donde calidad publica los documentos de procedimientos y desde donde se sincronizan con el asistente."
+      position: { x: 320, y: 80 }
+      group: cloud
+      answers:
+        - service: s3
+          grade: optimal
+          objectives: [grounded-procedures, pay-per-use]
+          rationale: >
+            Almacenamiento de objetos durable que cobra por lo guardado. Es uno de los
+            conectores nativos de la base de conocimiento administrada, que lo sincroniza con
+            una frecuencia programada: cuando calidad reemplaza o borra un procedimiento, el
+            asistente pasa a responder con la versión vigente.
+          references:
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-create.html
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-sync.html
+      incorrect:
+        - service: efs
+          rationale: "Es un sistema de archivos que se monta desde cómputo. No es un conector de la base de conocimiento: habría que copiar los documentos con código propio."
+        - service: ebs
+          rationale: "Es un disco en bloque conectado a una instancia: requiere un servidor y la base de conocimiento no lo puede leer como fuente."
+        - service: dynamodb
+          rationale: "Es una base clave-valor con ítems de hasta 400 KB: no está pensada para guardar documentos ni es una fuente de la base de conocimiento."
+      hints:
+        - "Buscá almacenamiento de objetos, no de archivos ni de bloques."
+        - "Tiene que ser una fuente que el asistente sepa leer y sincronizar solo."
+
+    - id: assistant
+      type: slot
+      role: "Servicio administrado de modelos fundacionales que recupera los procedimientos relevantes y redacta la respuesta con ellos."
+      position: { x: 700, y: 80 }
+      group: cloud
+      answers:
+        - service: bedrock
+          grade: optimal
+          objectives: [grounded-procedures, no-own-models]
+          rationale: >
+            Da acceso a modelos fundacionales ya entrenados, consumidos como servicio. Su base
+            de conocimiento administrada se ocupa de la ingesta, los embeddings y la
+            recuperación: el modelo responde con los fragmentos de los procedimientos, sin
+            entrenar ni ajustar nada cuando cambian.
+          references:
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/kb-build-managed.html
+      incorrect:
+        - service: sagemaker-ai
+          violates: [no-own-models]
+          rationale: "Sirve para entrenar, ajustar y hospedar modelos propios en endpoints: justo lo que la empresa no puede hacer sin científicos de datos."
+        - service: comprehend
+          rationale: "Analiza texto (entidades, frases clave, sentimiento), pero no redacta respuestas ni busca en una colección de documentos."
+        - service: textract
+          rationale: "Extrae texto, formularios y tablas de documentos escaneados. No responde preguntas ni redacta."
+      hints:
+        - "Necesitás modelos generativos ya entrenados, consumidos como servicio."
+        - "Que además pueda responder con tus documentos sin reentrenar nada."
+
+    - id: safety-filter
+      type: slot
+      role: "Barrera configurable que evalúa cada pregunta y cada respuesta y bloquea las que entran en un tema prohibido, con un mensaje de derivación."
+      position: { x: 700, y: 400 }
+      group: cloud
+      answers:
+        - service: bedrock
+          grade: optimal
+          objectives: [no-medical-advice]
+          rationale: >
+            Las barreras de protección del mismo servicio de modelos permiten definir temas
+            denegados en lenguaje natural ("consejo médico o de dosis") con frases de ejemplo.
+            Evalúan la pregunta y la respuesta del modelo y, si detectan el tema, devuelven el
+            mensaje configurado ("consultalo con el farmacéutico") en lugar de la respuesta.
+          references:
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-denied-topics.html
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html
+      incorrect:
+        - service: comprehend
+          rationale: "Clasifica texto con modelos ya entrenados (entidades, sentimiento, datos personales), pero no permite definir en lenguaje natural un tema prohibido y bloquearlo en las preguntas y respuestas del modelo."
+        - service: macie
+          rationale: "Descubre datos sensibles guardados en almacenamiento de objetos; no evalúa conversaciones ni bloquea respuestas."
+        - service: waf
+          rationale: "Filtra pedidos HTTP por reglas (direcciones IP, patrones, tasa de pedidos); no entiende de qué trata una pregunta."
+      hints:
+        - "El filtro tiene que entender el significado de la pregunta, no solo palabras sueltas."
+        - "Buscalo dentro del mismo servicio que ya da acceso a los modelos."
+
+    - id: usage-log
+      type: slot
+      role: "Destino del registro de cada invocación del modelo, con métricas y consultas para medir el uso por sucursal."
+      position: { x: 1080, y: 400 }
+      group: cloud
+      answers:
+        - service: cloudwatch
+          grade: optimal
+          objectives: [usage-trace, measure-value]
+          rationale: >
+            El registro de invocaciones del modelo se puede enviar a un grupo de logs: cada
+            entrada trae la hora, el modelo, la identidad que llamó, la pregunta, la respuesta
+            y los tokens, y la app puede sumar metadatos por pedido (empleado, sucursal). Con
+            consultas sobre esos logs y las métricas de invocaciones y tokens se arma el
+            tablero del piloto.
+          references:
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html
+        - service: s3
+          grade: acceptable
+          objectives: [measure-value]
+          rationale: >
+            También es un destino del registro de invocaciones, con el mismo contenido, y sirve
+            para guardarlo mucho tiempo. Pero para medir el piloto tenés que catalogar y
+            consultar los archivos con otras herramientas: no tenés métricas ni tableros listos.
+          references:
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html
+      incorrect:
+        - service: cloudtrail
+          violates: [usage-trace]
+          rationale: "Registra la llamada a la API, quién la hizo y con qué modelo, pero no guarda el contenido de la pregunta ni de la respuesta."
+        - service: config
+          rationale: "Registra la configuración de los recursos y evalúa reglas de cumplimiento; no registra conversaciones con el modelo."
+      hints:
+        - "Necesitás el contenido de cada pregunta y respuesta, no solo que hubo una llamada."
+        - "Y además poder contar consultas y tokens por sucursal sin armar nada aparte."
+
+  edges:
+    - { id: e1, from: quality,       to: docs-store,    step: 1, style: data,    label: "Publica procedimientos vigentes" }
+    - { id: e2, from: docs-store,    to: assistant,     step: 2, style: async,   label: "Sincronización programada",
+        description: "Los procedimientos nuevos, modificados o borrados se reflejan en el asistente." }
+    - { id: e3, from: staff,         to: helpdesk-app,  step: 3, style: sync,    label: "Pregunta por un trámite" }
+    - { id: e4, from: helpdesk-app,  to: assistant,     step: 4, style: sync,    label: "Consulta con empleado y sucursal",
+        description: "La app agrega quién pregunta y desde qué sucursal como metadatos del pedido." }
+    - { id: e5, from: assistant,     to: safety-filter, step: 5, style: control, label: "Evalúa pregunta y respuesta",
+        description: "Si la consulta es médica, se bloquea y se devuelve el mensaje de derivación." }
+    - { id: e6, from: assistant,     to: usage-log,     step: 6, style: async,   label: "Registra la invocación" }
+    - { id: e7, from: assistant,     to: helpdesk-app,  step: 7, style: sync,    label: "Respuesta o derivación" }
+    - { id: e8, from: helpdesk-app,  to: staff,         step: 8, style: sync,    label: "Muestra la respuesta",
+        description: "Una persona del personal decide qué hacer; ante temas médicos, decide el farmacéutico." }
+
+palette:
+  mode: auto
+
+references:
+  - title: "Barreras de protección para aplicaciones de IA generativa"
+    url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html

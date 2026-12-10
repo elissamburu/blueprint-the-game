@@ -150,6 +150,8 @@ describe("renderGeneratedFiles", () => {
     }
   });
 
+  // Renders every scenario of content/: its time grows with the content, so it gets more than
+  // the default 5 s (CI took longer than that with 22 scenarios).
   it("reproduces the generated files committed for every scenario of content/", () => {
     const files = {
       ...import.meta.glob("../../../content/scenarios/*/scenario.yaml", {
@@ -184,5 +186,5 @@ describe("renderGeneratedFiles", () => {
         expect(files[`${dir}${name}`]?.replace(/\r\n/g, "\n"), `${dir}${name}`).toBe(text);
       }
     }
-  });
+  }, 30_000);
 });

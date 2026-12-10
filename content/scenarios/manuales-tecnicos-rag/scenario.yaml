@@ -1,0 +1,305 @@
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# yaml-language-server: $schema=../../../packages/scenario-schema/dist/scenario.schema.json
+schemaVersion: 1
+id: manuales-tecnicos-rag
+version: 1
+status: beta
+lang: es
+level: 200
+areas: [ml, serverless]
+certifications:
+  - exam: AIF-C01
+    domains: [2, 3]
+  - exam: AIP-C01
+    domains: [1, 2]
+title: "Los manuales de ascensores, en el bolsillo de los técnicos de campo"
+summary: "Los técnicos preguntan en lenguaje natural sobre miles de manuales en PDF; cada respuesta cita manual y página, y si no está en los manuales, no se inventa."
+estimatedMinutes: 10
+authors:
+  - github: elissamburu
+
+context: |
+  Una empresa de **mantenimiento de ascensores** tiene unos **8.000 manuales técnicos en PDF**:
+  diagramas, tablas de **códigos de falla**, listas de **números de pieza** y procedimientos
+  de ajuste de decenas de fabricantes. El área de documentación técnica publica una **edición
+  nueva cada mes**: agrega modelos, corrige tablas y retira versiones viejas.
+
+  Los **técnicos de campo** (propios y de empresas contratistas) quieren preguntar desde una
+  **app móvil**, frente al tablero del ascensor: "¿qué significa la falla E-217 en este
+  controlador?", "¿cuál es el torque del freno?". Durante la jornada hay **cientos de técnicos
+  consultando todo el tiempo**; de noche y los fines de semana, casi nadie.
+
+  Seguridad es tajante: un dato inventado puede lastimar a alguien. Cada respuesta tiene que
+  **citar el manual y la página**, y si los manuales no tienen la respuesta, el asistente
+  **lo tiene que decir** en lugar de completar con algo plausible.
+
+  El equipo de desarrollo es chico, programa bien, **no tiene científicos de datos** y prefiere
+  no administrar servidores ni bases de datos.
+
+objectives:
+  - id: cite-source
+    kind: hard
+    category: compliance
+    text: "Cada respuesta indica de qué manual y de qué página sale."
+  - id: no-invention
+    kind: hard
+    category: compliance
+    text: "Si los manuales no tienen la respuesta, el asistente lo dice en lugar de inventar."
+  - id: techs-only
+    kind: hard
+    category: security
+    text: "Solo los técnicos habilitados, propios o de contratistas, pueden consultar."
+  - id: monthly-refresh
+    kind: hard
+    category: operations
+    text: "Cada edición mensual de los manuales se incorpora sin entrenar ni ajustar modelos."
+  - id: precise-search
+    kind: soft
+    category: performance
+    text: "Con uso constante durante la jornada, la búsqueda responde rápido y encuentra también códigos de falla y números de pieza exactos."
+  - id: low-ops
+    kind: soft
+    category: operations
+    text: "Sin servidores ni bases de datos que el equipo tenga que administrar."
+  - id: pay-per-request
+    kind: soft
+    category: cost
+    text: "La entrada y la lógica de la app cobran por consulta: de noche casi no hay uso."
+
+diagram:
+  canvas: { width: 1400, height: 800 }
+  groups:
+    - id: cloud
+      kind: aws-cloud
+      label: "Nube"
+      rect: { x: 220, y: 40, w: 1140, h: 720 }
+      parent: null
+
+  nodes:
+    - id: docs-team
+      type: actor
+      label: "Documentación técnica"
+      icon: users
+      position: { x: 40, y: 120 }
+
+    - id: techs
+      type: actor
+      label: "Técnicos de campo"
+      icon: mobile
+      position: { x: 40, y: 480 }
+
+    - id: manuals-store
+      type: slot
+      role: "Repositorio durable donde documentación publica los PDF de cada edición y desde donde se sincronizan con el asistente."
+      position: { x: 300, y: 80 }
+      group: cloud
+      answers:
+        - service: s3
+          grade: optimal
+          objectives: [monthly-refresh, low-ops]
+          rationale: >
+            Almacenamiento de objetos durable y sin servidores. Es un conector nativo de las
+            bases de conocimiento: cada sincronización recorre solo lo nuevo, lo modificado y
+            lo borrado desde la anterior. Además, cada PDF puede llevar un archivo de metadatos
+            al lado (fabricante, modelo, edición) para filtrar la búsqueda.
+          references:
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/s3-data-source-connector.html
+      incorrect:
+        - service: efs
+          rationale: "Es un sistema de archivos que se monta desde cómputo. No es un conector de las bases de conocimiento: habría que copiar los manuales con código propio."
+        - service: ebs
+          rationale: "Es un disco en bloque conectado a una instancia: requiere un servidor y la base de conocimiento no lo puede leer como fuente."
+      hints:
+        - "Buscá almacenamiento de objetos, no de archivos ni de bloques."
+        - "Tiene que ser una fuente que la base de conocimiento sepa sincronizar de forma incremental."
+
+    - id: rag
+      type: slot
+      role: "Servicio administrado que fragmenta e indexa los manuales, recupera lo relevante y genera la respuesta con un modelo, citando las fuentes."
+      position: { x: 700, y: 80 }
+      group: cloud
+      answers:
+        - service: bedrock
+          grade: optimal
+          objectives: [cite-source, no-invention, monthly-refresh]
+          rationale: >
+            Una base de conocimiento convierte los PDF en fragmentos y embeddings, los guarda en
+            el almacén vectorial que elijas y, en cada consulta, genera la respuesta con un
+            modelo fundacional y citas que apuntan al documento de origen. Una barrera de
+            protección con verificación de fundamentación bloquea las respuestas que no se
+            apoyan en lo recuperado. Cada edición se incorpora sincronizando, sin reentrenar.
+          references:
+            - https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent-runtime_RetrieveAndGenerate.html
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/s3-data-source-connector.html
+      incorrect:
+        - service: sagemaker-ai
+          violates: [monthly-refresh]
+          rationale: "Sirve para ajustar y hospedar modelos propios. Meter los manuales en el modelo obligaría a reentrenar cada mes, y el modelo no podría decir de qué página sale cada dato."
+        - service: comprehend
+          rationale: "Analiza texto (entidades, frases clave, sentimiento), pero no recupera fragmentos de una colección ni redacta respuestas."
+        - service: textract
+          rationale: "Extrae texto, formularios y tablas de documentos escaneados. Puede ser un paso de lectura, pero no busca en la colección ni responde preguntas."
+      hints:
+        - "La técnica es generación aumentada por recuperación: buscar primero y redactar después."
+        - "Buscá un servicio de modelos ya entrenados que además administre el ciclo de indexación y consulta."
+
+    - id: vector-store
+      type: slot
+      role: "Almacén vectorial de los fragmentos, con búsqueda híbrida: por significado y por términos exactos como códigos de falla."
+      position: { x: 1100, y: 80 }
+      group: cloud
+      answers:
+        - service: opensearch
+          grade: optimal
+          objectives: [precise-search, low-ops]
+          rationale: >
+            Una colección serverless de búsqueda vectorial es un almacén soportado por las bases
+            de conocimiento, sin infraestructura que administrar. Es uno de los almacenes donde
+            la base puede hacer búsqueda híbrida (embeddings más texto), clave para encontrar
+            "E-217" o un número de pieza exacto, y está pensada para búsquedas frecuentes.
+          references:
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html
+            - https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-vector-search.html
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html
+        - service: s3
+          grade: acceptable
+          objectives: [precise-search]
+          rationale: >
+            Los buckets vectoriales son un almacén soportado y económico, sin infraestructura.
+            Pero la documentación los recomienda para cargas con consultas poco frecuentes, y
+            acá cientos de técnicos consultan durante toda la jornada.
+          references:
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html
+            - https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors.html
+        - service: aurora
+          grade: acceptable
+          objectives: [low-ops]
+          rationale: >
+            PostgreSQL con pgvector es un almacén soportado y admite búsqueda híbrida en la
+            base de conocimiento. Pero es un clúster de base de datos más: extensión, esquema
+            del índice, credenciales en un secreto y versión del motor quedan a cargo del
+            equipo.
+          references:
+            - https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraPostgreSQL.VectorDB.html
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html
+      incorrect:
+        - service: dynamodb
+          rationale: "No está entre los almacenes vectoriales que admiten las bases de conocimiento: guarda ítems por clave, pero la base no puede indexar ni buscar embeddings en él."
+        - service: documentdb
+          rationale: "No está entre los almacenes vectoriales que admiten las bases de conocimiento. La lista incluye un servicio compatible con MongoDB, pero es uno de terceros, no este."
+        - service: neptune
+          rationale: "La base de grafos transaccional no es un almacén de las bases de conocimiento; la opción de grafos que admiten es para recorrer relaciones entre entidades, algo que estos manuales no necesitan."
+      hints:
+        - "Tiene que ser uno de los almacenes que la base de conocimiento sabe usar."
+        - "Pensá cuál combina búsqueda por significado con búsqueda por texto exacto y aguanta consultas todo el día."
+
+    - id: api-entry
+      type: slot
+      role: "Punto de entrada HTTPS que recibe las preguntas de la app móvil, valida el token del técnico y las pasa a la lógica."
+      position: { x: 560, y: 420 }
+      group: cloud
+      answers:
+        - service: apigateway
+          grade: optimal
+          objectives: [techs-only, low-ops, pay-per-request]
+          rationale: >
+            Un API administrado cobra por pedido y valida el token con un autorizador JWT antes
+            de invocar la lógica: un pedido sin token válido se rechaza sin llegar al backend.
+          references:
+            - https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html
+        - service: alb
+          grade: acceptable
+          objectives: [pay-per-request]
+          rationale: >
+            Un balanceador de aplicaciones puede invocar funciones como destino sin servidores,
+            pero cobra por hora aunque nadie consulte: de noche y los fines de semana pagás
+            capacidad ociosa.
+          references:
+            - https://docs.aws.amazon.com/elasticloadbalancing/latest/application/lambda-functions.html
+      incorrect:
+        - service: nlb
+          rationale: "Balancea conexiones TCP y UDP en capa 4: no entiende pedidos HTTP ni valida el token del técnico."
+        - service: route53
+          rationale: "Resuelve nombres DNS hacia un destino; no recibe ni procesa pedidos HTTP."
+      hints:
+        - "Tiene que rechazar a quien no traiga un token válido antes de ejecutar la lógica."
+        - "Pensá en un servicio que cobre por pedido y no por hora."
+
+    - id: query-logic
+      type: slot
+      role: "Lógica breve que recibe la pregunta autenticada, consulta la base de conocimiento y devuelve la respuesta con manual y página."
+      position: { x: 880, y: 420 }
+      group: cloud
+      answers:
+        - service: lambda
+          grade: optimal
+          objectives: [low-ops, pay-per-request]
+          rationale: >
+            Cómputo por evento: corre solo cuando llega una pregunta, escala con los técnicos
+            de la jornada y no cobra de noche. Llama a la base de conocimiento con el SDK y
+            arma la respuesta con las citas para la app.
+          references:
+            - https://docs.aws.amazon.com/lambda/latest/dg/welcome.html
+        - service: fargate
+          grade: acceptable
+          objectives: [pay-per-request]
+          rationale: >
+            Contenedores sin administrar servidores cumplen con la operación, pero un servicio
+            web mantiene tareas encendidas todo el tiempo: pagás capacidad aunque nadie
+            pregunte.
+          references:
+            - https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html
+      incorrect:
+        - service: ec2
+          rationale: "Funciona, pero implica administrar instancias, sistema operativo, parches y escalado, y pagar por hora aunque no haya consultas."
+      hints:
+        - "La tarea dura segundos y ocurre solo cuando un técnico pregunta."
+
+    - id: tech-auth
+      type: slot
+      role: "Directorio de usuarios de la app móvil: alta de técnicos propios y contratistas, inicio de sesión y emisión de tokens."
+      position: { x: 300, y: 560 }
+      group: cloud
+      answers:
+        - service: cognito
+          grade: optimal
+          objectives: [techs-only, low-ops]
+          rationale: >
+            Un grupo de usuarios administrado maneja el registro y el inicio de sesión de los
+            usuarios de la app y emite tokens JWT, que el API valida con un autorizador antes
+            de dejar pasar la pregunta. Dar de baja a un contratista corta su acceso.
+          references:
+            - https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools.html
+            - https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html
+      incorrect:
+        - service: iam
+          rationale: "Administra identidades y permisos para acceder a recursos de AWS; no es un directorio de usuarios de una app móvil con inicio de sesión propio."
+        - service: iam-identity-center
+          rationale: "Centraliza el acceso de la fuerza laboral a cuentas de AWS y a aplicaciones integradas. Para que una app móvil propia emita tokens que el API valide, la pieza directa es un directorio de usuarios de aplicaciones."
+      hints:
+        - "Son usuarios de una app propia, incluidos contratistas, no administradores de la nube."
+
+  edges:
+    - { id: e1,  from: docs-team,     to: manuals-store, step: 1,  style: data,    label: "Publica la edición del mes" }
+    - { id: e2,  from: manuals-store, to: rag,           step: 2,  style: async,   label: "Sincronización incremental",
+        description: "Solo se reprocesan los manuales nuevos, modificados o retirados desde la edición anterior." }
+    - { id: e3,  from: rag,           to: vector-store,  step: 3,  style: data,    label: "Guarda fragmentos y embeddings" }
+    - { id: e4,  from: techs,         to: tech-auth,     step: 4,  style: sync,    label: "Inicia sesión" }
+    - { id: e5,  from: tech-auth,     to: techs,         step: 5,  style: sync,    label: "Devuelve un token" }
+    - { id: e6,  from: techs,         to: api-entry,     step: 6,  style: sync,    label: "Pregunta con el token" }
+    - { id: e7,  from: api-entry,     to: tech-auth,     step: 7,  style: control, label: "Valida el token" }
+    - { id: e8,  from: api-entry,     to: query-logic,   step: 8,  style: sync,    label: "Reenvía la pregunta" }
+    - { id: e9,  from: query-logic,   to: rag,           step: 9,  style: sync,    label: "Consulta los manuales" }
+    - { id: e10, from: rag,           to: vector-store,  step: 10, style: sync,    label: "Búsqueda híbrida",
+        description: "Por significado y por términos exactos, como un código de falla." }
+    - { id: e11, from: rag,           to: query-logic,   step: 11, style: sync,    label: "Respuesta con citas",
+        description: "Si la respuesta no se apoya en los fragmentos recuperados, se bloquea y se avisa que no está en los manuales." }
+    - { id: e12, from: query-logic,   to: techs,         step: 12, style: sync,    label: "Muestra respuesta, manual y página" }
+
+palette:
+  mode: auto
+
+references:
+  - title: "Configurar consultas y generación de respuestas en una base de conocimiento"
+    url: https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html

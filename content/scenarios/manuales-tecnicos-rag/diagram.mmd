@@ -1,0 +1,27 @@
+%% Archivo generado por pnpm content:gen a partir de scenario.yaml. No se edita a mano.
+%% Escenario: manuales-tecnicos-rag v1
+flowchart LR
+  n_docs_team(["Documentación técnica"])
+  n_techs(["Técnicos de campo"])
+  subgraph g_cloud["Nube"]
+    n_manuals_store["Amazon S3"]
+    n_rag["Amazon Bedrock"]
+    n_vector_store["Amazon OpenSearch Service"]
+    n_api_entry["Amazon API Gateway"]
+    n_query_logic["AWS Lambda"]
+    n_tech_auth["Amazon Cognito"]
+  end
+  n_docs_team ==>|"1. Publica la edición del mes"| n_manuals_store
+  n_manuals_store -.->|"2. Sincronización incremental"| n_rag
+  n_rag ==>|"3. Guarda fragmentos y embeddings"| n_vector_store
+  n_techs -->|"4. Inicia sesión"| n_tech_auth
+  n_tech_auth -->|"5. Devuelve un token"| n_techs
+  n_techs -->|"6. Pregunta con el token"| n_api_entry
+  n_api_entry --o|"7. Valida el token"| n_tech_auth
+  n_api_entry -->|"8. Reenvía la pregunta"| n_query_logic
+  n_query_logic -->|"9. Consulta los manuales"| n_rag
+  n_rag -->|"10. Búsqueda híbrida"| n_vector_store
+  n_rag -->|"11. Respuesta con citas"| n_query_logic
+  n_query_logic -->|"12. Muestra respuesta, manual y página"| n_techs
+  classDef slot stroke-dasharray: 6 4,stroke-width:2px
+  class n_manuals_store,n_rag,n_vector_store,n_api_entry,n_query_logic,n_tech_auth slot

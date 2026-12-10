@@ -1,0 +1,22 @@
+%% Archivo generado por pnpm content:gen a partir de scenario.yaml. No se edita a mano.
+%% Escenario: farmacia-asistente-ia v1
+flowchart LR
+  n_quality(["Área de calidad"])
+  n_staff(["Personal de mesa de ayuda"])
+  subgraph g_cloud["Nube"]
+    n_helpdesk_app["AWS Lambda"]
+    n_docs_store["Amazon S3"]
+    n_assistant["Amazon Bedrock"]
+    n_safety_filter["Amazon Bedrock"]
+    n_usage_log["Amazon CloudWatch"]
+  end
+  n_quality ==>|"1. Publica procedimientos vigentes"| n_docs_store
+  n_docs_store -.->|"2. Sincronización programada"| n_assistant
+  n_staff -->|"3. Pregunta por un trámite"| n_helpdesk_app
+  n_helpdesk_app -->|"4. Consulta con empleado y sucursal"| n_assistant
+  n_assistant --o|"5. Evalúa pregunta y respuesta"| n_safety_filter
+  n_assistant -.->|"6. Registra la invocación"| n_usage_log
+  n_assistant -->|"7. Respuesta o derivación"| n_helpdesk_app
+  n_helpdesk_app -->|"8. Muestra la respuesta"| n_staff
+  classDef slot stroke-dasharray: 6 4,stroke-width:2px
+  class n_docs_store,n_assistant,n_safety_filter,n_usage_log slot
