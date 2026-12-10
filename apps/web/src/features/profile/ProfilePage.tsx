@@ -10,6 +10,7 @@
 import {
   areaMastery,
   rankProgress,
+  streakStatus,
   unlockedLevelsByArea,
   updatePreferences,
   type PlayerProgress,
@@ -37,6 +38,7 @@ import {
   RotateCcwIcon,
   TriangleAlertIcon,
   DownloadIcon,
+  FlameIcon,
   LockIcon,
 } from "lucide-react";
 import { useId, useMemo, useState, type MouseEvent, type ReactNode } from "react";
@@ -46,6 +48,7 @@ import { PageHeading, PageShell, usePageTitle } from "../../app/page";
 import type { ContentBundle } from "../../content/load-bundle";
 import { Loading, RequireContent } from "../../content/RequireContent";
 import { useAuthStore } from "../../auth/auth-store";
+import { localDay } from "../../progress/local-day";
 import { useProgressStore } from "../../progress/progress-store";
 import { usePlayerProgress } from "../../progress/use-player-progress";
 import { AreaToggles, ExperienceRadios } from "../onboarding/PreferenceFields";
@@ -87,6 +90,7 @@ function Profile({ bundle }: { bundle: ContentBundle }) {
       ) : (
         <>
           <RankBand xp={progress.xp} bundle={bundle} />
+          <StreakSection streak={progress.streak} />
           <div className="mt-4 grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
             <CompletedScenarios progress={progress} bundle={bundle} />
             <UnlockedLevels progress={progress} bundle={bundle} />
@@ -278,6 +282,62 @@ function UnlockedLevels({ progress, bundle }: { progress: PlayerProgress; bundle
           </div>
         ))}
       </dl>
+    </Section>
+  );
+}
+
+/**
+ * RF-GAM-05: the streak as of today (the player's local date), the best one, whether today
+ * already counts and the wildcard of the week. Breaking it takes nothing away: only words.
+ */
+function StreakSection({ streak }: { streak: PlayerProgress["streak"] }) {
+  const { t } = useTranslation();
+  const status = streakStatus(streak, localDay(new Date()));
+  const today =
+    status.current === 0
+      ? t("profile.streakStart")
+      : status.playedToday
+        ? t("profile.streakPlayedToday")
+        : t("profile.streakKeep");
+  return (
+    <Section
+      kicker={t("profile.streakKicker")}
+      title={t("profile.streak")}
+      className="mt-4"
+      aside={
+        <p className="text-sm text-muted-foreground">
+          {t("profile.streakBest", { count: status.best, formatted: formatNumber(status.best) })}
+        </p>
+      }
+    >
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <span
+          aria-hidden="true"
+          className={cn(
+            "grid size-10 place-items-center rounded-full",
+            status.current === 0 ? "bg-muted text-muted-foreground" : "bg-warning text-foreground",
+          )}
+        >
+          <FlameIcon className="size-5" />
+        </span>
+        <div>
+          <p className="text-lg font-semibold">
+            {status.current === 0
+              ? t("profile.streakNone")
+              : t("profile.streakDays", {
+                  count: status.current,
+                  formatted: formatNumber(status.current),
+                })}
+          </p>
+          <p className="text-muted-foreground">{today}</p>
+        </div>
+      </div>
+      <p className="mt-3 text-sm">
+        {status.wildcardAvailable
+          ? t("profile.streakWildcardFree")
+          : t("profile.streakWildcardUsed")}
+      </p>
+      <p className="mt-1 text-sm text-muted-foreground">{t("profile.streakWildcardHelp")}</p>
     </Section>
   );
 }

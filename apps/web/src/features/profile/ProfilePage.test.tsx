@@ -20,6 +20,7 @@ import { useContentStore } from "../../content/content-store";
 import { bundleFiles, fetchFrom } from "../../content/testing/bundle-fixture";
 import "../../i18n";
 import { PROGRESS_STORAGE_KEY } from "../../progress/local-storage-progress-repository";
+import { localDay } from "../../progress/local-day";
 import { useProgressStore } from "../../progress/progress-store";
 import { newProgress, storedProgress, storeProgress } from "../../testing/progress-fixture";
 import { bundle, newSession, pdfScenario } from "../play/testing/game-fixture";
@@ -86,8 +87,8 @@ describe("profile", () => {
     expect(bar.getAttribute("aria-valuemax")).toBe("5000");
     expect(bar.getAttribute("aria-valuenow")).toBe("1840");
     expect(bar.getAttribute("aria-valuetext")).toBe("1.840 de 5.000 XP");
-    // The rank has no "Nv. N"; album and streak are not built yet.
-    expect(screen.queryByText(/Nv\.|Nivel 7|Álbum|[Rr]acha|Meta diaria/)).toBeNull();
+    // The rank has no "Nv. N"; the album is not built yet.
+    expect(screen.queryByText(/Nv\.|Nivel 7|Álbum|Meta diaria/)).toBeNull();
   });
 
   it("has no progress bar at the highest rank", async () => {
@@ -260,6 +261,56 @@ describe("profile", () => {
         within(region).queryByRole("progressbar", { name: "Maestría en Bases de datos" }),
       ).toBeNull();
       expect(within(region).getByText("Todavía no hay escenarios de esta área.")).toBeTruthy();
+    });
+  });
+
+  describe("streak (RF-GAM-05)", () => {
+    const daysAgo = (n: number) => {
+      const now = new Date();
+      return localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - n));
+    };
+    const streakRegion = () => screen.getByRole("region", { name: "Racha" });
+    const withStreak = (streak: PlayerProgress["streak"]) =>
+      storeProgress({ ...newProgress("aws-user"), streak });
+
+    it("shows the days in a row, the best streak, today and the wildcard of the week", async () => {
+      withStreak({ current: 3, best: 5, lastDay: daysAgo(0), wildcardWeek: null });
+      await renderProfile();
+      const region = streakRegion();
+      expect(within(region).getByText("3 días seguidos")).toBeTruthy();
+      expect(within(region).getByText("Mejor racha: 5 días")).toBeTruthy();
+      expect(within(region).getByText("Hoy ya jugaste.")).toBeTruthy();
+      expect(within(region).getByText("Comodín de esta semana: disponible")).toBeTruthy();
+    });
+
+    it("asks to play today to keep a streak from yesterday", async () => {
+      withStreak({ current: 1, best: 1, lastDay: daysAgo(1), wildcardWeek: null });
+      await renderProfile();
+      expect(within(streakRegion()).getByText("1 día seguido")).toBeTruthy();
+      expect(
+        within(streakRegion()).getByText("Completá un escenario hoy para mantenerla."),
+      ).toBeTruthy();
+    });
+
+    it("says the wildcard of this week was used", async () => {
+      const now = new Date();
+      const monday = localDay(
+        new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7)),
+      );
+      withStreak({ current: 2, best: 2, lastDay: daysAgo(0), wildcardWeek: monday });
+      await renderProfile();
+      expect(within(streakRegion()).getByText("Comodín de esta semana: usado")).toBeTruthy();
+    });
+
+    it("a broken streak shows none active, keeps the best one and takes nothing else", async () => {
+      withStreak({ current: 4, best: 4, lastDay: daysAgo(10), wildcardWeek: null });
+      await renderProfile();
+      const region = streakRegion();
+      expect(within(region).getByText("Sin racha activa")).toBeTruthy();
+      expect(within(region).getByText("Mejor racha: 4 días")).toBeTruthy();
+      expect(
+        within(region).getByText("Completá un escenario hoy para empezar una nueva."),
+      ).toBeTruthy();
     });
   });
 
