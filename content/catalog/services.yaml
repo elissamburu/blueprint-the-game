@@ -14,7 +14,8 @@
 #   consultados el 2026-09-28) que corresponden al producto. Un namespace puede aparecer en
 #   más de un servicio (p. ej. `elb` en alb y nlb). Los de productos que no están en el
 #   catálogo quedan sin mapear: catalog-sync los propone como candidatos (ADR-0011).
-# - `since`, `whenToUse` y `whenNotToUse` se completan más adelante, con fuente.
+# - `whenToUse` y `whenNotToUse` (álbum, RF-GAM-06) llevan encima su `# fuente:` oficial.
+#   `since` se completa más adelante, con fuente.
 
 # ── Cómputo ──────────────────────────────────────────────────────────────────────────────────
 - id: ec2
@@ -25,6 +26,9 @@
   aliases: [ec2, máquina virtual, instancia, servidor]
   leakPatterns: ["EC2", "Elastic Compute Cloud"]
   short: "Máquinas virtuales en la nube; el cliente administra el sistema operativo."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-compute-service.html
+  whenToUse: "Cuando necesitás controlar el sistema operativo, el tipo de instancia y todo el software instalado, o hardware específico (GPU, Graviton, mucha memoria)."
+  whenNotToUse: "Si no querés encargarte de parches, escalado y seguridad del servidor: para código por eventos conviene Lambda y para contenedores sin instancias, Fargate."
   docs: https://docs.aws.amazon.com/ec2/
   ssmNamespaces: [ec2]
   icon: Arch_Amazon-EC2_48
@@ -35,6 +39,11 @@
   aliases: [auto scaling, autoescalado, asg]
   leakPatterns: ["EC2 Auto Scaling", "Auto Scaling group", "Auto Scaling"]
   short: "Ajusta automáticamente la cantidad de instancias de un grupo según la demanda."
+  # fuente: https://docs.aws.amazon.com/autoscaling/ec2/userguide/what-is-amazon-ec2-auto-scaling.html
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-compute-service.html
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-container-service.html
+  whenToUse: "Cuando un grupo de instancias EC2 tiene que crecer y achicarse con la demanda, reemplazar instancias que fallan y repartirse entre varias zonas de disponibilidad."
+  whenNotToUse: "No hace falta si no usás instancias EC2 propias: Lambda escala sola y las tareas de ECS en Fargate se ajustan con el auto scaling de servicios de ECS."
   docs: https://docs.aws.amazon.com/autoscaling/ec2/userguide/what-is-amazon-ec2-auto-scaling.html
   ssmNamespaces: [autoscaling]
   icon: Arch_Amazon-EC2-Auto-Scaling_48
@@ -46,6 +55,9 @@
   aliases: [lambda, funciones, serverless]
   leakPatterns: ["Lambda"]
   short: "Ejecuta código en respuesta a eventos sin administrar servidores; cobra por uso."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-compute-service.html
+  whenToUse: "Conviene para procesar eventos de colas, streams, S3, horarios u otros servicios: escala a cero y cobra por solicitud y por el tiempo de ejecución."
+  whenNotToUse: "Para procesos de larga duración o que necesitan más control del runtime, AWS sugiere contenedores, por ejemplo ECS sobre Fargate."
   docs: https://docs.aws.amazon.com/lambda/
   ssmNamespaces: [lambda]
   icon: Arch_AWS-Lambda_48
@@ -56,6 +68,10 @@
   aliases: [beanstalk, paas]
   leakPatterns: ["Elastic Beanstalk", "Beanstalk"]
   short: "Despliega y escala aplicaciones web administrando por vos la infraestructura subyacente."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-compute-service.html
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-container-service.html
+  whenToUse: "Cuando querés desplegar rápido una aplicación web en un lenguaje soportado (Java, Python, Node.js, .NET…) y que AWS gestione las instancias y sus parches."
+  whenNotToUse: "Si tu código solo reacciona a eventos y debe escalar a cero, encaja mejor Lambda; si orquestás muchos contenedores con control fino de red, ECS."
   docs: https://docs.aws.amazon.com/elastic-beanstalk/
   ssmNamespaces: [elasticbeanstalk]
   icon: Arch_AWS-Elastic-Beanstalk_48
@@ -66,6 +82,10 @@
   aliases: [app runner, apprunner]
   leakPatterns: ["App Runner", "AppRunner"]
   short: "Ejecuta aplicaciones web y APIs en contenedores desde código o una imagen, sin administrar infraestructura."
+  # fuente: https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html
+  # fuente: https://aws.amazon.com/apprunner/
+  whenToUse: "Si ya sos cliente, sirve para publicar una web o API desde código o una imagen de contenedor sin administrar infraestructura."
+  whenNotToUse: "Desde el 30/04/2026 no acepta clientes nuevos y no tendrá funciones nuevas; para cargas nuevas o migraciones AWS recomienda ECS Express Mode (ECS)."
   docs: https://docs.aws.amazon.com/apprunner/
   ssmNamespaces: [apprunner]
   icon: Arch_AWS-App-Runner_48
@@ -78,6 +98,10 @@
   aliases: [batch, trabajos por lotes]
   leakPatterns: ["AWS Batch"]
   short: "Planifica y ejecuta trabajos de cómputo por lotes, aprovisionando la capacidad necesaria."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-compute-service.html
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-container-service.html
+  whenToUse: "Para correr muchos trabajos por lotes (simulaciones, ML, análisis, HPC): planifica la cola y aprovisiona la capacidad según los trabajos que enviás."
+  whenNotToUse: "No está pensado para atender solicitudes web o APIs: para eso conviene ECS o Lambda; y para un evento puntual y corto alcanza con Lambda."
   docs: https://docs.aws.amazon.com/batch/
   ssmNamespaces: [batch]
   icon: Arch_AWS-Batch_48
@@ -91,6 +115,9 @@
   aliases: [ecs, contenedores, orquestador]
   leakPatterns: ["ECS", "Elastic Container Service"]
   short: "Orquestador de contenedores administrado por AWS."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-container-service.html
+  whenToUse: "Cuando querés un orquestador de contenedores nativo de AWS con menos carga operativa y sin administrar un plano de control de Kubernetes."
+  whenNotToUse: "Si necesitás la API y el ecosistema de Kubernetes, portabilidad entre nubes u on-premises, o tu equipo ya invirtió en Kubernetes, conviene EKS."
   docs: https://docs.aws.amazon.com/ecs/
   ssmNamespaces: [ecs]
   icon: Arch_Amazon-Elastic-Container-Service_48
@@ -102,6 +129,9 @@
   aliases: [eks, kubernetes, k8s]
   leakPatterns: ["EKS", "Elastic Kubernetes Service"]
   short: "Kubernetes administrado: AWS opera el plano de control."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-container-service.html
+  whenToUse: "Cuando necesitás la API y las herramientas estándar de Kubernetes, portabilidad entre nubes y on-premises, o tu equipo ya sabe operar Kubernetes."
+  whenNotToUse: "Si el equipo no tiene experiencia en Kubernetes (hay que seguir sus actualizaciones frecuentes) y prefiere menos operación, conviene ECS; EKS cobra además por clúster."
   docs: https://docs.aws.amazon.com/eks/
   ssmNamespaces: [eks, eks-auth]
   icon: Arch_Amazon-Elastic-Kubernetes-Service_48
@@ -113,6 +143,10 @@
   aliases: [fargate, contenedores serverless]
   leakPatterns: ["Fargate"]
   short: "Ejecuta contenedores de ECS o EKS sin administrar servidores ni clústeres de instancias."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-container-service.html
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-compute-service.html
+  whenToUse: "Para correr contenedores de ECS o EKS sin administrar instancias: cada tarea corre aislada y pagás la vCPU y la memoria que pide."
+  whenNotToUse: "Si necesitás GPU o tareas de más de 32 vCPU y 244 GiB (Linux), o control total de las instancias, conviene correr los contenedores sobre EC2."
   docs: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html
   ssmNamespaces: [fargate]
   icon: Arch_AWS-Fargate_48
@@ -124,6 +158,10 @@
   aliases: [ecr, registro de imágenes, registry]
   leakPatterns: ["ECR", "Elastic Container Registry"]
   short: "Registro administrado de imágenes de contenedores."
+  # fuente: https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-container-service.html
+  whenToUse: "Para guardar imágenes de contenedores privadas con permisos de IAM, escaneo de vulnerabilidades al subirlas y replicación entre regiones o cuentas."
+  whenNotToUse: "No ejecuta contenedores, solo guarda sus imágenes: para correrlas hace falta un orquestador como ECS o EKS."
   docs: https://docs.aws.amazon.com/ecr/
   ssmNamespaces: [ecr, ecr-public]
   icon: Arch_Amazon-Elastic-Container-Registry_48
@@ -138,6 +176,9 @@
   aliases: [s3, simple storage, buckets, objetos]
   leakPatterns: ["S3", "Simple Storage Service"]
   short: "Almacenamiento de objetos durable y escalable, pago por uso."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-storage-service.html
+  whenToUse: "Para guardar datos no estructurados (archivos, imágenes, backups, datos para análisis) accesibles por API, con clases de almacenamiento según la frecuencia de acceso."
+  whenNotToUse: "Si una instancia necesita un disco de baja latencia (p. ej. para una base de datos), conviene EBS; si varias máquinas comparten archivos por NFS, EFS."
   docs: https://docs.aws.amazon.com/s3/
   ssmNamespaces: [s3, s3control]
   icon: Arch_Amazon-Simple-Storage-Service_48
@@ -150,6 +191,9 @@
   aliases: [ebs, disco, volumen, almacenamiento en bloque]
   leakPatterns: ["EBS", "Elastic Block Store"]
   short: "Volúmenes de almacenamiento en bloque que se conectan a instancias EC2."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-storage-service.html
+  whenToUse: "Cuando una instancia EC2 necesita un disco persistente de baja latencia y rendimiento constante, por ejemplo para una base de datos."
+  whenNotToUse: "Si varias instancias o contenedores tienen que leer y escribir los mismos archivos, conviene un sistema de archivos compartido como EFS."
   docs: https://docs.aws.amazon.com/ebs/
   ssmNamespaces: [ebs]
   icon: Arch_Amazon-Elastic-Block-Store_48
@@ -162,6 +206,9 @@
   aliases: [efs, nfs, sistema de archivos compartido]
   leakPatterns: ["EFS", "Elastic File System"]
   short: "Sistema de archivos NFS administrado y elástico que se monta desde cómputo."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-storage-service.html
+  whenToUse: "Cuando varias instancias o contenedores Linux necesitan leer y escribir los mismos archivos por NFS y el sistema de archivos es el hogar principal de los datos."
+  whenNotToUse: "Si los clientes son Windows y usan SMB conviene FSx (para Windows File Server); si alcanza con acceso por API a objetos, S3."
   docs: https://docs.aws.amazon.com/efs/
   ssmNamespaces: [efs]
   icon: Arch_Amazon-EFS_48
@@ -173,6 +220,9 @@
   aliases: [fsx, lustre, windows file server, ontap, openzfs]
   leakPatterns: ["FSx"]
   short: "Sistemas de archivos administrados basados en tecnologías conocidas (Windows File Server, Lustre, NetApp ONTAP, OpenZFS)."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-storage-service.html
+  whenToUse: "Cuando necesitás un sistema de archivos conocido: Windows con SMB, Lustre para HPC y ML, NetApp ONTAP para migrar appliances NetApp, u OpenZFS."
+  whenNotToUse: "Si la aplicación no necesita un protocolo de archivos y le alcanza con guardar y leer objetos por API, conviene S3."
   docs: https://docs.aws.amazon.com/fsx/
   ssmNamespaces: [fsx, fsx-lustre, fsx-ontap, fsx-openzfs, fsx-windows]
   icon: Arch_Amazon-FSx_48
@@ -183,6 +233,9 @@
   aliases: [backup, respaldos, copias de seguridad]
   leakPatterns: ["AWS Backup", "Backup vault"]
   short: "Centraliza y automatiza copias de seguridad de varios servicios de AWS."
+  # fuente: https://docs.aws.amazon.com/aws-backup/latest/devguide/whatisbackup.html
+  whenToUse: "Cuando querés centralizar y automatizar copias de varios servicios con planes de respaldo, copias entre regiones o cuentas y auditoría de cumplimiento."
+  whenNotToUse: "No gobierna las copias tomadas por fuera del servicio: mezclar scripts propios con sus planes deja respaldos sin control centralizado."
   docs: https://docs.aws.amazon.com/aws-backup/
   ssmNamespaces: [backup, backup-gateway]
   icon: Arch_AWS-Backup_48
@@ -193,6 +246,10 @@
   aliases: [storage gateway, almacenamiento híbrido]
   leakPatterns: ["Storage Gateway"]
   short: "Da acceso desde instalaciones propias a almacenamiento en la nube (almacenamiento híbrido)."
+  # fuente: https://docs.aws.amazon.com/storagegateway/latest/vgw/WhatIsStorageGateway.html
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-storage-service.html
+  whenToUse: "Cuando aplicaciones de tu centro de datos necesitan almacenamiento respaldado en la nube con acceso local de baja latencia, o archivar en cintas virtuales."
+  whenNotToUse: "Su función es el escenario híbrido: si la carga ya corre entera en AWS, se usan directamente S3, EBS o EFS."
   docs: https://docs.aws.amazon.com/storagegateway/
   ssmNamespaces: [storagegateway]
   icon: Arch_AWS-Storage-Gateway_48
@@ -206,6 +263,9 @@
   aliases: [rds, base relacional, mysql, postgresql, sql server, oracle, mariadb]
   leakPatterns: ["RDS", "Relational Database Service"]
   short: "Bases de datos relacionales administradas con motores conocidos."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/databases-on-aws-how-to-choose.html
+  whenToUse: "Para una base relacional administrada con uno de seis motores (PostgreSQL, MySQL, MariaDB, SQL Server, Oracle, Db2), con backups automáticos y Multi-AZ."
+  whenNotToUse: "Si la app busca ítems por clave a gran escala sin joins (sesiones, carritos), conviene DynamoDB."
   docs: https://docs.aws.amazon.com/rds/
   ssmNamespaces: [rds, rds-data]
   icon: Arch_Amazon-RDS_48
@@ -216,6 +276,9 @@
   aliases: [aurora, base relacional, mysql, postgresql]
   leakPatterns: ["Aurora"]
   short: "Base de datos relacional administrada compatible con MySQL y PostgreSQL."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/databases-on-aws-how-to-choose.html
+  whenToUse: "Para cargas relacionales compatibles con MySQL o PostgreSQL con consultas complejas o poco predecibles, o al modernizar una base on-premises."
+  whenNotToUse: "Si necesitás SQL Server, Oracle, Db2 o MariaDB, Aurora no los ofrece: conviene RDS. Si solo buscás por clave sin joins, DynamoDB."
   docs: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/CHAP_AuroraOverview.html
   ssmNamespaces: [aurora]
   icon: Arch_Amazon-Aurora_48
@@ -226,6 +289,9 @@
   aliases: [dynamodb, dynamo, nosql, clave-valor]
   leakPatterns: ["DynamoDB", "Dynamo"]
   short: "Base de datos NoSQL clave-valor y de documentos, serverless y de baja latencia."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/databases-on-aws-how-to-choose.html
+  whenToUse: "Cuando la app busca ítems por clave y no necesita joins (sesiones, carritos, estado de dispositivos), sin servidores que administrar y a cualquier escala."
+  whenNotToUse: "Si necesitás consultas complejas con joins o patrones de consulta poco predecibles, conviene una base relacional como Aurora o RDS."
   docs: https://docs.aws.amazon.com/dynamodb/
   ssmNamespaces: [dynamodb, dynamodbstreams]
   icon: Arch_Amazon-DynamoDB_48
@@ -236,6 +302,9 @@
   aliases: [elasticache, caché, redis, valkey, memcached]
   leakPatterns: ["ElastiCache"]
   short: "Caché en memoria administrada compatible con Valkey, Redis OSS y Memcached."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/databases-on-aws-how-to-choose.html
+  whenToUse: "Como capa de caché para acelerar lecturas o para casos en tiempo real: sesiones, rankings, límites de tasa y pub/sub, con lecturas en microsegundos."
+  whenNotToUse: "No reemplaza a la base principal salvo que actives durabilidad (clúster de nodos con Valkey 9.0+); para datos relacionales con transacciones, Aurora o RDS."
   docs: https://docs.aws.amazon.com/elasticache/
   ssmNamespaces: [elasticache]
   icon: Arch_Amazon-ElastiCache_48
@@ -247,6 +316,9 @@
   aliases: [documentdb, documentos, mongodb]
   leakPatterns: ["DocumentDB"]
   short: "Base de datos de documentos administrada compatible con MongoDB."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/databases-on-aws-how-to-choose.html
+  whenToUse: "Cuando guardás documentos tipo JSON con atributos anidados y necesitás consultas ricas sobre sus campos, o tu app ya usa MongoDB."
+  whenNotToUse: "Si solo buscás ítems por clave a gran escala, conviene DynamoDB; si necesitás un modelo relacional con transacciones, Aurora."
   docs: https://docs.aws.amazon.com/documentdb/
   ssmNamespaces: [docdb]
   icon: Arch_Amazon-DocumentDB_48
@@ -257,6 +329,9 @@
   aliases: [neptune, grafos]
   leakPatterns: ["Neptune"]
   short: "Base de datos de grafos administrada."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/databases-on-aws-how-to-choose.html
+  whenToUse: "Cuando modelás redes complejas de relaciones (redes sociales, detección de fraude, recomendaciones) y necesitás recorrerlas rápido."
+  whenNotToUse: "Si tus datos no están muy conectados: para búsquedas por clave conviene DynamoDB y para tablas con joins, Aurora o RDS."
   docs: https://docs.aws.amazon.com/neptune/
   ssmNamespaces: [neptune]
   icon: Arch_Amazon-Neptune_48
@@ -270,6 +345,11 @@
   aliases: [vpc, red privada, subredes]
   leakPatterns: ["VPC", "Virtual Private Cloud"]
   short: "Red virtual aislada donde se despliegan los recursos, con subredes y tablas de ruteo."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-networking-and-content-delivery-service.html
+  # fuente: https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Route_Tables.html
+  # fuente: https://aws.amazon.com/blogs/architecture/best-practices-for-developing-on-aws-lambda/
+  whenToUse: "Es la base de red de casi cualquier carga: conviene para aislar recursos como instancias EC2 o bases RDS en subredes privadas y controlar con tablas de ruteo con qué redes se comunican."
+  whenNotToUse: "Una función Lambda no necesita conectarse a una VPC propia para llamar APIs públicas de AWS: conectarla solo tiene sentido si debe llegar a recursos privados, como una base en RDS."
   docs: https://docs.aws.amazon.com/vpc/
   ssmNamespaces: [vpc]
   icon: Arch_Amazon-Virtual-Private-Cloud_48
@@ -280,6 +360,10 @@
   aliases: [cloudfront, cdn]
   leakPatterns: ["CloudFront"]
   short: "Red de entrega de contenido (CDN) que sirve contenido desde ubicaciones cercanas al usuario."
+  # fuente: https://repost.aws/knowledge-center/cloudfront-integrate-website
+  # fuente: https://aws.amazon.com/compare/cloudfront-and-global-accelerator/
+  whenToUse: "Conviene cuando hay usuarios en distintas partes del mundo y mucho contenido estático (imágenes, video, descargas): lo cachea en ubicaciones de borde y baja la latencia y la carga sobre el origen."
+  whenNotToUse: "AWS no lo recomienda para sitios cuyo origen ya está cerca de sus usuarios, como un sitio regional. Para tráfico TCP/UDP no cacheable, como juegos o VoIP, encaja mejor Global Accelerator."
   docs: https://docs.aws.amazon.com/cloudfront/
   ssmNamespaces: [cloudfront]
   icon: Arch_Amazon-CloudFront_48
@@ -290,6 +374,11 @@
   aliases: [route 53, route53, dns]
   leakPatterns: ["Route 53", "Route53"]
   short: "Servicio de DNS administrado, registro de dominios y chequeos de salud."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-networking-and-content-delivery-service.html
+  # fuente: https://repost.aws/knowledge-center/route-53-dns-health-checks
+  # fuente: https://aws.amazon.com/global-accelerator/faqs/
+  whenToUse: "Cuando necesitás registrar un dominio, resolver DNS de forma confiable o enrutar con políticas de latencia o failover según chequeos de salud de tus endpoints."
+  whenNotToUse: "Si el failover no puede depender de clientes que cachean DNS por mucho tiempo, o los clientes necesitan IP fijas, Global Accelerator encaja mejor: cambia de endpoint sin tocar el DNS."
   docs: https://docs.aws.amazon.com/route53/
   ssmNamespaces: [route53, route53domains, route53resolver, route53profiles]
   icon: Arch_Amazon-Route-53_48
@@ -300,6 +389,11 @@
   aliases: [api gateway, apigateway, api rest, api http, websocket]
   leakPatterns: ["API Gateway", "APIGateway"]
   short: "Crea, publica y protege APIs REST, HTTP y WebSocket administradas."
+  # fuente: https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-serverless-service.html
+  # fuente: https://docs.aws.amazon.com/appsync/latest/devguide/aws-appsync-real-time-data.html
+  whenToUse: "Conviene para exponer APIs REST, HTTP o WebSocket, por ejemplo delante de Lambda. Las REST API suman claves de API, throttling por cliente, validación y WAF; las HTTP API son más simples y baratas."
+  whenNotToUse: "Si la API es GraphQL o necesitás suscripciones en tiempo real sobre los datos, AppSync encaja mejor: administra el esquema GraphQL y las conexiones WebSocket de los suscriptores."
   docs: https://docs.aws.amazon.com/apigateway/
   ssmNamespaces: [apigateway, apigatewayv2, apigatewaymanagementapi]
   icon: Arch_Amazon-API-Gateway_48
@@ -311,6 +405,10 @@
   aliases: [alb, balanceador, load balancer, elb, capa 7]
   leakPatterns: ["ALB", "Application Load Balancer"]
   short: "Balanceador de carga de capa 7 (HTTP/HTTPS) con ruteo por contenido."
+  # fuente: https://docs.aws.amazon.com/wellarchitected/2023-10-03/framework/perf_networking_load_balancing_distribute_traffic.html
+  # fuente: https://docs.aws.amazon.com/eks/latest/best-practices/load-balancing.html
+  whenToUse: "Conviene para cargas HTTP/HTTPS (web, microservicios, contenedores) que necesitan ruteo por contenido, como por ruta o encabezado, terminación TLS y repartir pedidos entre varios destinos."
+  whenNotToUse: "Para tráfico TCP o UDP que no es HTTP, cuando hay que preservar la IP de origen o los clientes necesitan IP estáticas, encaja mejor un Network Load Balancer."
   docs: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html
   ssmNamespaces: [elb]
   icon: Res_Elastic-Load-Balancing_Application-Load-Balancer_48
@@ -322,6 +420,10 @@
   aliases: [nlb, balanceador, load balancer, elb, capa 4, tcp, udp]
   leakPatterns: ["NLB", "Network Load Balancer"]
   short: "Balanceador de carga de capa 4 (TCP/UDP/TLS) de alto rendimiento."
+  # fuente: https://docs.aws.amazon.com/wellarchitected/2023-10-03/framework/perf_networking_load_balancing_distribute_traffic.html
+  # fuente: https://docs.aws.amazon.com/eks/latest/best-practices/load-balancing.html
+  whenToUse: "Conviene para tráfico TCP/UDP de alto rendimiento y baja latencia (juegos, streaming, IoT), cuando hay que preservar la IP del cliente o los clientes necesitan IP estáticas."
+  whenNotToUse: "Si la carga es HTTP/HTTPS y necesitás ruteo por ruta o por encabezados, encaja mejor un Application Load Balancer, que trabaja en capa 7."
   docs: https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html
   ssmNamespaces: [elb]
   icon: Res_Elastic-Load-Balancing_Network-Load-Balancer_48
@@ -332,6 +434,10 @@
   aliases: [global accelerator, ip estáticas, anycast]
   leakPatterns: ["Global Accelerator"]
   short: "Direcciones IP estáticas que dirigen el tráfico por la red global de AWS hacia el endpoint más adecuado."
+  # fuente: https://aws.amazon.com/compare/cloudfront-and-global-accelerator/
+  # fuente: https://aws.amazon.com/global-accelerator/faqs/
+  whenToUse: "Conviene para apps globales de juegos, IoT o voz sobre IP: da IP estáticas anycast, lleva el tráfico por la red de AWS y hace failover entre regiones sin depender del caché DNS."
+  whenNotToUse: "No cachea contenido: para acelerar un sitio web, servir contenido estático o distribuir video, encaja mejor CloudFront. Cobra una tarifa fija por hora además de la transferencia."
   docs: https://docs.aws.amazon.com/global-accelerator/
   ssmNamespaces: [globalaccelerator]
   icon: Arch_AWS-Global-Accelerator_48
@@ -342,6 +448,10 @@
   aliases: [direct connect, conexión dedicada, enlace privado]
   leakPatterns: ["Direct Connect", "DirectConnect"]
   short: "Conexión de red dedicada y privada entre instalaciones propias y AWS."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-networking-and-content-delivery-service.html
+  # fuente: https://docs.aws.amazon.com/whitepapers/latest/amazon-emr-migration-guide/data-migration.html
+  whenToUse: "Cuando necesitás un rendimiento de red más consistente que el de internet entre tu centro de datos y AWS, o transferir grandes volúmenes de datos de forma continua."
+  whenNotToUse: "Si la necesidad es inmediata, con ancho de banda bajo o moderado y tolerancia a la variabilidad de internet, alcanza con una VPN Site-to-Site cifrada sobre internet."
   docs: https://docs.aws.amazon.com/directconnect/
   ssmNamespaces: [directconnect]
   icon: Arch_AWS-Direct-Connect_48
@@ -352,6 +462,11 @@
   aliases: [transit gateway, tgw, hub de redes]
   leakPatterns: ["Transit Gateway", "TGW"]
   short: "Hub central que interconecta VPCs y redes propias."
+  # fuente: https://docs.aws.amazon.com/whitepapers/latest/building-scalable-secure-multi-vpc-network-infrastructure/vpc-peering.html
+  # fuente: https://docs.aws.amazon.com/whitepapers/latest/building-scalable-secure-multi-vpc-network-infrastructure/transit-vpc-solution.html
+  # fuente: https://docs.aws.amazon.com/prescriptive-guidance/latest/secure-outbound-network-traffic/vpc-region-communication.html
+  whenToUse: "Conviene cuando hay muchas VPCs y redes propias que interconectar: actúa como hub central con ruteo transitivo, en lugar de una malla de conexiones punto a punto difícil de gestionar."
+  whenNotToUse: "Para conectar pocas VPCs (AWS sugiere menos de 10), alcanza con VPC peering: es punto a punto, no tiene cargo por conexión y evita el salto extra del hub."
   docs: https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html
   ssmNamespaces: [transitgateway]
   icon: Arch_AWS-Transit-Gateway_48
@@ -363,6 +478,10 @@
   aliases: [gateway endpoint, vpc endpoint, endpoint de vpc, acceso privado]
   leakPatterns: ["gateway endpoint", "endpoint de gateway", "endpoint de tipo gateway"]
   short: "Ruta privada, sin cargo adicional, desde las subredes de una VPC hacia S3 o DynamoDB, agregada en las tablas de ruteo."
+  # fuente: https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html
+  # fuente: https://repost.aws/knowledge-center/vpc-reduce-nat-gateway-transfer-costs
+  whenToUse: "Conviene cuando recursos de la VPC acceden a S3 o DynamoDB en la misma región: evita pasar por un NAT gateway o internet gateway y no tiene cargo adicional."
+  whenNotToUse: "No permite el acceso desde redes on-premises, desde VPCs pareadas de otra región ni a través de un Transit Gateway: para esos casos hace falta un interface endpoint (PrivateLink)."
   docs: https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html
   ssmNamespaces: [vpc]
   icon: Res_Amazon-VPC_Endpoints_48
@@ -374,6 +493,11 @@
   aliases: [interface endpoint, privatelink, vpc endpoint, endpoint de vpc, acceso privado]
   leakPatterns: ["interface endpoint", "endpoint de interfaz", "endpoint de tipo interfaz", "PrivateLink"]
   short: "Interfaces de red con IP privada en las subredes de una VPC para llegar a servicios de AWS sin salir a internet; cobra por hora y por GB."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-networking-and-content-delivery-service.html
+  # fuente: https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html
+  # fuente: https://repost.aws/knowledge-center/vpc-reduce-nat-gateway-transfer-costs
+  whenToUse: "Cuando recursos de subredes privadas tienen que llamar a servicios de AWS por una conexión privada, sin salir a internet, o hay que llegar a ellos desde on-premises o desde otra región."
+  whenNotToUse: "Para llegar a S3 o DynamoDB desde la misma VPC y región, un gateway endpoint resuelve lo mismo sin cargo por hora ni por GB."
   docs: https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-access-aws-services.html
   ssmNamespaces: [privatelink]
   icon: Arch_AWS-PrivateLink_48
@@ -385,6 +509,11 @@
   aliases: [nat gateway, nat, salida a internet]
   leakPatterns: ["NAT gateway", "NAT"]
   short: "Permite que recursos de subredes privadas inicien conexiones hacia afuera de la VPC sin recibir conexiones entrantes; cobra por hora y por GB."
+  # fuente: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html
+  # fuente: https://repost.aws/knowledge-center/vpc-reduce-nat-gateway-transfer-costs
+  # fuente: https://aws.amazon.com/vpc/pricing/
+  whenToUse: "Cuando instancias de subredes privadas necesitan salir a internet (por ejemplo, para descargar actualizaciones) sin aceptar conexiones entrantes desde afuera."
+  whenNotToUse: "Si la mayor parte del tráfico va a S3 o DynamoDB en la misma región, un gateway endpoint evita los cargos por hora y por procesamiento de datos del NAT."
   docs: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html
   ssmNamespaces: [vpc]
   icon: Res_Amazon-VPC_NAT-Gateway_48
@@ -396,6 +525,10 @@
   aliases: [internet gateway, igw, salida a internet]
   leakPatterns: ["Internet gateway", "IGW"]
   short: "Conecta una VPC con internet: habilita tráfico entrante y saliente para las subredes públicas."
+  # fuente: https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html
+  # fuente: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html
+  whenToUse: "Cuando recursos de una subred pública, como un balanceador o un servidor web con IP pública, tienen que recibir y enviar tráfico desde y hacia internet."
+  whenNotToUse: "Si los recursos de subredes privadas solo necesitan iniciar conexiones salientes sin aceptar entrantes, se usa un NAT gateway (que a su vez sale por el internet gateway)."
   docs: https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html
   ssmNamespaces: [vpc]
   icon: Res_Amazon-VPC_Internet-Gateway_48
@@ -409,6 +542,11 @@
   aliases: [sqs, cola, colas de mensajes, queue]
   leakPatterns: ["SQS", "Simple Queue Service"]
   short: "Colas de mensajes administradas para desacoplar productores y consumidores."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/sns-or-sqs-or-eventbridge.html
+  # fuente: https://aws.amazon.com/compare/sns-and-sqs/
+  # fuente: https://aws.amazon.com/sqs/faqs/
+  whenToUse: "Conviene para desacoplar microservicios, armar colas de trabajo o amortiguar picos: los mensajes persisten hasta que un consumidor los procesa. Las colas FIFO garantizan el orden."
+  whenNotToUse: "Si el mismo mensaje tiene que llegar a varios consumidores a la vez, una cola sola no alcanza: SNS hace el fan-out (y puede publicar en varias colas). Para migrar un broker existente, Amazon MQ."
   docs: https://docs.aws.amazon.com/sqs/
   ssmNamespaces: [sqs]
   icon: Arch_Amazon-Simple-Queue-Service_48
@@ -420,6 +558,11 @@
   aliases: [sns, pub/sub, notificaciones, tópicos]
   leakPatterns: ["SNS", "Simple Notification Service"]
   short: "Mensajería pub/sub: publica un mensaje en un tópico y lo envía a todos sus suscriptores."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/sns-or-sqs-or-eventbridge.html
+  # fuente: https://aws.amazon.com/compare/sns-and-sqs/
+  # fuente: https://aws.amazon.com/eventbridge/faqs/
+  whenToUse: "Conviene para el fan-out: un mensaje publicado llega a muchos suscriptores (Lambda, SQS, HTTP/S, email, SMS, push). Sirve para alertas y notificaciones."
+  whenNotToUse: "Los mensajes no persisten: si el consumidor tiene que procesarlos a su ritmo o tolerar estar caído, va una cola SQS. Para rutear eventos de AWS o SaaS por contenido, EventBridge."
   docs: https://docs.aws.amazon.com/sns/
   ssmNamespaces: [sns]
   icon: Arch_Amazon-Simple-Notification-Service_48
@@ -430,6 +573,11 @@
   aliases: [eventbridge, bus de eventos, event bus, scheduler]
   leakPatterns: ["EventBridge", "CloudWatch Events"]
   short: "Bus de eventos serverless que enruta eventos entre servicios según reglas."
+  # fuente: https://aws.amazon.com/eventbridge/faqs/
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/sns-or-sqs-or-eventbridge.html
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/application-integration-on-aws-how-to-choose.html
+  whenToUse: "Conviene para arquitecturas orientadas a eventos que reaccionan a eventos de tus apps, de servicios de AWS o de SaaS, con reglas que filtran por el contenido del evento. Incluye un programador de tareas."
+  whenNotToUse: "No garantiza orden (para eso, SQS FIFO) y los eventos no persisten. Si hay que llegar a miles o millones de endpoints, o a SMS y email, encaja mejor SNS."
   docs: https://docs.aws.amazon.com/eventbridge/
   ssmNamespaces: [eventbridge, events, pipes, scheduler]
   icon: Arch_Amazon-EventBridge_48
@@ -440,6 +588,10 @@
   aliases: [step functions, máquina de estados, workflow, orquestación]
   leakPatterns: ["Step Functions", "Step Function"]
   short: "Orquesta flujos de trabajo de varios pasos como máquinas de estado."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/application-integration-on-aws-how-to-choose.html
+  # fuente: https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html
+  whenToUse: "Conviene para coordinar varios pasos dependientes con ramas, pasos en paralelo, reintentos y manejo de errores, como procesar un pago o esperar una aprobación humana."
+  whenNotToUse: "Si solo hay que pasar mensajes entre dos componentes de forma asíncrona, sin coordinar pasos, alcanza con una cola SQS. Los flujos Express pueden ejecutarse más de una vez."
   docs: https://docs.aws.amazon.com/step-functions/
   ssmNamespaces: [stepfunctions]
   icon: Arch_AWS-Step-Functions_48
@@ -450,6 +602,10 @@
   aliases: [amazon mq, activemq, rabbitmq, broker]
   leakPatterns: ["Amazon MQ"]
   short: "Brokers de mensajes administrados para Apache ActiveMQ y RabbitMQ."
+  # fuente: https://aws.amazon.com/sqs/faqs/
+  # fuente: https://aws.amazon.com/compare/mq-and-sqs/
+  whenToUse: "Conviene para migrar aplicaciones que ya usan un broker con APIs y protocolos estándar (ActiveMQ o RabbitMQ) sin reescribir el código de mensajería."
+  whenNotToUse: "Para aplicaciones nuevas en la nube, AWS recomienda SQS y SNS: son servicios de colas y tópicos totalmente administrados, más livianos y con APIs simples."
   docs: https://docs.aws.amazon.com/amazon-mq/
   ssmNamespaces: [mq]
   icon: Arch_Amazon-MQ_48
@@ -460,6 +616,11 @@
   aliases: [appsync, graphql]
   leakPatterns: ["AppSync"]
   short: "APIs GraphQL administradas, con suscripciones en tiempo real."
+  # fuente: https://docs.aws.amazon.com/appsync/latest/devguide/attaching-a-data-source.html
+  # fuente: https://docs.aws.amazon.com/appsync/latest/devguide/aws-appsync-real-time-data.html
+  # fuente: https://aws.amazon.com/blogs/compute/serverless-strategies-for-streaming-llm-responses/
+  whenToUse: "Conviene para APIs GraphQL que juntan datos de varias fuentes (DynamoDB, Lambda, HTTP) en un solo endpoint, y cuando los clientes necesitan actualizaciones en tiempo real con suscripciones."
+  whenNotToUse: "Si la API no usa GraphQL, sumarlo puede ser complejidad de más: API Gateway encaja mejor para APIs REST o HTTP. Los resolvers tienen un límite de 30 segundos."
   docs: https://docs.aws.amazon.com/appsync/
   ssmNamespaces: [appsync]
   icon: Arch_AWS-AppSync_48
@@ -473,6 +634,11 @@
   aliases: [iam, roles, políticas, permisos]
   leakPatterns: ["IAM", "Identity and Access Management"]
   short: "Controla quién puede acceder a qué recursos de AWS mediante identidades y políticas."
+  # fuente: https://aws.amazon.com/iam/resources/best-practices/
+  # fuente: https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction_identity-management.html
+  # fuente: https://docs.aws.amazon.com/wellarchitected/2025-02-25/framework/sec_identities_unique.html
+  whenToUse: "Siempre que haya que definir qué puede hacer cada identidad en AWS: políticas de mínimo privilegio y roles con credenciales temporales para que EC2, Lambda y otros servicios accedan a recursos."
+  whenNotToUse: "Para dar acceso a personas no conviene crear usuarios IAM con claves de largo plazo: AWS recomienda IAM Identity Center. Para los usuarios finales de una app, Cognito."
   docs: https://docs.aws.amazon.com/iam/
   ssmNamespaces: [iam]
   icon: Arch_AWS-Identity-and-Access-Management_48
@@ -483,6 +649,11 @@
   aliases: [cognito, login, usuarios, autenticación]
   leakPatterns: ["Cognito"]
   short: "Registro, inicio de sesión y control de acceso para usuarios de aplicaciones web y móviles."
+  # fuente: https://docs.aws.amazon.com/cognito/latest/developerguide/what-is-amazon-cognito.html
+  # fuente: https://aws.amazon.com/iam/identity-center/faqs/
+  # fuente: https://aws.amazon.com/iam/resources/best-practices/
+  whenToUse: "Cuando una app web o móvil necesita registro, inicio de sesión y tokens para sus propios usuarios, incluido el ingreso con Google, Apple, Facebook o proveedores SAML/OIDC."
+  whenNotToUse: "No sirve para que empleados entren a cuentas de AWS: eso es IAM Identity Center, que no admite Cognito como fuente de identidades. Para permisos de cargas de trabajo, roles de IAM."
   docs: https://docs.aws.amazon.com/cognito/
   ssmNamespaces: [cognito-idp, cognito-identity, cognito-sync]
   icon: Arch_Amazon-Cognito_48
@@ -494,6 +665,11 @@
   aliases: [kms, claves, cifrado]
   leakPatterns: ["KMS", "Key Management Service"]
   short: "Crea y controla claves criptográficas para cifrar datos."
+  # fuente: https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html
+  # fuente: https://docs.aws.amazon.com/kms/latest/cryptographic-details/encrypt-operation.html
+  # fuente: https://aws.amazon.com/kms/faqs/
+  whenToUse: "Para cifrar datos en reposo en servicios integrados (EBS, RDS y otros) controlando quién puede usar cada clave, con cada uso registrado en CloudTrail."
+  whenNotToUse: "No guarda secretos: no retiene ni el texto plano ni el cifrado; para credenciales con rotación, Secrets Manager. Su Encrypt directo admite hasta 4 KB; para datos grandes se usa cifrado de sobre."
   docs: https://docs.aws.amazon.com/kms/
   ssmNamespaces: [kms]
   icon: Arch_AWS-Key-Management-Service_48
@@ -504,6 +680,10 @@
   aliases: [secrets manager, secretos, credenciales, rotación]
   leakPatterns: ["Secrets Manager"]
   short: "Guarda, recupera y rota secretos como credenciales de bases de datos y claves de API."
+  # fuente: https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html
+  # fuente: https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html
+  whenToUse: "Para guardar credenciales de bases de datos, claves de API u otros secretos y rotarlos automáticamente (rotación administrada o con una función Lambda), con acceso controlado por IAM."
+  whenNotToUse: "Para configuración que no es secreta (IDs de AMI, URLs, parámetros) conviene Parameter Store de Systems Manager: su nivel estándar no tiene costo extra; Secrets Manager cobra por secreto y por llamada."
   docs: https://docs.aws.amazon.com/secretsmanager/
   ssmNamespaces: [secretsmanager]
   icon: Arch_AWS-Secrets-Manager_48
@@ -514,6 +694,11 @@
   aliases: [acm, certificados, tls, ssl]
   leakPatterns: ["ACM", "Certificate Manager"]
   short: "Emite y administra certificados TLS para servicios de AWS."
+  # fuente: https://docs.aws.amazon.com/acm/latest/userguide/acm-public-certificates.html
+  # fuente: https://docs.aws.amazon.com/acm/latest/userguide/certificate-lifecycle-automation.html
+  # fuente: https://aws.amazon.com/blogs/aws/aws-certificate-manager-introduces-exportable-public-ssl-tls-certificates-to-use-anywhere/
+  whenToUse: "Para servir HTTPS en servicios integrados como ALB, CloudFront o API Gateway: emite certificados públicos sin costo adicional y los renueva y despliega solo."
+  whenNotToUse: "Si el certificado va instalado en una instancia EC2 o un servidor propio, los públicos comunes no sirven: hace falta pedirlo como exportable (con costo) o usar un cliente ACME."
   docs: https://docs.aws.amazon.com/acm/
   ssmNamespaces: [acm]
   icon: Arch_AWS-Certificate-Manager_48
@@ -524,6 +709,11 @@
   aliases: [waf, firewall web, firewall de aplicaciones]
   leakPatterns: ["WAF", "Web Application Firewall"]
   short: "Firewall de aplicaciones web que filtra pedidos HTTP según reglas."
+  # fuente: https://docs.aws.amazon.com/waf/latest/developerguide/what-is-aws-waf.html
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/waf-or-shield.html
+  # fuente: https://aws.amazon.com/compare/network-firewall-and-waf/
+  whenToUse: "Para filtrar pedidos HTTP(S) hacia CloudFront, ALB, API Gateway, AppSync o Cognito: bloquea inyección SQL, XSS y bots, y limita la tasa de pedidos con reglas propias o administradas."
+  whenNotToUse: "No inspecciona tráfico que no sea web: para filtrar tráfico de red de la VPC conviene Network Firewall. Para DDoS de capa de red y transporte, Shield."
   docs: https://docs.aws.amazon.com/waf/
   ssmNamespaces: [waf, waf-regional]
   icon: Arch_AWS-WAF_48
@@ -534,6 +724,11 @@
   aliases: [shield, ddos]
   leakPatterns: ["AWS Shield", "Shield Advanced", "Shield Standard"]
   short: "Protección administrada contra ataques de denegación de servicio distribuidos (DDoS)."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/waf-or-shield.html
+  # fuente: https://docs.aws.amazon.com/waf/latest/developerguide/what-is-aws-waf.html
+  # fuente: https://aws.amazon.com/shield/pricing/
+  whenToUse: "Siempre está: Shield Standard protege sin costo extra contra DDoS comunes de capa 3/4. Advanced suma equipo de respuesta 24/7 y protección de costos para apps críticas o muy expuestas."
+  whenNotToUse: "No filtra exploits web como inyección SQL o XSS: eso es WAF. Advanced tiene cargo adicional y AWS lo sugiere para sitios muy visibles o propensos a DDoS frecuentes."
   docs: https://docs.aws.amazon.com/waf/latest/developerguide/shield-chapter.html
   ssmNamespaces: [shield]
   icon: Arch_AWS-Shield_48
@@ -544,6 +739,11 @@
   aliases: [guardduty, detección de amenazas]
   leakPatterns: ["GuardDuty"]
   short: "Detección de amenazas que analiza continuamente la actividad de cuentas y cargas de trabajo."
+  # fuente: https://docs.aws.amazon.com/guardduty/latest/APIReference/Welcome.html
+  # fuente: https://aws.amazon.com/guardduty/faqs
+  # fuente: https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html
+  whenToUse: "Para detectar actividad maliciosa o no autorizada en cuentas y cargas de trabajo (credenciales expuestas, minería, IPs maliciosas) analizando CloudTrail, VPC Flow Logs y DNS."
+  whenNotToUse: "No bloquea por sí mismo: genera hallazgos, y la respuesta se automatiza con EventBridge y Lambda. Para buscar vulnerabilidades de software conviene Inspector."
   docs: https://docs.aws.amazon.com/guardduty/
   ssmNamespaces: [guardduty]
   icon: Arch_Amazon-GuardDuty_48
@@ -561,6 +761,11 @@
   aliases: [security hub, cspm, hallazgos de seguridad, postura de seguridad, controles de seguridad]
   leakPatterns: ["Security Hub", "SecurityHub"]
   short: "Correlaciona señales de GuardDuty, Inspector, Macie y Security Hub CSPM para priorizar riesgos y exposiciones en varias cuentas."
+  # fuente: https://aws.amazon.com/security-hub/faqs/
+  # fuente: https://docs.aws.amazon.com/securityhub/latest/userguide/exposure-findings.html
+  # fuente: https://aws.amazon.com/detective/faqs/
+  whenToUse: "Para ver en un solo lugar, en una o varias cuentas, los hallazgos de GuardDuty, Inspector, Macie y Security Hub CSPM, y priorizar las exposiciones que surgen al correlacionarlos."
+  whenNotToUse: "No reemplaza a los detectores: sin GuardDuty o Inspector activos no tiene señales que correlacionar. Para investigar la causa raíz de un hallazgo puntual conviene Detective."
   docs: https://docs.aws.amazon.com/securityhub/
   ssmNamespaces: [securityhub]
   icon: Arch_AWS-Security-Hub_48
@@ -571,6 +776,11 @@
   aliases: [inspector, vulnerabilidades, escaneo de vulnerabilidades, cve]
   leakPatterns: ["Amazon Inspector", "AWS Inspector", "Inspector2"]
   short: "Evalúa automáticamente los recursos en busca de vulnerabilidades y genera hallazgos priorizados por severidad."
+  # fuente: https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html
+  # fuente: https://aws.amazon.com/documentation-overview/inspector/
+  # fuente: https://docs.aws.amazon.com/guardduty/latest/APIReference/Welcome.html
+  whenToUse: "Para encontrar vulnerabilidades de software y exposición de red no intencional en instancias EC2, imágenes de ECR y funciones Lambda, con reescaneo cuando se publica un CVE nuevo."
+  whenNotToUse: "No detecta ataques en curso ni actividad maliciosa en la cuenta: para eso conviene GuardDuty."
   docs: https://docs.aws.amazon.com/inspector/
   ssmNamespaces: [inspector2, inspector-scan, inspector]
   icon: Arch_Amazon-Inspector_48
@@ -581,6 +791,11 @@
   aliases: [macie, datos sensibles, pii, datos personales]
   leakPatterns: ["Macie"]
   short: "Descubre, monitorea y protege datos sensibles guardados en Amazon S3."
+  # fuente: https://docs.aws.amazon.com/macie/latest/user/discovery-supported-storage.html
+  # fuente: https://docs.aws.amazon.com/macie/latest/user/discovery-asdd-settings-defaults.html
+  # fuente: https://docs.aws.amazon.com/guardduty/latest/APIReference/Welcome.html
+  whenToUse: "Cuando hay que descubrir y monitorear datos sensibles, como información personal identificable, guardados en buckets de S3, por ejemplo para cumplimiento normativo."
+  whenNotToUse: "Está optimizado para S3: datos de RDS, Aurora o DynamoDB hay que exportarlos a S3 para analizarlos. Para detectar amenazas en la cuenta conviene GuardDuty."
   docs: https://docs.aws.amazon.com/macie/
   ssmNamespaces: [macie]
   icon: Arch_Amazon-Macie_48
@@ -591,6 +806,11 @@
   aliases: [network firewall, firewall de red, ids, ips, detección de intrusiones]
   leakPatterns: ["Network Firewall"]
   short: "Firewall de red administrado y con estado, con detección y prevención de intrusiones para la VPC."
+  # fuente: https://aws.amazon.com/network-firewall/faqs
+  # fuente: https://aws.amazon.com/compare/network-firewall-and-waf/
+  # fuente: https://docs.aws.amazon.com/network-firewall/latest/developerguide/stateful-rule-groups-domain-names.html
+  whenToUse: "Para filtrar el tráfico que entra o sale de la VPC con reglas con estado, listas de dominios permitidos y prevención de intrusiones, por ejemplo para controlar la salida a internet."
+  whenNotToUse: "No está pensado para mitigar DDoS volumétricos: para eso, Shield. Para proteger una app web de inyección SQL o XSS conviene WAF."
   docs: https://docs.aws.amazon.com/network-firewall/
   ssmNamespaces: [network-firewall]
   icon: Arch_AWS-Network-Firewall_48
@@ -601,6 +821,11 @@
   aliases: [identity center, sso, inicio de sesión único, acceso de la fuerza laboral]
   leakPatterns: ["IAM Identity Center", "Identity Center", "AWS SSO", "AWS Single Sign-On"]
   short: "Crea o conecta usuarios de la fuerza laboral y administra en un solo lugar su acceso a cuentas y aplicaciones de AWS."
+  # fuente: https://aws.amazon.com/iam/identity-center/faqs/
+  # fuente: https://docs.aws.amazon.com/singlesignon/latest/userguide/permissionsetsconcept.html
+  # fuente: https://aws.amazon.com/iam/resources/best-practices/
+  whenToUse: "Para que las personas de la organización entren con un único inicio de sesión a varias cuentas de AWS y aplicaciones, con conjuntos de permisos y credenciales temporales."
+  whenNotToUse: "No es para usuarios finales de una aplicación propia: para clientes conviene Cognito. Para dar permisos a cargas de trabajo como EC2 o Lambda se usan roles de IAM."
   docs: https://docs.aws.amazon.com/singlesignon/
   ssmNamespaces: [identity-center, identitystore, sso-oidc]
   icon: Arch_AWS-IAM-Identity-Center_48
@@ -611,6 +836,10 @@
   aliases: [detective, investigación de seguridad, causa raíz]
   leakPatterns: ["Amazon Detective", "AWS Detective"]
   short: "Analiza e investiga hallazgos de seguridad y actividad sospechosa para identificar su causa raíz."
+  # fuente: https://aws.amazon.com/detective/faqs/
+  # fuente: https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html
+  whenToUse: "Cuando ya hay un hallazgo y hace falta investigar su causa raíz: arma un grafo con VPC Flow Logs, CloudTrail y hallazgos de GuardDuty para ver recursos, usuarios y sus interacciones."
+  whenNotToUse: "No es quien detecta: para generar alertas de amenazas conviene GuardDuty, y para reunir y priorizar hallazgos de varios servicios, Security Hub."
   docs: https://docs.aws.amazon.com/detective/
   ssmNamespaces: [detective]
   icon: Arch_Amazon-Detective_48
@@ -623,6 +852,10 @@
   aliases: [bedrock, ia generativa, modelos fundacionales, llm]
   leakPatterns: ["Bedrock"]
   short: "Acceso administrado a modelos fundacionales para construir aplicaciones de IA generativa."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/bedrock-or-sagemaker.html
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/genai-guide.html
+  whenToUse: "Para construir apps y agentes de IA generativa (chatbots, RAG, generación de texto) con modelos fundacionales ya entrenados, sin administrar infraestructura ni tener mucha experiencia en ML."
+  whenNotToUse: "Si hace falta entrenar un modelo propio, controlar la infraestructura de inferencia o usar un modelo que no está disponible en Bedrock, conviene SageMaker AI."
   docs: https://docs.aws.amazon.com/bedrock/
   ssmNamespaces: [bedrock, bedrock-runtime, bedrock-data-automation]
   icon: Arch_Amazon-Bedrock_48
@@ -633,6 +866,10 @@
   aliases: [sagemaker, machine learning, entrenamiento de modelos]
   leakPatterns: ["SageMaker"]
   short: "Plataforma para construir, entrenar y desplegar modelos de aprendizaje automático propios."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/bedrock-or-sagemaker.html
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/ml-guide.html
+  whenToUse: "Para entrenar, ajustar y desplegar modelos de ML propios con control sobre el entrenamiento, los contenedores y el equilibrio entre costo, latencia y rendimiento."
+  whenNotToUse: "Si alcanzan modelos fundacionales por API, Bedrock es más simple. Para tareas concretas como transcribir audio o extraer texto de documentos, los servicios ya entrenados (Transcribe, Textract)."
   docs: https://docs.aws.amazon.com/sagemaker/
   ssmNamespaces: [sagemaker, sagemaker-runtime, sagemaker-featurestore-runtime, sagemaker-metrics]
   icon: Arch_Amazon-SageMaker-AI_48
@@ -643,6 +880,11 @@
   aliases: [rekognition, visión, análisis de imágenes, video]
   leakPatterns: ["Rekognition"]
   short: "Análisis de imágenes y video con modelos ya entrenados."
+  # fuente: https://docs.aws.amazon.com/rekognition/latest/dg/how-it-works.html
+  # fuente: https://docs.aws.amazon.com/textract/latest/dg/how-it-works-detecting.html
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/ml-guide.html
+  whenToUse: "Para sumar análisis de imágenes y video a una app sin experiencia en ML: detectar objetos, escenas, texto en carteles y contenido inapropiado, o comparar rostros."
+  whenNotToUse: "Para extraer texto, formularios o tablas de documentos escaneados conviene Textract: el texto de Rekognition apunta a escenas como carteles o señales. Para un modelo propio, SageMaker AI."
   docs: https://docs.aws.amazon.com/rekognition/
   ssmNamespaces: [rekognition]
   icon: Arch_Amazon-Rekognition_48
@@ -653,6 +895,11 @@
   aliases: [textract, ocr, extracción de documentos]
   leakPatterns: ["Textract"]
   short: "Extrae texto, formularios y tablas de documentos escaneados."
+  # fuente: https://docs.aws.amazon.com/textract/latest/dg/what-is.html
+  # fuente: https://docs.aws.amazon.com/textract/latest/dg/how-it-works-detecting.html
+  # fuente: https://docs.aws.amazon.com/comprehend/latest/dg/what-is.html
+  whenToUse: "Para extraer texto impreso, escritura a mano, formularios y tablas de imágenes y escaneos, por ejemplo para automatizar la carga de datos de facturas, recibos o documentos de identidad."
+  whenNotToUse: "Para leer texto en fotos de escenas (carteles, señales) conviene Rekognition. Si el texto ya es digital y hay que entender su contenido (entidades, sentimiento), Comprehend."
   docs: https://docs.aws.amazon.com/textract/
   ssmNamespaces: [textract]
   icon: Arch_Amazon-Textract_48
@@ -663,6 +910,11 @@
   aliases: [comprehend, nlp, procesamiento de lenguaje natural, sentimiento]
   leakPatterns: ["Amazon Comprehend", "Comprehend Medical"]
   short: "Procesamiento de lenguaje natural para encontrar entidades, frases clave y sentimiento en texto."
+  # fuente: https://docs.aws.amazon.com/comprehend/latest/dg/what-is.html
+  # fuente: https://docs.aws.amazon.com/transcribe/latest/dg/how-it-works.html
+  # fuente: https://docs.aws.amazon.com/textract/latest/dg/what-is.html
+  whenToUse: "Para analizar texto con modelos ya entrenados: detectar entidades, frases clave, idioma, sentimiento o datos personales (PII), en tiempo real o en lotes grandes de documentos."
+  whenNotToUse: "Sus análisis toman texto UTF-8: si la fuente es audio, primero Transcribe; si son documentos escaneados, primero Textract."
   docs: https://docs.aws.amazon.com/comprehend/
   ssmNamespaces: [comprehend]
   icon: Arch_Amazon-Comprehend_48
@@ -673,6 +925,11 @@
   aliases: [transcribe, voz a texto, transcripción]
   leakPatterns: ["Amazon Transcribe"]
   short: "Convierte audio de voz en texto."
+  # fuente: https://docs.aws.amazon.com/transcribe/latest/dg/how-it-works.html
+  # fuente: https://docs.aws.amazon.com/comprehend/latest/dg/what-is.html
+  # fuente: https://docs.aws.amazon.com/textract/latest/dg/what-is.html
+  whenToUse: "Para convertir voz en texto, ya sea de archivos grabados en S3 (por lotes) o de audio en vivo (streaming), con marcas de tiempo y nivel de confianza por palabra."
+  whenNotToUse: "Si el contenido ya es texto o está en documentos escaneados no aplica: para analizar texto conviene Comprehend y para extraerlo de escaneos, Textract."
   docs: https://docs.aws.amazon.com/transcribe/
   ssmNamespaces: [transcribe]
   icon: Arch_Amazon-Transcribe_48
@@ -685,6 +942,10 @@
   aliases: [athena, sql sobre s3, consultas interactivas]
   leakPatterns: ["Athena"]
   short: "Consultas SQL interactivas y serverless sobre datos en S3."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/analytics-on-aws-how-to-choose.html
+  # fuente: https://aws.amazon.com/athena/faqs/
+  whenToUse: "Conviene para consultas SQL ad hoc o esporádicas sobre datos que ya están en S3 (CSV, JSON, Parquet), sin cargarlos ni administrar servidores; se paga por consulta."
+  whenNotToUse: "Si muchos usuarios consultan a la vez o hay que combinar tablas del lago con un data warehouse, Redshift encaja mejor. Para procesar con Spark u otros frameworks a medida, EMR."
   docs: https://docs.aws.amazon.com/athena/
   ssmNamespaces: [athena]
   icon: Arch_Amazon-Athena_48
@@ -695,6 +956,10 @@
   aliases: [glue, etl, catálogo de datos]
   leakPatterns: ["AWS Glue", "Glue Data Catalog", "Glue job", "Glue crawler"]
   short: "Integración de datos serverless: ETL y catálogo de datos."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/analytics-on-aws-how-to-choose.html
+  # fuente: https://docs.aws.amazon.com/whitepapers/latest/building-data-lakes/data-cataloging.html
+  whenToUse: "Conviene para armar pipelines ETL serverless, visuales o con código Spark, que limpian y transforman datos, y para catalogar esquemas que después consultan Athena, EMR o Redshift."
+  whenNotToUse: "Si necesitás frameworks open source como Hive, Trino o Flink con control de las instancias, EMR encaja mejor. Para solo consultar archivos en S3 con SQL, Athena los lee sin cargarlos."
   docs: https://docs.aws.amazon.com/glue/
   ssmNamespaces: [glue]
   icon: Arch_AWS-Glue_48
@@ -705,6 +970,10 @@
   aliases: [kinesis, streams, streaming]
   leakPatterns: ["Kinesis Data Streams", "Kinesis"]
   short: "Streams de datos en tiempo real con retención y relectura por varios consumidores."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/analytics-on-aws-how-to-choose.html
+  # fuente: https://docs.aws.amazon.com/whitepapers/latest/build-modern-data-streaming-analytics-architectures/key-considerations-while-building-streaming-analytics.html
+  whenToUse: "Conviene para capturar datos continuos (clics, logs, telemetría IoT) en tiempo real y que aplicaciones propias los lean y procesen, por ejemplo para dashboards o alertas."
+  whenNotToUse: "Si solo hay que llevar el stream a S3, Redshift u OpenSearch sin escribir consumidores, Data Firehose es más simple. Si el equipo ya usa Apache Kafka, MSK."
   docs: https://docs.aws.amazon.com/streams/latest/dev/introduction.html
   ssmNamespaces: [kinesis]
   icon: Arch_Amazon-Kinesis-Data-Streams_48
@@ -715,6 +984,10 @@
   aliases: [firehose, kinesis firehose, entrega de streams]
   leakPatterns: ["Data Firehose", "Firehose"]
   short: "Entrega datos en streaming a destinos como S3, Redshift u OpenSearch, sin administrar infraestructura."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/analytics-on-aws-how-to-choose.html
+  # fuente: https://docs.aws.amazon.com/whitepapers/latest/build-modern-data-streaming-analytics-architectures/working-with-streaming-data-on-aws.html
+  whenToUse: "Conviene para cargar datos en streaming en S3, Redshift, OpenSearch o endpoints HTTP sin escribir aplicaciones consumidoras; agrupa, comprime y transforma los datos en el camino."
+  whenNotToUse: "Si necesitás aplicaciones propias que lean el stream en tiempo real para procesarlo o reaccionar, Kinesis Data Streams encaja mejor; Firehose está pensado para entregar a destinos."
   docs: https://docs.aws.amazon.com/firehose/
   ssmNamespaces: [firehose]
   icon: Arch_Amazon-Data-Firehose_48
@@ -725,6 +998,9 @@
   aliases: [redshift, data warehouse, almacén de datos]
   leakPatterns: ["Redshift"]
   short: "Data warehouse administrado para análisis SQL sobre grandes volúmenes de datos."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/analytics-on-aws-how-to-choose.html
+  whenToUse: "Conviene para un data warehouse de BI y reportes, con consultas SQL repetidas de muchos usuarios a la vez; la versión serverless cobra solo mientras el warehouse está en uso."
+  whenNotToUse: "Si las consultas son ad hoc o poco frecuentes y los datos ya están en S3, Athena es más simple: no hay que cargar los datos y se paga por consulta."
   docs: https://docs.aws.amazon.com/redshift/
   ssmNamespaces: [redshift, redshift-data, redshift-serverless]
   icon: Arch_Amazon-Redshift_48
@@ -735,6 +1011,10 @@
   aliases: [emr, spark, hadoop, big data]
   leakPatterns: ["EMR", "Elastic MapReduce"]
   short: "Ejecuta frameworks de big data como Apache Spark y Hadoop en clústeres administrados."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/analytics-on-aws-how-to-choose.html
+  # fuente: https://aws.amazon.com/athena/faqs/
+  whenToUse: "Conviene para correr frameworks open source como Spark, Hive, Trino o Flink cuando necesitás elegir tipos de instancia, versiones y configuración del clúster."
+  whenNotToUse: "Para ETL serverless sin administrar clústeres, Glue encaja mejor. Para consultas SQL interactivas sobre S3 sin infraestructura que manejar, Athena."
   docs: https://docs.aws.amazon.com/emr/
   ssmNamespaces: [emr, emr-containers, emr-serverless]
   icon: Arch_Amazon-EMR_48
@@ -745,6 +1025,9 @@
   aliases: [opensearch, elasticsearch, búsqueda, logs]
   leakPatterns: ["OpenSearch"]
   short: "Búsqueda y análisis de logs con clústeres de OpenSearch administrados."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/analytics-on-aws-how-to-choose.html
+  whenToUse: "Conviene para analizar logs (monitorear el rendimiento de aplicaciones, investigar errores, entender el comportamiento de usuarios) y para buscar sobre datos indexados."
+  whenNotToUse: "Si solo hacen falta consultas SQL ocasionales sobre archivos en S3, Athena las resuelve sin clúster y cobra por consulta. Para un data warehouse de reportes, Redshift."
   docs: https://docs.aws.amazon.com/opensearch-service/
   ssmNamespaces: [es, opensearchserverless]
   icon: Arch_Amazon-OpenSearch-Service_48
@@ -756,6 +1039,9 @@
   aliases: [msk, kafka, streaming]
   leakPatterns: ["MSK", "Managed Streaming for Apache Kafka"]
   short: "Apache Kafka administrado para streaming de datos."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/analytics-on-aws-how-to-choose.html
+  whenToUse: "Conviene cuando el equipo ya usa Apache Kafka: corre versiones open source de Kafka, así que las aplicaciones, herramientas y plugins existentes funcionan sin cambios."
+  whenNotToUse: "Si no dependés de Kafka, Kinesis Data Streams sirve para capturar streams en tiempo real y Data Firehose para entregarlos a destinos sin escribir consumidores."
   docs: https://docs.aws.amazon.com/msk/
   ssmNamespaces: [kafka, kafkaconnect]
   icon: Arch_Amazon-Managed-Streaming-for-Apache-Kafka_48
@@ -768,6 +1054,10 @@
   aliases: [cloudwatch, métricas, logs, alarmas, monitoreo]
   leakPatterns: ["CloudWatch"]
   short: "Métricas, logs y alarmas para monitorear recursos y aplicaciones."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/cloudtrail-or-cloudwatch.html
+  # fuente: https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html
+  whenToUse: "Conviene para monitorear la salud y el rendimiento de recursos y aplicaciones: métricas como el uso de CPU o los errores de una función, logs y alarmas que disparan acciones."
+  whenNotToUse: "Para saber quién hizo cada llamada a la API y cuándo (auditoría), CloudTrail. Para seguir un pedido a través de varios servicios, X-Ray."
   docs: https://docs.aws.amazon.com/cloudwatch/
   ssmNamespaces: [cloudwatch, logs]
   icon: Arch_Amazon-CloudWatch_48
@@ -778,6 +1068,10 @@
   aliases: [cloudtrail, auditoría, registro de llamadas a la api]
   leakPatterns: ["CloudTrail"]
   short: "Registra la actividad de usuarios y llamadas a la API de la cuenta para auditoría."
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/cloudtrail-or-cloudwatch.html
+  # fuente: https://docs.aws.amazon.com/whitepapers/latest/develop-deploy-dotnet-apps-on-aws/auditability-and-change-tracking.html
+  whenToUse: "Conviene para auditoría y seguridad: registra quién hizo cada llamada a la API, cuándo, desde dónde y sobre qué recurso, ya sea desde la consola, la CLI o los SDK."
+  whenNotToUse: "Para métricas de rendimiento, logs de aplicación y alarmas, CloudWatch. Para ver la configuración de los recursos y evaluar si cumple reglas, AWS Config."
   docs: https://docs.aws.amazon.com/cloudtrail/
   ssmNamespaces: [cloudtrail, cloudtrail-data]
   icon: Arch_AWS-CloudTrail_48
@@ -788,6 +1082,11 @@
   aliases: [config, cumplimiento, inventario de recursos]
   leakPatterns: ["AWS Config", "Config rules", "Config rule", "reglas de Config"]
   short: "Registra la configuración de los recursos y evalúa su cumplimiento con reglas."
+  # fuente: https://docs.aws.amazon.com/whitepapers/latest/develop-deploy-dotnet-apps-on-aws/auditability-and-change-tracking.html
+  # fuente: https://docs.aws.amazon.com/whitepapers/latest/classic-intrusion-analysis-frameworks-for-aws-environments/control-name-descriptions.html
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/cloudtrail-or-cloudwatch.html
+  whenToUse: "Conviene para tener el historial de configuración de los recursos y sus relaciones, y evaluar automáticamente si cumplen las configuraciones deseadas."
+  whenNotToUse: "Para saber qué usuario o rol hizo una llamada a la API, CloudTrail. Para métricas de rendimiento y alarmas, CloudWatch."
   docs: https://docs.aws.amazon.com/config/
   ssmNamespaces: [config]
   icon: Arch_AWS-Config_48
@@ -798,6 +1097,10 @@
   aliases: [systems manager, ssm, parameter store, session manager, patch manager]
   leakPatterns: ["Systems Manager", "SSM", "Parameter Store", "Session Manager", "Patch Manager"]
   short: "Administra y opera instancias y otros recursos: parches, acceso remoto y parámetros de configuración."
+  # fuente: https://docs.aws.amazon.com/whitepapers/latest/aws-systems-manager-operational-capabilities/node-management.html
+  # fuente: https://docs.aws.amazon.com/secretsmanager/latest/userguide/integrating_parameterstore.html
+  whenToUse: "Conviene para operar flotas de instancias EC2 o servidores propios: aplicar parches, relevar inventario, configurar el sistema operativo a escala y guardar parámetros de configuración."
+  whenNotToUse: "Para secretos que necesitan rotación automática, como credenciales de base de datos, Secrets Manager: Parameter Store no rota secretos por sí solo."
   docs: https://docs.aws.amazon.com/systems-manager/
   ssmNamespaces: [ssm]
   icon: Arch_AWS-Systems-Manager_48
@@ -808,6 +1111,10 @@
   aliases: [cloudformation, infraestructura como código, iac, plantillas]
   leakPatterns: ["CloudFormation"]
   short: "Infraestructura como código: crea y actualiza recursos a partir de plantillas."
+  # fuente: https://docs.aws.amazon.com/whitepapers/latest/overview-deployment-options/aws-cloudformation.html
+  # fuente: https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/Welcome.html
+  whenToUse: "Conviene para crear y actualizar infraestructura de forma repetible desde plantillas YAML o JSON versionadas, manejando un conjunto de recursos como una sola pila."
+  whenNotToUse: "No escala ni monitorea la aplicación por sí sola: para métricas, CloudWatch. Para desplegar versiones nuevas del código sobre esa infraestructura, suele combinarse con CodeDeploy."
   docs: https://docs.aws.amazon.com/cloudformation/
   ssmNamespaces: [cloudformation]
   icon: Arch_AWS-CloudFormation_48
@@ -818,6 +1125,10 @@
   aliases: [organizations, multicuenta, varias cuentas, scp]
   leakPatterns: ["AWS Organizations", "Service Control Policy", "Service Control Policies", "SCP", "SCPs"]
   short: "Administra de forma centralizada varias cuentas de AWS agrupadas en una organización."
+  # fuente: https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture/organizations-security.html
+  # fuente: https://aws.amazon.com/controltower/faqs/
+  whenToUse: "Conviene con varias cuentas de AWS: agruparlas en unidades organizativas, centralizar la facturación y fijar límites de permisos (SCP) para cuentas o grupos de cuentas."
+  whenNotToUse: "Las SCP no otorgan permisos, solo fijan el máximo: para dar acceso dentro de una cuenta hacen falta políticas de IAM. Para una landing zone con controles ya armados, Control Tower."
   docs: https://docs.aws.amazon.com/organizations/
   ssmNamespaces: [organizations]
   icon: Arch_AWS-Organizations_48
@@ -828,6 +1139,11 @@
   aliases: [control tower, landing zone gobernada, gobierno multicuenta, fábrica de cuentas]
   leakPatterns: ["AWS Control Tower", "Control Tower", "Account Factory"]
   short: "Arma y gobierna un entorno de varias cuentas (landing zone) con buenas prácticas y controles."
+  # fuente: https://docs.aws.amazon.com/accounts/latest/reference/when-to-use-control-tower.html
+  # fuente: https://docs.aws.amazon.com/whitepapers/latest/aws-overview/management-governance.html
+  # fuente: https://aws.amazon.com/controltower/faqs/
+  whenToUse: "Conviene para montar rápido un entorno multicuenta seguro (landing zone) con buenas prácticas y controles preventivos y detectivos, y crear cuentas nuevas ya alineadas con las políticas centrales."
+  whenNotToUse: "Está pensado para entornos de varias cuentas y se apoya en Organizations; si solo hace falta agrupar cuentas y aplicar políticas propias, Organizations es la base."
   docs: https://docs.aws.amazon.com/controltower/
   # TODO(verificar): namespace en /aws/service/global-infrastructure/services; la doc oficial de SSM
   # solo muestra una lista truncada. Completar con el próximo snapshot de catalog-sync (ADR-0011).
@@ -840,6 +1156,10 @@
   aliases: [resource access manager, compartir recursos, recursos compartidos entre cuentas]
   leakPatterns: ["Resource Access Manager", "AWS RAM"]
   short: "Comparte recursos entre cuentas de AWS o con toda la organización."
+  # fuente: https://docs.aws.amazon.com/ram/latest/userguide/what-is.html
+  # fuente: https://aws.amazon.com/ram/faqs/
+  whenToUse: "Conviene para crear un recurso una sola vez y compartirlo con otras cuentas, unidades organizativas o toda la organización, sin tener que aprovisionarlo en cada cuenta."
+  whenNotToUse: "Solo comparte los tipos de recurso compatibles. Y no reemplaza a IAM: el acceso a lo compartido dentro de la cuenta que lo recibe se controla con políticas de IAM."
   docs: https://docs.aws.amazon.com/ram/
   # TODO(verificar): namespace en /aws/service/global-infrastructure/services; la doc oficial de SSM
   # solo muestra una lista truncada. Completar con el próximo snapshot de catalog-sync (ADR-0011).
@@ -854,6 +1174,10 @@
   aliases: [codepipeline, ci/cd, pipeline, entrega continua]
   leakPatterns: ["CodePipeline"]
   short: "Automatiza las etapas de un pipeline de entrega continua."
+  # fuente: https://docs.aws.amazon.com/whitepapers/latest/introduction-devops-aws/aws-codepipeline.html
+  # fuente: https://docs.aws.amazon.com/codepipeline/latest/userguide/best-practices.html
+  whenToUse: "Conviene para modelar y automatizar todo el proceso de entrega (fuente, compilación, pruebas y despliegue) y que cada cambio de código pase por los mismos controles."
+  whenNotToUse: "Orquesta etapas que ejecutan otros servicios: la compilación y las pruebas las hace, por ejemplo, CodeBuild, y el despliegue a instancias, CodeDeploy."
   docs: https://docs.aws.amazon.com/codepipeline/
   ssmNamespaces: [codepipeline]
   icon: Arch_AWS-CodePipeline_48
@@ -864,6 +1188,11 @@
   aliases: [codebuild, compilación, integración continua, build]
   leakPatterns: ["CodeBuild"]
   short: "Compila código, corre pruebas y genera artefactos en entornos administrados."
+  # fuente: https://docs.aws.amazon.com/codebuild/latest/APIReference/Welcome.html
+  # fuente: https://docs.aws.amazon.com/codepipeline/latest/userguide/best-practices.html
+  # fuente: https://docs.aws.amazon.com/codedeploy/latest/userguide/welcome.html
+  whenToUse: "Conviene para compilar código, correr pruebas unitarias y generar artefactos sin montar ni mantener servidores de build; escala con la demanda y se paga por minuto de compilación."
+  whenNotToUse: "Para encadenar fuente, compilación y despliegue en un flujo de entrega, CodePipeline. Para despliegues blue/green en EC2, Lambda o ECS, CodeDeploy."
   docs: https://docs.aws.amazon.com/codebuild/
   ssmNamespaces: [codebuild]
   icon: Arch_AWS-CodeBuild_48
@@ -874,6 +1203,10 @@
   aliases: [codedeploy, despliegue, blue/green]
   leakPatterns: ["CodeDeploy"]
   short: "Automatiza despliegues de aplicaciones en EC2, servidores propios, Lambda y ECS."
+  # fuente: https://docs.aws.amazon.com/codedeploy/latest/userguide/welcome.html
+  # fuente: https://docs.aws.amazon.com/whitepapers/latest/overview-deployment-options/aws-cloudformation.html
+  whenToUse: "Conviene para automatizar despliegues en EC2, servidores propios, Lambda o ECS, incluidos blue/green que levantan la versión nueva junto a la anterior y facilitan volver atrás."
+  whenNotToUse: "Despliega versiones de la aplicación, no define la infraestructura: para crear redes, roles y demás recursos desde plantillas, CloudFormation. Para orquestar todo el flujo, CodePipeline."
   docs: https://docs.aws.amazon.com/codedeploy/
   ssmNamespaces: [codedeploy]
   icon: Arch_AWS-CodeDeploy_48
@@ -884,6 +1217,11 @@
   aliases: [x-ray, xray, trazas, tracing distribuido]
   leakPatterns: ["X-Ray", "XRay"]
   short: "Trazas distribuidas para seguir un pedido a través de los servicios de una aplicación."
+  # fuente: https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html
+  # fuente: https://docs.aws.amazon.com/xray/latest/devguide/xray-sdk-migration.html
+  # fuente: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/cloudtrail-or-cloudwatch.html
+  whenToUse: "Conviene para seguir un pedido a través de microservicios, bases de datos y APIs, y ver en un mapa de trazas dónde están los cuellos de botella o los picos de latencia."
+  whenNotToUse: "Para métricas y alarmas de recursos, CloudWatch. Para instrumentar código nuevo, AWS recomienda OpenTelemetry: los SDK y el daemon de X-Ray están en modo mantenimiento."
   docs: https://docs.aws.amazon.com/xray/
   ssmNamespaces: [xray]
   icon: Arch_AWS-X-Ray_48
@@ -899,6 +1237,10 @@
   category: concept-global-infrastructure
   leakPatterns: ["Región de AWS", "AWS Region"]
   short: "Área geográfica separada de las demás, formada por varias zonas de disponibilidad aisladas entre sí."
+  # fuente: https://docs.aws.amazon.com/wellarchitected/latest/framework/cost07-bp02.html
+  # fuente: https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions-availability-zones.html
+  whenToUse: "Al elegir dónde desplegar: primero cumplimiento y residencia de datos, después cercanía a los usuarios (latencia), servicios disponibles y precio, que varía entre regiones."
+  whenNotToUse: "Conviene evitar desplegar en varias regiones sin una necesidad clara de negocio, resiliencia o cumplimiento. Además, AWS no replica recursos entre regiones automáticamente."
   docs: https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions-availability-zones.html
   glyph: region
   status: active
@@ -909,6 +1251,9 @@
   category: concept-global-infrastructure
   leakPatterns: ["Zona de disponibilidad", "Availability Zone"]
   short: "Uno o más centros de datos con energía, red y conectividad redundantes, dentro de una región."
+  # fuente: https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions-availability-zones.html
+  whenToUse: "Al diseñar para fallas: desplegar la aplicación en varias zonas de la región la mantiene disponible aunque una zona falle, porque están físicamente separadas."
+  whenNotToUse: "Qué evitar: poner todos los recursos en una sola zona. Si esa zona sufre una falla, ninguno de esos recursos queda disponible."
   docs: https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions-availability-zones.html
   glyph: availability-zone
   status: active
@@ -919,6 +1264,9 @@
   category: concept-global-infrastructure
   leakPatterns: ["Ubicación de borde", "Edge location"]
   short: "Centro de datos de la red de distribución que guarda copias en caché cerca de los usuarios para responder más rápido."
+  # fuente: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html
+  whenToUse: "Al servir contenido a usuarios dispersos: CloudFront responde desde la ubicación de borde más cercana en latencia y guarda en caché los objetos para las próximas solicitudes."
+  whenNotToUse: "No reemplaza al origen: si el objeto no está en caché, o la solicitud es dinámica o de escritura (PUT, POST), CloudFront la reenvía al servidor de origen."
   docs: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html
   glyph: edge-location
   status: active
@@ -929,6 +1277,9 @@
   category: concept-cloud-economics
   leakPatterns: ["Pago por uso", "Pay-as-you-go"]
   short: "Pagás cada servicio solo por lo que usás y mientras lo usás, sin contratos de largo plazo."
+  # fuente: https://docs.aws.amazon.com/whitepapers/latest/how-aws-pricing-works/key-principles.html
+  whenToUse: "Cuando el uso es variable o incierto: el cómputo se paga por hora o por segundo desde que se lanza un recurso hasta que se detiene, sin compromisos ni pagos por adelantado."
+  whenNotToUse: "Con un uso constante y previsible, Savings Plans o las reservas dan precios más bajos a cambio de un compromiso de 1 o 3 años. Y lo que queda encendido sin usar también se paga."
   docs: https://docs.aws.amazon.com/whitepapers/latest/how-aws-pricing-works/key-principles.html
   glyph: pay-as-you-go
   status: active
@@ -939,6 +1290,10 @@
   category: concept-cloud-economics
   leakPatterns: ["Economías de escala", "Economies of scale"]
   short: "Al juntar el uso de cientos de miles de clientes, AWS logra costos variables más bajos que los de hacerlo por cuenta propia."
+  # fuente: https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html
+  # fuente: https://docs.aws.amazon.com/whitepapers/latest/how-aws-pricing-works/key-principles.html
+  whenToUse: "Al comparar la nube con tener centros de datos propios: como AWS junta el uso de cientos de miles de clientes, logra costos variables y precios de pago por uso más bajos."
+  whenNotToUse: "No abarata por sí sola un mal uso: los recursos encendidos se pagan aunque estén ociosos. Apagar las instancias que no se usan baja mucho el costo."
   docs: https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html
   glyph: global-network
   status: active
@@ -949,6 +1304,10 @@
   category: concept-cloud-economics
   leakPatterns: ["Savings Plans"]
   short: "Modelo de precios con descuento a cambio de comprometerse a un gasto por hora constante durante 1 o 3 años."
+  # fuente: https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html
+  # fuente: https://docs.aws.amazon.com/wellarchitected/latest/financial-services-industry-lens/fsicost08.html
+  whenToUse: "Cuando hay un uso de cómputo sostenido (EC2, Fargate, Lambda o SageMaker AI) que se puede comprometer por hora durante 1 o 3 años a cambio de precios más bajos que On-Demand."
+  whenNotToUse: "Conviene no comprometer más que el uso sostenido: los entornos de desarrollo y prueba o las cargas variables suelen quedar mejor en On-Demand para no pagar compromiso sin usar."
   docs: https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html
   glyph: savings
   status: active
@@ -959,6 +1318,9 @@
   category: concept-cloud-principles
   leakPatterns: ["Elasticidad", "Elasticity"]
   short: "Usar tanta o tan poca capacidad como haga falta, sumándola o sacándola con pocos minutos de aviso."
+  # fuente: https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html
+  whenToUse: "Cuando la demanda sube y baja: se puede usar tanta o tan poca capacidad como haga falta y ajustarla con pocos minutos de aviso, en lugar de adivinar la capacidad de antemano."
+  whenNotToUse: "Qué evitar: fijar la capacidad antes de desplegar. Suele terminar en recursos caros ociosos o en capacidad insuficiente cuando crece la demanda."
   docs: https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html
   glyph: elasticity
   status: active
@@ -969,6 +1331,9 @@
   category: concept-cloud-principles
   leakPatterns: ["Alta disponibilidad", "High availability"]
   short: "Que una carga de trabajo esté disponible para usarse el mayor porcentaje de tiempo posible."
+  # fuente: https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/availability.html
+  whenToUse: "Cuando las interrupciones afectan a los usuarios: se fija una meta (por ejemplo 99,95 % para comercio online) y se usan componentes redundantes, como recursos en varias zonas de disponibilidad."
+  whenNotToUse: "Más disponibilidad cuesta más y exige más pruebas y automatización. Conviene definir la necesidad real: un proceso batch suele tolerar metas más bajas, como 99 %."
   docs: https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/availability.html
   glyph: high-availability
   status: active
@@ -979,6 +1344,9 @@
   category: concept-security-compliance
   leakPatterns: ["Modelo de responsabilidad compartida", "Shared Responsibility Model"]
   short: "AWS se ocupa de la seguridad de la nube y el cliente, de la seguridad de lo que pone en la nube."
+  # fuente: https://aws.amazon.com/compliance/shared-responsibility-model/
+  whenToUse: "Al elegir servicios: AWS protege la infraestructura (hardware, red, instalaciones) y el cliente lo que pone en ella; cuanto más administrado es el servicio, menos configura el cliente."
+  whenNotToUse: "Qué evitar: suponer que AWS cuida todo. En EC2 el cliente parchea el sistema operativo y configura los grupos de seguridad; en S3 o DynamoDB sigue a cargo de sus datos y permisos."
   docs: https://aws.amazon.com/compliance/shared-responsibility-model/
   glyph: shared-responsibility
   status: active
@@ -989,6 +1357,9 @@
   category: concept-security-compliance
   leakPatterns: ["Privilegio mínimo", "Least privilege"]
   short: "Dar solo los permisos necesarios para hacer cada tarea, y nada más."
+  # fuente: https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies.html
+  whenToUse: "Siempre que se crean políticas de IAM: definir qué necesita hacer cada usuario o rol y permitir solo eso, sumando permisos a medida que hagan falta."
+  whenNotToUse: "Qué evitar: arrancar con permisos amplios (comodines * o políticas administradas genéricas) y recortarlos después. IAM Access Analyzer ayuda a generar políticas según el uso real."
   docs: https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html
   glyph: security
   status: active
