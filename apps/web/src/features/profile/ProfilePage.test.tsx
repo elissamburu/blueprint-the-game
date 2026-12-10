@@ -86,11 +86,8 @@ describe("profile", () => {
     expect(bar.getAttribute("aria-valuemax")).toBe("5000");
     expect(bar.getAttribute("aria-valuenow")).toBe("1840");
     expect(bar.getAttribute("aria-valuetext")).toBe("1.840 de 5.000 XP");
-    // Only the rank: no "Nv. N", badges, mastery, album nor streak. Case-sensitive: the download
-    // section says it includes "tus insignias", which is not a badge section.
-    expect(
-      screen.queryByText(/Nv\.|Nivel 7|Insignias|Maestría|Álbum|[Rr]acha|Meta diaria/),
-    ).toBeNull();
+    // The rank has no "Nv. N"; album and streak are not built yet.
+    expect(screen.queryByText(/Nv\.|Nivel 7|Álbum|[Rr]acha|Meta diaria/)).toBeNull();
   });
 
   it("has no progress bar at the highest rank", async () => {
@@ -98,7 +95,7 @@ describe("profile", () => {
     await renderProfile();
     expect(within(rankBand()).getByText("Principal")).toBeTruthy();
     expect(within(rankBand()).getByText("45.000 XP. Llegaste al rango más alto.")).toBeTruthy();
-    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(within(rankBand()).queryByRole("progressbar")).toBeNull();
   });
 
   it("lists the completed scenarios with their best result and the open levels by area", async () => {
@@ -214,6 +211,56 @@ describe("profile", () => {
       await screen.findByRole("radiogroup", { name: "¿Cuál es tu experiencia?" }),
     ).toBeTruthy();
     expect(localStorage.getItem(PROGRESS_STORAGE_KEY)).toBeNull();
+  });
+
+  describe("badges and mastery (RF-GAM-02, RF-GAM-04, RF-GAM-07)", () => {
+    const showcase = () => screen.getByRole("region", { name: "Insignias" });
+    const badge = (name: string) =>
+      within(showcase())
+        .getAllByRole("listitem")
+        .find((item) => item.textContent?.includes(name));
+
+    it("lists every badge of badges.yaml, earned or pending, and hides the secret ones", async () => {
+      storeProgress({ ...newProgress("aws-user"), badges: ["primer-verde"] });
+      await renderProfile();
+      expect(within(showcase()).getByText("1 de 8 ganadas")).toBeTruthy();
+      expect(within(showcase()).getAllByRole("listitem")).toHaveLength(8);
+      // The state is said in words, not only with color.
+      expect(badge("Primer verde")?.textContent).toContain("Ganada");
+      expect(badge("Diez diagramas")?.textContent).toContain("Pendiente");
+      expect(badge("Diez diagramas")?.textContent).toContain("Completaste 10 escenarios.");
+      expect(within(showcase()).queryByText("Maestro de redes")).toBeNull();
+      expect(badge("Insignia secreta")?.textContent).toContain("Se revela cuando la ganes.");
+    });
+
+    it("reveals a secret badge once earned", async () => {
+      storeProgress({ ...newProgress("aws-user"), badges: ["maestro-redes"] });
+      await renderProfile();
+      expect(badge("Maestro de redes")?.textContent).toContain("Ganada");
+      expect(within(showcase()).queryByText("Insignia secreta")).toBeNull();
+    });
+
+    it("shows the mastery of each area of interest, all green over the playable scenarios", async () => {
+      storeProgress(
+        withPdfCompleted(newProgress("aws-user", ["serverless", "networking", "databases"])),
+      );
+      await renderProfile();
+      const region = screen.getByRole("region", { name: "Maestría por área" });
+      const serverless = within(region).getByRole("progressbar", {
+        name: "Maestría en Serverless",
+      });
+      expect(serverless.getAttribute("aria-valuemin")).toBe("0");
+      expect(serverless.getAttribute("aria-valuemax")).toBe("1");
+      expect(serverless.getAttribute("aria-valuenow")).toBe("1");
+      expect(serverless.getAttribute("aria-valuetext")).toBe("1 de 1 escenarios en verde");
+      const networking = within(region).getByRole("progressbar", { name: "Maestría en Redes" });
+      expect(networking.getAttribute("aria-valuetext")).toBe("0 de 2 escenarios en verde");
+      // An area with nothing to play has no bar.
+      expect(
+        within(region).queryByRole("progressbar", { name: "Maestría en Bases de datos" }),
+      ).toBeNull();
+      expect(within(region).getByText("Todavía no hay escenarios de esta área.")).toBeTruthy();
+    });
   });
 
   describe("«Descargar mis datos» (RF-AUTH-07)", () => {
