@@ -2,12 +2,17 @@
 // Stored format of the player progress: the PlayerProgress of game-engine inside an envelope
 // with its own schemaVersion. Stored data is untrusted (it can be old, edited by hand or
 // truncated), so it is migrated and then validated with Zod on every read.
-import type { BestResult, PlayerProgress } from "@blueprint/game-engine";
+import {
+  EMPTY_STREAK,
+  type BestResult,
+  type PlayerProgress,
+  type Streak,
+} from "@blueprint/game-engine";
 import { EXPERIENCES, LEVELS } from "@blueprint/scenario-schema";
 import * as z from "zod";
 
 /** Current version of the stored format. Bump it and add a migration when the shape changes. */
-export const PROGRESS_SCHEMA_VERSION = 3;
+export const PROGRESS_SCHEMA_VERSION = 4;
 
 /** Transforms the `progress` of a stored envelope from version N to N + 1. */
 export type ProgressMigration = (progress: unknown) => unknown;
@@ -37,6 +42,8 @@ export const PROGRESS_MIGRATIONS: Readonly<Record<number, ProgressMigration>> = 
   },
   // v3: earned badges (RF-GAM-02). None is known yet: the next completed game evaluates them all.
   2: (progress) => (isRecord(progress) ? { ...progress, badges: [] } : progress),
+  // v4: the streak (RF-GAM-05). The days played before were not kept: it starts empty.
+  3: (progress) => (isRecord(progress) ? { ...progress, streak: EMPTY_STREAK } : progress),
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -58,6 +65,15 @@ const BestResultSchema = z.strictObject({
   allOptimal: z.boolean(),
 }) satisfies z.ZodType<BestResult>;
 
+const day = z.iso.date();
+
+const StreakSchema = z.strictObject({
+  current: count(),
+  best: count(),
+  lastDay: day.nullable(),
+  wildcardWeek: day.nullable(),
+}) satisfies z.ZodType<Streak>;
+
 export const PlayerProgressSchema = z.strictObject({
   experience: z.enum(EXPERIENCES),
   interests: z.array(z.string().min(1)),
@@ -66,6 +82,7 @@ export const PlayerProgressSchema = z.strictObject({
   unlocked: z.array(z.strictObject({ area: z.string().min(1), level })),
   started: z.array(z.string().min(1)),
   badges: z.array(z.string().min(1)),
+  streak: StreakSchema,
 }) satisfies z.ZodType<PlayerProgress>;
 
 export const StoredProgressSchema = z.strictObject({

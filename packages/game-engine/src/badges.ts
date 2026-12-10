@@ -24,6 +24,8 @@ export interface BadgeInput {
   readonly best: Readonly<Record<string, BadgeResult>>;
   /** The completion just played, for the rules about a single game. */
   readonly latest?: LatestCompletion;
+  /** The longest streak of days played (RF-GAM-05); none counts as 0. */
+  readonly bestStreak?: number;
 }
 
 /**
@@ -98,8 +100,8 @@ const isEarned = (
       return pool.length > 0 && pool.every((scenario) => input.best[scenario.id] !== undefined);
     }
     case "streak":
-      // Needs the days played, which the progress does not keep yet (RF-GAM-05).
-      return false;
+      // The best streak: a broken streak does not take back what it reached.
+      return (input.bestStreak ?? 0) >= rule.days;
   }
 };
 

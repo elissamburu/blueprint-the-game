@@ -123,8 +123,13 @@ describe("earnedBadgeIds", () => {
     expect(earnedBadgeIds({ best: all }, badges, scenarios)).toEqual(["nivel-200"]);
   });
 
-  it("streak is not earned yet: the progress does not keep the played days", () => {
-    const badges = [badge("constancia", { type: "streak", days: 1 })];
-    expect(earnedBadgeIds({ best: { "net-100": best() } }, badges, scenarios)).toEqual([]);
+  it("streak looks at the best streak, not the current one (RF-GAM-05)", () => {
+    const badges = [badge("constancia", { type: "streak", days: 7 })];
+    const played = { "net-100": best() };
+    expect(earnedBadgeIds({ best: played }, badges, scenarios)).toEqual([]);
+    expect(earnedBadgeIds({ best: played, bestStreak: 6 }, badges, scenarios)).toEqual([]);
+    expect(earnedBadgeIds({ best: played, bestStreak: 7 }, badges, scenarios)).toEqual([
+      "constancia",
+    ]);
   });
 });

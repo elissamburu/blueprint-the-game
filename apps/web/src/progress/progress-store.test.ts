@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-import type { PlayerProgress } from "@blueprint/game-engine";
+import { EMPTY_STREAK, type PlayerProgress } from "@blueprint/game-engine";
 import { describe, expect, it, vi } from "vitest";
 import type { ProgressLoad, ProgressRepository } from "./progress-repository";
 import { createProgressStore } from "./progress-store";
@@ -12,6 +12,7 @@ const progress: PlayerProgress = {
   unlocked: [{ area: "serverless", level: 100 }],
   started: [],
   badges: [],
+  streak: EMPTY_STREAK,
 };
 
 const fakeRepository = (load: ProgressLoad, saveFails = false) => {

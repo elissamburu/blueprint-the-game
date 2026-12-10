@@ -418,7 +418,7 @@ Tipos de regla (conjunto cerrado, [ADR-0018](adr/0018-gamificacion-declarativa.m
 | `complete_count` | `count`, `level?`, `area?` | Completar `count` escenarios, opcionalmente de un nivel y/o un área. |
 | `perfect_scenario` | — | Completar un escenario con todo verde al primer intento. |
 | `no_hints` | `minLevel?` | Completar un escenario (de nivel ≥ `minLevel`) sin usar pistas. |
-| `streak` | `days` | Jugar `days` días seguidos. |
+| `streak` | `days` | Jugar `days` días seguidos: completar al menos un escenario por día, en la fecha local del jugador. Un día perdido por semana (lunes a domingo) lo cubre el comodín. Cuenta la mejor racha, así que cortarla no quita la insignia. |
 | `area_mastery` | `area`, `percent` | Tener en verde el `percent` % de los escenarios de un área. |
 | `level_complete` | `level` | Completar todos los escenarios `published` de ese nivel existentes al momento de evaluar. Solo se otorga si existe **al menos un** escenario `published` de ese nivel: con cero, la regla no se cumple. |
 

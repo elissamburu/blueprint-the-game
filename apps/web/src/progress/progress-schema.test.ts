@@ -31,10 +31,28 @@ const scenarios = [
 ];
 
 describe("stored progress with level 0", () => {
-  it("reads a progress saved before level 0 existed: only the badges of v3 are added", () => {
-    expect(PROGRESS_SCHEMA_VERSION).toBe(3);
+  it("reads a progress saved before level 0 existed: only the badges of v3 and the streak of v4 are added", () => {
+    expect(PROGRESS_SCHEMA_VERSION).toBe(4);
     const read = readStoredProgress(JSON.parse(oldBeginner));
-    expect(read).toMatchObject({ ok: true, migratedFrom: 2, progress: { badges: [] } });
+    expect(read).toMatchObject({
+      ok: true,
+      migratedFrom: 2,
+      progress: {
+        badges: [],
+        streak: { current: 0, best: 0, lastDay: null, wildcardWeek: null },
+      },
+    });
+  });
+
+  it("rejects a streak day that is not a calendar date", () => {
+    const read = readStoredProgress({
+      schemaVersion: 4,
+      progress: {
+        ...(readStoredProgress(JSON.parse(oldBeginner)) as { progress: object }).progress,
+        streak: { current: 1, best: 1, lastDay: "ayer", wildcardWeek: null },
+      },
+    });
+    expect(read.ok).toBe(false);
   });
 
   it("opens level 0 for that player in every area, and they still start at 100", () => {
@@ -75,6 +93,7 @@ describe("stored progress with level 0", () => {
         unlocked: [{ area: "fundamentos", level: 0 }],
         started: ["pizzeria"],
         badges: [],
+        streak: { current: 1, best: 1, lastDay: "2026-12-07", wildcardWeek: null },
       },
     });
     expect(read.ok).toBe(true);

@@ -45,6 +45,7 @@ describe("finishScenario", () => {
       scenarios: bundle.index.scenarios,
       badges: bundle.badges,
       save,
+      now: new Date(2026, 11, 7, 23, 30),
     });
     const slots = slotNodes(pdfScenario).length;
     expect(outcome.result.score).toBe(slots * bundle.rules.scoring.firstTryGreen);
@@ -64,6 +65,8 @@ describe("finishScenario", () => {
     expect(saved[0].best[pdfScenario.id]?.score).toBe(outcome.result.score);
     // First game, all green at the first attempt, no hints: the badges of badges.yaml.
     expect(saved[0].badges).toEqual(expect.arrayContaining(["primer-verde", "impecable"]));
+    // The streak counts the player's local date, not the UTC one (RF-GAM-05).
+    expect(saved[0].streak).toMatchObject({ current: 1, lastDay: "2026-12-07" });
     expect(outcome.events).toContainEqual({
       type: "badgeEarned",
       badge: { id: "primer-verde", name: "Primer verde", secret: false },
