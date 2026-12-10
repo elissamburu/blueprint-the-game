@@ -10,6 +10,14 @@ areas: [ml, security]
 certifications:
   - exam: SAA-C03
     domains: [1]
+  - exam: AIF-C01
+    domains: [5]
+  - exam: SAP-C03
+    domains: [2]
+  - exam: AIP-C01
+    domains: [3]
+  - exam: SCS-C03
+    domains: [5]
 title: "Asistente con datos de salud para los liquidadores de siniestros"
 summary: "Los liquidadores preguntan por expedientes con datos de salud: tráfico privado, claves propias, cada respuesta auditada y sin datos personales identificables."
 estimatedMinutes: 14

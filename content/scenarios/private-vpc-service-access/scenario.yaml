@@ -10,6 +10,12 @@ areas: [networking, security]
 certifications:
   - exam: SAA-C03
     domains: [1]
+  - exam: SAP-C03
+    domains: [2]
+  - exam: ANS-C01
+    domains: [1, 4]
+  - exam: SCS-C03
+    domains: [3]
 title: "Una aplicación en subredes privadas que no puede salir a internet"
 summary: "Una aplicación en dos zonas usa almacenamiento, una base NoSQL, secretos, una cola y logs sin ninguna ruta hacia internet."
 estimatedMinutes: 12

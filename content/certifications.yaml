@@ -10,7 +10,7 @@
   name: AWS Certified Cloud Practitioner
   guideUrl: https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02.html
   guidePdfUrl: https://docs.aws.amazon.com/pdfs/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02.pdf
-  guideVersion: "1.3 (2026-10-29)"
+  guideVersion: "versión 1.3 (2026-10-29)"
   domains:
     - number: 1
       name: Cloud Concepts
@@ -26,11 +26,48 @@
     - escuela-notas
     - static-website-https
 
+- exam: AIF-C01
+  name: AWS Certified AI Practitioner
+  guideUrl: https://docs.aws.amazon.com/aws-certification/latest/ai-practitioner-01/ai-practitioner-01.html
+  guidePdfUrl: https://docs.aws.amazon.com/pdfs/aws-certification/latest/ai-practitioner-01/ai-practitioner-01.pdf
+  guideVersion: "sin número de versión, consultada el 2026-12-10"
+  domains:
+    - number: 1
+      name: Fundamentals of AI and ML
+    - number: 2
+      name: Fundamentals of GenAI
+    - number: 3
+      name: Applications of Foundation Models
+    - number: 4
+      name: Guidelines for Responsible AI
+    - number: 5
+      name: Security, Compliance, and Governance for AI Solutions
+  route:
+    - insurance-docs-assistant
+    - sensitive-claims-assistant
+
+- exam: AIB-C01
+  name: AWS Certified AI Business Strategist
+  guideUrl: https://docs.aws.amazon.com/aws-certification/latest/ai-business-strategist-01/ai-business-strategist-01.html
+  guidePdfUrl: https://docs.aws.amazon.com/pdfs/aws-certification/latest/ai-business-strategist-01/ai-business-strategist-01.pdf
+  guideVersion: "sin número de versión, consultada el 2026-12-10"
+  domains:
+    - number: 1
+      name: AI Fundamentals and Literacy
+    - number: 2
+      name: AI Strategy and Business Value Creation
+    - number: 3
+      name: AI Governance and Responsible AI Leadership
+    - number: 4
+      name: Business Readiness, Leadership, and AI Transformation
+  # Pendiente: todavía no hay escenarios para esta ruta.
+  route: []
+
 - exam: SAA-C03
   name: AWS Certified Solutions Architect - Associate
   guideUrl: https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.html
   guidePdfUrl: https://docs.aws.amazon.com/pdfs/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.pdf
-  guideVersion: "1.1 (2026-10-29)"
+  guideVersion: "versión 1.1 (2026-10-29)"
   domains:
     - number: 1
       name: Design Secure Architectures
@@ -45,6 +82,184 @@
     - serverless-pdf-processing
     - kubernetes-api-migration
     - insurance-docs-assistant
+    - private-vpc-service-access
+    - private-eks-least-privilege
+    - sensitive-claims-assistant
+
+- exam: DVA-C03
+  name: AWS Certified Developer - Associate
+  guideUrl: https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/developer-associate-03.html
+  guidePdfUrl: https://docs.aws.amazon.com/pdfs/aws-certification/latest/developer-associate-03/developer-associate-03.pdf
+  guideVersion: "sin número de versión, consultada el 2026-12-10; el examen C03 abrió el 2026-10-27"
+  domains:
+    - number: 1
+      name: Development with AWS Services
+    - number: 2
+      name: Security
+    - number: 3
+      name: Testing and Deployment
+    - number: 4
+      name: Troubleshooting and Optimization
+  route:
+    - serverless-pdf-processing
+    - insurance-docs-assistant
+
+- exam: SOA-C03
+  name: AWS Certified CloudOps Engineer - Associate
+  guideUrl: https://docs.aws.amazon.com/aws-certification/latest/sysops-administrator-associate-03/sysops-administrator-associate-03.html
+  guidePdfUrl: https://docs.aws.amazon.com/pdfs/aws-certification/latest/sysops-administrator-associate-03/sysops-administrator-associate-03.pdf
+  guideVersion: "sin número de versión, consultada el 2026-12-10"
+  domains:
+    - number: 1
+      name: Monitoring, Logging, Analysis, Remediation, and Performance Optimization
+    - number: 2
+      name: Reliability and Business Continuity
+    - number: 3
+      name: Deployment, Provisioning, and Automation
+    - number: 4
+      name: Security and Compliance
+    - number: 5
+      name: Networking and Content Delivery
+  route:
+    - static-website-https
+
+- exam: DEA-C01
+  name: AWS Certified Data Engineer - Associate
+  guideUrl: https://docs.aws.amazon.com/aws-certification/latest/data-engineer-associate-01/data-engineer-associate-01.html
+  guidePdfUrl: https://docs.aws.amazon.com/pdfs/aws-certification/latest/data-engineer-associate-01/data-engineer-associate-01.pdf
+  guideVersion: "sin número de versión, consultada el 2026-12-10"
+  domains:
+    - number: 1
+      name: Data Ingestion and Transformation
+    - number: 2
+      name: Data Store Management
+    - number: 3
+      name: Data Operations and Support
+    - number: 4
+      name: Data Security and Governance
+  route:
+    - serverless-pdf-processing
+
+- exam: MLA-C02
+  name: AWS Certified Machine Learning Engineer - Associate
+  guideUrl: https://docs.aws.amazon.com/aws-certification/latest/machine-learning-engineer-associate-02/machine-learning-engineer-associate-02.html
+  guidePdfUrl: https://docs.aws.amazon.com/pdfs/aws-certification/latest/machine-learning-engineer-associate-02/machine-learning-engineer-associate-02.pdf
+  guideVersion: "sin número de versión, consultada el 2026-12-10"
+  domains:
+    - number: 1
+      name: Data Preparation for ML and AI
+    - number: 2
+      name: ML Model and Foundation Model (FM) Development
+    - number: 3
+      name: Deployment and Orchestration of ML and AI Workflows
+    - number: 4
+      name: Operating, Monitoring, and Securing ML and AI Solutions
+  route:
+    - gpu-inference-on-eks
+
+- exam: SAP-C03
+  name: AWS Certified Solutions Architect - Professional
+  guideUrl: https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-professional-03/solutions-architect-professional-03.html
+  guidePdfUrl: https://docs.aws.amazon.com/pdfs/aws-certification/latest/solutions-architect-professional-03/solutions-architect-professional-03.pdf
+  guideVersion: "sin número de versión, consultada el 2026-12-10"
+  domains:
+    - number: 1
+      name: Architecture Design and Implementation Built for the Cloud
+    - number: 2
+      name: Security, Compliance, and Governance
+    - number: 3
+      name: Cost-Optimized Architecture Design
+    - number: 4
+      name: Resilience, Migration, and Business Continuity
+    - number: 5
+      name: Operational Excellence and Automation
+  route:
+    - kubernetes-api-migration
+    - private-vpc-service-access
+    - private-eks-least-privilege
+    - sensitive-claims-assistant
+    - gpu-inference-on-eks
+
+- exam: DOP-C02
+  name: AWS Certified DevOps Engineer - Professional
+  guideUrl: https://docs.aws.amazon.com/aws-certification/latest/devops-engineer-professional-02/devops-engineer-professional-02.html
+  guidePdfUrl: https://docs.aws.amazon.com/pdfs/aws-certification/latest/devops-engineer-professional-02/devops-engineer-professional-02.pdf
+  guideVersion: "sin número de versión, consultada el 2026-12-10"
+  domains:
+    - number: 1
+      name: SDLC Automation
+    - number: 2
+      name: Configuration Management and IaC
+    - number: 3
+      name: Resilient Cloud Solutions
+    - number: 4
+      name: Monitoring and Logging
+    - number: 5
+      name: Incident and Event Response
+    - number: 6
+      name: Security and Compliance
+  # Pendiente: todavía no hay escenarios para esta ruta.
+  route: []
+
+- exam: AIP-C01
+  name: AWS Certified Generative AI Developer - Professional
+  guideUrl: https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/ai-professional-01.html
+  guidePdfUrl: https://docs.aws.amazon.com/pdfs/aws-certification/latest/ai-professional-01/ai-professional-01.pdf
+  guideVersion: "sin número de versión, consultada el 2026-12-10"
+  domains:
+    - number: 1
+      name: Foundation Model Integration, Data Management, and Compliance
+    - number: 2
+      name: Implementation and Integration
+    - number: 3
+      name: AI Safety, Security, and Governance
+    - number: 4
+      name: Operational Efficiency and Optimization for GenAI Applications
+    - number: 5
+      name: Testing, Validation, and Troubleshooting
+  route:
+    - insurance-docs-assistant
+    - sensitive-claims-assistant
+    - gpu-inference-on-eks
+
+- exam: ANS-C01
+  name: AWS Certified Advanced Networking - Specialty
+  guideUrl: https://docs.aws.amazon.com/aws-certification/latest/advanced-networking-specialty-01/advanced-networking-specialty-01.html
+  guidePdfUrl: https://docs.aws.amazon.com/pdfs/aws-certification/latest/advanced-networking-specialty-01/advanced-networking-specialty-01.pdf
+  guideVersion: "sin número de versión, consultada el 2026-12-10"
+  domains:
+    - number: 1
+      name: Network Design
+    - number: 2
+      name: Network Implementation
+    - number: 3
+      name: Network Management and Operation
+    - number: 4
+      name: Network Security, Compliance, and Governance
+  route:
+    - static-website-https
+    - private-vpc-service-access
+    - private-eks-least-privilege
+
+- exam: SCS-C03
+  name: AWS Certified Security - Specialty
+  guideUrl: https://docs.aws.amazon.com/aws-certification/latest/security-specialty-03/security-specialty-03.html
+  guidePdfUrl: https://docs.aws.amazon.com/pdfs/aws-certification/latest/security-specialty-03/security-specialty-03.pdf
+  guideVersion: "sin número de versión, consultada el 2026-12-10"
+  domains:
+    - number: 1
+      name: Detection
+    - number: 2
+      name: Incident Response
+    - number: 3
+      name: Infrastructure Security
+    - number: 4
+      name: Identity and Access Management
+    - number: 5
+      name: Data Protection
+    - number: 6
+      name: Security Foundations and Governance
+  route:
     - private-vpc-service-access
     - private-eks-least-privilege
     - sensitive-claims-assistant

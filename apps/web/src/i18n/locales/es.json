@@ -361,12 +361,15 @@
     "domains_one": "{{count}} dominio",
     "domains_other": "{{count}} dominios",
     "domainsTitle": "Dominios del examen",
-    "guideVersion": "Según la guía oficial, versión {{version}}.",
+    "guideVersion": "Dominios según la guía oficial: {{version}}.",
     "routeTitle": "Ruta sugerida",
     "guidePdf": "Guía oficial del examen (PDF)",
     "guidePage": "Guía oficial en la documentación de AWS",
     "open": "Ver ruta",
-    "openLabel": "Ver la ruta {{title}}"
+    "openLabel": "Ver la ruta {{title}}",
+    "pending": "Pendiente",
+    "pendingCard": "Todavía no hay escenarios en esta ruta.",
+    "pendingRoute": "Todavía no hay escenarios en esta ruta. Los estamos armando: mientras tanto podés repasar los dominios del examen y su guía oficial."
   },
   "notFound": {
     "title": "Página no encontrada",

@@ -71,19 +71,34 @@ function RouteCard({
       <h2 id={titleId} className="text-[1.12rem] leading-[1.35]">
         {title}
       </h2>
-      <p className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
-        <span>{t("routes.domains", { count: certification.domains.length })}</span>
-        <span aria-hidden="true">·</span>
-        <span className="font-semibold text-foreground">
-          {t("routes.progress", { completed, total })}
-        </span>
-      </p>
-      <progress
-        aria-hidden="true"
-        className="h-2 w-full accent-primary"
-        max={Math.max(total, 1)}
-        value={completed}
-      />
+      {total === 0 ? (
+        <>
+          <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <span>{t("routes.domains", { count: certification.domains.length })}</span>
+            <span aria-hidden="true">·</span>
+            <span className="rounded-full border border-warning bg-warning-soft px-2 py-[0.1rem] text-xs font-bold text-foreground">
+              {t("routes.pending")}
+            </span>
+          </p>
+          <p className="text-sm text-muted-foreground">{t("routes.pendingCard")}</p>
+        </>
+      ) : (
+        <>
+          <p className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
+            <span>{t("routes.domains", { count: certification.domains.length })}</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-semibold text-foreground">
+              {t("routes.progress", { completed, total })}
+            </span>
+          </p>
+          <progress
+            aria-hidden="true"
+            className="h-2 w-full accent-primary"
+            max={total}
+            value={completed}
+          />
+        </>
+      )}
       <GuideLinks certification={certification} withPage={false} />
       <Button asChild variant="outline" className="mt-auto justify-self-start self-start">
         <Link to={`/rutas/${certification.exam}`} aria-label={t("routes.openLabel", { title })}>
