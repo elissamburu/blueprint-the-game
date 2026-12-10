@@ -10,6 +10,7 @@ import {
 import { createProgress, type BestResult, type PlayerProgress } from "./progress.js";
 import { gameRules } from "./testing/fixtures.js";
 import type { LevelUnlock, ScenarioInfo } from "./unlocks.js";
+import { EMPTY_STREAK } from "./streaks.js";
 
 const best = (overrides: Partial<BestResult> = {}): BestResult => ({
   version: 1,
@@ -35,6 +36,7 @@ const player = (overrides: Partial<PlayerProgress> = {}): PlayerProgress => ({
   unlocked: [],
   started: [],
   badges: [],
+  streak: EMPTY_STREAK,
   ...overrides,
 });
 

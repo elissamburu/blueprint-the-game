@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-import type { PlayerProgress } from "@blueprint/game-engine";
+import { EMPTY_STREAK, type PlayerProgress } from "@blueprint/game-engine";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   IncompatibleProgressError,
@@ -56,6 +56,7 @@ const progress: PlayerProgress = {
   ],
   started: ["static-website-https"],
   badges: ["primer-verde"],
+  streak: { current: 2, best: 3, lastDay: "2026-12-08", wildcardWeek: null },
 };
 
 /** The same progress as version 1 stored it: without interests, started nor allOptimal. */
@@ -166,7 +167,7 @@ describe("LocalStorageProgressRepository", () => {
     // Stored by a newer version of the game, read by this app.
     const newer = JSON.stringify({
       schemaVersion: CURRENT + 1,
-      progress: { ...progress, streak: 4 },
+      progress: { ...progress, futureField: 4 },
     });
 
     it("is not loaded and stays intact after load and a save attempt", async () => {
@@ -197,6 +198,7 @@ describe("LocalStorageProgressRepository", () => {
       interests: [],
       started: [],
       badges: [],
+      streak: EMPTY_STREAK,
       best: {
         "static-website-https": { ...progressV1.best["static-website-https"], allOptimal: false },
       },
@@ -223,13 +225,20 @@ describe("LocalStorageProgressRepository", () => {
     });
 
     it("v2 → v3: no badge earned yet, they come with the next completed game", async () => {
-      const { badges: _badges, ...v2 } = progress;
+      const { badges: _badges, streak: _streak, ...v2 } = progress;
       store({ schemaVersion: 2, progress: v2 });
+      const expected = { ...progress, badges: [], streak: EMPTY_STREAK };
+      expect(await repository().load()).toEqual({ status: "loaded", progress: expected });
+      expect(stored()).toEqual({ schemaVersion: CURRENT, progress: expected });
+    });
+
+    it("v3 → v4: the days played before were not kept, the streak starts empty", async () => {
+      const { streak: _streak, ...v3 } = progress;
+      store({ schemaVersion: 3, progress: v3 });
       expect(await repository().load()).toEqual({
         status: "loaded",
-        progress: { ...progress, badges: [] },
+        progress: { ...progress, streak: EMPTY_STREAK },
       });
-      expect(stored()).toEqual({ schemaVersion: CURRENT, progress: { ...progress, badges: [] } });
     });
 
     it.each([

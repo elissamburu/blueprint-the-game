@@ -15,6 +15,7 @@ import {
 import { LEVELS, type Area, type Badge, type GameRules } from "@blueprint/scenario-schema";
 import type { TFunction } from "i18next";
 import * as z from "zod";
+import { localDay } from "../../progress/local-day";
 
 export interface FinishInput {
   readonly session: SessionState;
@@ -25,6 +26,8 @@ export interface FinishInput {
   readonly scenarios: readonly BadgeScenario[];
   readonly badges: readonly Badge[];
   readonly save: (progress: PlayerProgress) => Promise<void>;
+  /** When the game ended; its local date counts for the streak (RF-GAM-05). */
+  readonly now?: Date;
 }
 
 export interface FinishOutcome {
@@ -39,10 +42,14 @@ export const finishScenario = async (input: FinishInput): Promise<FinishOutcome>
   const result = scenarioResult(input.session);
   if (input.progress === null) return { result, saved: false, comparison: null, events: [] };
   const comparison = compareWithBest(input.progress, result);
-  const update = applyScenarioResult(input.progress, result, input.rules, input.scenarios, {
-    badges: input.badges,
-    scenarios: input.scenarios,
-  });
+  const update = applyScenarioResult(
+    input.progress,
+    result,
+    input.rules,
+    input.scenarios,
+    { badges: input.badges, scenarios: input.scenarios },
+    localDay(input.now ?? new Date()),
+  );
   await input.save(update.progress);
   return { result, saved: true, comparison, events: update.events };
 };

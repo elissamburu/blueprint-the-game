@@ -4,6 +4,7 @@
 import type { Badge, Experience, GameRules } from "@blueprint/scenario-schema";
 import { earnedBadgeIds, type BadgeScenario } from "./badges.js";
 import type { Level, ScenarioResult } from "./scoring.js";
+import { EMPTY_STREAK, recordPlay, type Streak } from "./streaks.js";
 import { computeUnlocks, type LevelUnlock, type ScenarioInfo } from "./unlocks.js";
 
 export type Rank = GameRules["ranks"][number];
@@ -39,6 +40,8 @@ export interface PlayerProgress {
   readonly started: readonly string[];
   /** Ids of the badges earned (RF-GAM-02); the set only grows, even if a rule leaves the content. */
   readonly badges: readonly string[];
+  /** Days played in a row (RF-GAM-05). */
+  readonly streak: Streak;
 }
 
 /** What the player answers in the onboarding (RF-ONB-01, RF-ONB-02). */
@@ -91,6 +94,7 @@ export const createProgress = (
   unlocked: computeUnlocks({ experience, unlocked: [], completed: [] }, scenarios, rules),
   started: [],
   badges: [],
+  streak: EMPTY_STREAK,
 });
 
 /**
@@ -165,6 +169,8 @@ const endedAllOptimal = (result: ScenarioResult) =>
  * Events come in toast order: `xpGained`, `rankUp`, one `levelUnlocked` per level, then one
  * `badgeEarned` per new badge. Badges are evaluated only with `badgeContext`, and the game just
  * played counts for them even when its result is not kept as the best one.
+ * `day` ("YYYY-MM-DD", the player's calendar date) counts the completion for the streak; without
+ * it the streak is left as it was.
  */
 export const applyScenarioResult = (
   progress: PlayerProgress,
@@ -172,8 +178,10 @@ export const applyScenarioResult = (
   rules: Pick<GameRules, "ranks" | "unlock">,
   scenarios: readonly ScenarioInfo[],
   badgeContext?: BadgeContext,
+  day?: string,
 ): ProgressUpdate => {
   if (!result.completed) return { progress, events: [] };
+  const streak = day === undefined ? progress.streak : recordPlay(progress.streak, day);
 
   const comparison = compareWithBest(progress, result);
   const previous = progress.best[result.scenarioId];
@@ -204,10 +212,13 @@ export const applyScenarioResult = (
   const to = rankForXp(xp, rules);
   if (from.id !== to.id) events.push({ type: "rankUp", from, to });
   const newBadges =
-    badgeContext === undefined ? [] : newlyEarned(progress, best, result, badgeContext);
+    badgeContext === undefined
+      ? []
+      : newlyEarned(progress, best, result, streak.best, badgeContext);
   return {
     progress: {
       ...refreshed.progress,
+      streak,
       badges: [...progress.badges, ...newBadges.map((b) => b.id)],
     },
     events: [
@@ -225,9 +236,10 @@ const newlyEarned = (
   progress: PlayerProgress,
   best: Readonly<Record<string, BestResult>>,
   result: ScenarioResult,
+  bestStreak: number,
   { badges, scenarios }: BadgeContext,
 ): Badge[] => {
-  const earned = new Set(earnedBadgeIds({ best, latest: result }, badges, scenarios));
+  const earned = new Set(earnedBadgeIds({ best, latest: result, bestStreak }, badges, scenarios));
   const kept = new Set(progress.badges);
   return badges.filter((badge) => earned.has(badge.id) && !kept.has(badge.id));
 };

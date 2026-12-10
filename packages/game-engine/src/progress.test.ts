@@ -15,6 +15,7 @@ import {
 import type { Badge } from "@blueprint/scenario-schema";
 import type { BadgeScenario } from "./badges.js";
 import type { ScenarioResult } from "./scoring.js";
+import { EMPTY_STREAK } from "./streaks.js";
 import { gameRules } from "./testing/fixtures.js";
 import type { ScenarioInfo } from "./unlocks.js";
 
@@ -77,6 +78,7 @@ describe("createProgress", () => {
       ],
       started: [],
       badges: [],
+      streak: EMPTY_STREAK,
     });
   });
 
@@ -346,6 +348,65 @@ describe("applyScenarioResult with badges (RF-GAM-02)", () => {
   it("evaluates no badge without the badges of the content", () => {
     expect(applyScenarioResult(start(), result(), gameRules, scenarios).progress.badges).toEqual(
       [],
+    );
+  });
+});
+
+describe("applyScenarioResult and the streak (RF-GAM-05)", () => {
+  const start = () =>
+    createProgress({ experience: "beginner", interests: [] }, scenarios, gameRules);
+  const constancia: Badge = {
+    id: "constancia",
+    name: "Constancia",
+    description: "d",
+    secret: false,
+    rule: { type: "streak", days: 2 },
+  };
+  const context = {
+    badges: [constancia],
+    scenarios: scenarios.map((s): BadgeScenario => ({ ...s, status: "published" })),
+  };
+
+  it("a new player has no streak", () => {
+    expect(start().streak).toEqual(EMPTY_STREAK);
+  });
+
+  it("a completed scenario counts the day, and the streak badge follows it", () => {
+    const day1 = applyScenarioResult(
+      start(),
+      result(),
+      gameRules,
+      scenarios,
+      context,
+      "2026-12-07",
+    );
+    expect(day1.progress.streak).toMatchObject({ current: 1, lastDay: "2026-12-07" });
+    expect(day1.progress.badges).toEqual([]);
+    const day2 = applyScenarioResult(
+      day1.progress,
+      result({ xp: 0 }),
+      gameRules,
+      scenarios,
+      context,
+      "2026-12-08",
+    );
+    // A replay with no new XP still counts as playing that day.
+    expect(day2.progress.streak.current).toBe(2);
+    expect(day2.progress.badges).toEqual(["constancia"]);
+  });
+
+  it("an unfinished game or no day leaves the streak as it was", () => {
+    const unfinished = applyScenarioResult(
+      start(),
+      result({ completed: false }),
+      gameRules,
+      scenarios,
+      context,
+      "2026-12-07",
+    );
+    expect(unfinished.progress.streak).toEqual(EMPTY_STREAK);
+    expect(applyScenarioResult(start(), result(), gameRules, scenarios).progress.streak).toEqual(
+      EMPTY_STREAK,
     );
   });
 });
