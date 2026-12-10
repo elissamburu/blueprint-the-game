@@ -148,6 +148,8 @@ describe("serverless-pdf-processing, end to end", () => {
         level: 300,
         areas: ["integration", "networking", "security", "serverless", "storage"],
       },
+      // The services placed green go to the album (RF-GAM-06).
+      { type: "albumAdded", services: ["apigateway", "lambda", "s3", "dynamodb"] },
     ]);
 
     const perfect = run(
@@ -173,6 +175,7 @@ describe("serverless-pdf-processing, end to end", () => {
         from: { id: "aprendiz", name: "Aprendiz", minXp: 0 },
         to: { id: "constructor", name: "Constructor", minXp: 1000 },
       },
+      { type: "albumAdded", services: ["sqs", "textract"] },
     ]);
 
     // Replaying worse never takes XP away.

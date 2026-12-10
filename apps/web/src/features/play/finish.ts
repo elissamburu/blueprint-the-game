@@ -72,6 +72,8 @@ export const progressEventText = (
       });
     case "badgeEarned":
       return t("play.finish.badgeEarned", { name: event.badge.name });
+    case "albumAdded":
+      return t("play.finish.albumAdded", { count: event.services.length });
   }
 };
 
@@ -97,6 +99,7 @@ const ProgressEventSchema = z.discriminatedUnion("type", [
     type: z.literal("badgeEarned"),
     badge: z.object({ id: z.string(), name: z.string(), secret: z.boolean() }),
   }),
+  z.object({ type: z.literal("albumAdded"), services: z.array(z.string()).readonly() }),
 ]);
 
 const BestComparisonSchema = z.discriminatedUnion("kind", [

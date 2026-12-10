@@ -145,7 +145,9 @@
       "xpGained": "+{{amount}} XP (total: {{total}} XP)",
       "rankUp": "¡Subiste de rango: {{rank}}!",
       "levelUnlocked": "Desbloqueaste el nivel {{level}} en {{areas}}.",
-      "badgeEarned": "Ganaste la insignia «{{name}}»."
+      "badgeEarned": "Ganaste la insignia «{{name}}».",
+      "albumAdded_one": "Sumaste {{count}} ficha a tu álbum de servicios.",
+      "albumAdded_other": "Sumaste {{count}} fichas a tu álbum de servicios."
     },
     "summary": {
       "kicker": "Resumen",
@@ -180,6 +182,9 @@
       "levelUnlockedText": "Nivel {{level}} en {{areas}}.",
       "badgeEarned": "Nueva insignia",
       "badgeEarnedText": "Insignia «{{name}}».",
+      "albumAdded": "Álbum de servicios",
+      "albumAddedText_one": "{{count}} ficha nueva en tu álbum.",
+      "albumAddedText_other": "{{count}} fichas nuevas en tu álbum.",
       "announce": "Ganaste {{xp}} XP.",
       "announceNone": "No sumaste XP: tu mejor resultado ya era igual o mayor.",
       "notSaved": "Tu resultado no se guardó porque todavía no hiciste la configuración inicial.",
@@ -290,6 +295,11 @@
     "masteryLabel": "Maestría en {{area}}",
     "masteryValue": "{{mastered}} de {{total}} escenarios en verde",
     "masteryEmpty": "Todavía no hay escenarios de esta área.",
+    "albumKicker": "Colección",
+    "album": "Álbum de servicios",
+    "albumLead_one": "Tenés {{formatted}} ficha: cada servicio que colocás en verde suma la suya.",
+    "albumLead_other": "Tenés {{formatted}} fichas: cada servicio que colocás en verde suma la suya.",
+    "albumLink": "Ver el álbum",
     "dataKicker": "Tus datos",
     "data": "Descargar mis datos",
     "dataLead": "Un archivo JSON con tu cuenta (email y nombre visible), tu progreso y tus insignias.",
@@ -329,6 +339,18 @@
       "reactFlow": "Diagramas hechos con <1>React Flow (xyflow)</1>."
     },
     "external": "(se abre en otra pestaña)"
+  },
+  "album": {
+    "kicker": "Colección",
+    "title": "Álbum de servicios",
+    "count": "{{found}} de {{total}} servicios del catálogo",
+    "cards": "Tus fichas",
+    "empty": "Todavía no tenés fichas. Cada servicio que colocás en verde en un escenario suma su ficha.",
+    "toScenarios": "Ir a los escenarios",
+    "whenToUse": "Cuándo conviene:",
+    "whenNotToUse": "Cuándo no:",
+    "docs": "Documentación de {{name}}",
+    "newTab": "(se abre en una pestaña nueva)"
   },
   "routes": {
     "kicker": "Tu camino",

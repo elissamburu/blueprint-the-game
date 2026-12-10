@@ -163,6 +163,23 @@ describe("summary", () => {
     );
   });
 
+  it("says how many cards the album got (RF-GAM-06)", async () => {
+    const result = scenarioResult(played());
+    renderSummary(
+      stateFor({ kind: "first", gained: result.xp }, [
+        { type: "xpGained", amount: result.xp, total: result.xp },
+        { type: "albumAdded", services: ["lambda", "s3"] },
+      ]),
+    );
+    await title();
+    const achievements = screen.getByRole("region", { name: "Logros" });
+    expect(within(achievements).getByText("Álbum de servicios")).toBeTruthy();
+    expect(within(achievements).getByText("2 fichas nuevas en tu álbum.")).toBeTruthy();
+    await waitFor(() =>
+      expect(live()?.textContent).toBe(`Ganaste ${result.xp} XP. 2 fichas nuevas en tu álbum.`),
+    );
+  });
+
   it("celebrates a rank up: the trophy and the badge scale in, and confetti falls once", async () => {
     if (aprendiz === undefined || constructor === undefined) throw new Error("< 2 ranks");
     renderSummary(

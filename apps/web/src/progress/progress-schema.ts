@@ -12,7 +12,7 @@ import { EXPERIENCES, LEVELS } from "@blueprint/scenario-schema";
 import * as z from "zod";
 
 /** Current version of the stored format. Bump it and add a migration when the shape changes. */
-export const PROGRESS_SCHEMA_VERSION = 4;
+export const PROGRESS_SCHEMA_VERSION = 5;
 
 /** Transforms the `progress` of a stored envelope from version N to N + 1. */
 export type ProgressMigration = (progress: unknown) => unknown;
@@ -44,6 +44,9 @@ export const PROGRESS_MIGRATIONS: Readonly<Record<number, ProgressMigration>> = 
   2: (progress) => (isRecord(progress) ? { ...progress, badges: [] } : progress),
   // v4: the streak (RF-GAM-05). The days played before were not kept: it starts empty.
   3: (progress) => (isRecord(progress) ? { ...progress, streak: EMPTY_STREAK } : progress),
+  // v5: the service album (RF-GAM-06). The best results do not say which services were placed:
+  // it starts empty and fills with the next games.
+  4: (progress) => (isRecord(progress) ? { ...progress, album: [] } : progress),
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -83,6 +86,7 @@ export const PlayerProgressSchema = z.strictObject({
   started: z.array(z.string().min(1)),
   badges: z.array(z.string().min(1)),
   streak: StreakSchema,
+  album: z.array(z.string().min(1)),
 }) satisfies z.ZodType<PlayerProgress>;
 
 export const StoredProgressSchema = z.strictObject({

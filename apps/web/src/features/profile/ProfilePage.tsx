@@ -37,6 +37,7 @@ import {
   CircleCheckIcon,
   RotateCcwIcon,
   TriangleAlertIcon,
+  BookOpenIcon,
   DownloadIcon,
   FlameIcon,
   LockIcon,
@@ -102,6 +103,7 @@ function Profile({ bundle }: { bundle: ContentBundle }) {
         </>
       )}
       <Preferences progress={progress} bundle={bundle} />
+      {progress === null ? null : <AlbumLink found={progress.album.length} />}
       {progress === null ? null : <DownloadData progress={progress} />}
       <ResetProgress disabled={progress === null} />
     </PageShell>
@@ -576,6 +578,24 @@ function Preferences({
           )}
         </p>
       </div>
+    </Section>
+  );
+}
+
+/** RF-GAM-06: how many cards the album has, and the way to it. */
+function AlbumLink({ found }: { found: number }) {
+  const { t } = useTranslation();
+  return (
+    <Section kicker={t("profile.albumKicker")} title={t("profile.album")} className="mt-4">
+      <p className="mt-2 text-muted-foreground">
+        {t("profile.albumLead", { count: found, formatted: formatNumber(found) })}
+      </p>
+      <Button asChild variant="outline" className="mt-4">
+        <Link to="/album">
+          <BookOpenIcon aria-hidden />
+          {t("profile.albumLink")}
+        </Link>
+      </Button>
     </Section>
   );
 }

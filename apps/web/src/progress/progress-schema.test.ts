@@ -31,8 +31,8 @@ const scenarios = [
 ];
 
 describe("stored progress with level 0", () => {
-  it("reads a progress saved before level 0 existed: only the badges of v3 and the streak of v4 are added", () => {
-    expect(PROGRESS_SCHEMA_VERSION).toBe(4);
+  it("reads a progress saved before level 0 existed: only the badges of v3, the streak of v4 and the album of v5 are added", () => {
+    expect(PROGRESS_SCHEMA_VERSION).toBe(5);
     const read = readStoredProgress(JSON.parse(oldBeginner));
     expect(read).toMatchObject({
       ok: true,
@@ -40,13 +40,14 @@ describe("stored progress with level 0", () => {
       progress: {
         badges: [],
         streak: { current: 0, best: 0, lastDay: null, wildcardWeek: null },
+        album: [],
       },
     });
   });
 
   it("rejects a streak day that is not a calendar date", () => {
     const read = readStoredProgress({
-      schemaVersion: 4,
+      schemaVersion: 5,
       progress: {
         ...(readStoredProgress(JSON.parse(oldBeginner)) as { progress: object }).progress,
         streak: { current: 1, best: 1, lastDay: "ayer", wildcardWeek: null },
@@ -94,6 +95,7 @@ describe("stored progress with level 0", () => {
         started: ["pizzeria"],
         badges: [],
         streak: { current: 1, best: 1, lastDay: "2026-12-07", wildcardWeek: null },
+        album: ["s3"],
       },
     });
     expect(read.ok).toBe(true);

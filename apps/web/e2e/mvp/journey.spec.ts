@@ -108,6 +108,8 @@ test("un invitado completa un escenario, sube de rango, desbloquea el nivel sigu
       `Nuevo rangoSubiste a ${RANKS.second}.`,
       `Nivel desbloqueadoNivel 200 en ${AREAS.fundamentos}, ${AREAS.serverless} y ${AREAS.storage}.`,
       "Nueva insigniaInsignia «Primer verde».",
+      // The services placed green (one slot ended orange) go to the album (RF-GAM-06).
+      "Álbum de servicios2 fichas nuevas en tu álbum.",
     ]);
     await expect(headerRank(page)).toHaveText(`Rango:${RANKS.second}`);
   });

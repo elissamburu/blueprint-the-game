@@ -10,6 +10,7 @@ const WelcomePage = lazy(() => import("../features/onboarding/WelcomePage"));
 const ScenariosPage = lazy(() => import("../features/catalog-browse/ScenariosPage"));
 const RoutesPage = lazy(() => import("../features/certifications/RoutesPage"));
 const RoutePage = lazy(() => import("../features/certifications/RoutePage"));
+const AlbumPage = lazy(() => import("../features/album/AlbumPage"));
 const PlayPage = lazy(() => import("../features/play/PlayPage"));
 const SummaryPage = lazy(() => import("../features/play/SummaryPage"));
 const PrintPage = lazy(() => import("../features/play/PrintPage"));
@@ -40,6 +41,7 @@ export function AppRoutes() {
         <Route path="rutas" element={<RoutesPage />} />
         <Route path="rutas/:exam" element={<RoutePage />} />
         <Route path="perfil" element={<ProfilePage />} />
+        <Route path="album" element={<AlbumPage />} />
         <Route path="acerca" element={<AboutPage />} />
         <Route path="auth/callback" element={<AuthCallbackPage />} />
         {DiagramPlayground !== null && <Route path="_diagrama" element={<DiagramPlayground />} />}
