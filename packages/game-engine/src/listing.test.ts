@@ -37,6 +37,7 @@ const player = (overrides: Partial<PlayerProgress> = {}): PlayerProgress => ({
   started: [],
   badges: [],
   streak: EMPTY_STREAK,
+  album: [],
   ...overrides,
 });
 

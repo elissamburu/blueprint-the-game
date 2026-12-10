@@ -42,6 +42,11 @@ export interface PlayerProgress {
   readonly badges: readonly string[];
   /** Days played in a row (RF-GAM-05). */
   readonly streak: Streak;
+  /**
+   * Catalog ids the player placed green themselves (RF-GAM-06), in the order they were found.
+   * The set only grows.
+   */
+  readonly album: readonly string[];
 }
 
 /** What the player answers in the onboarding (RF-ONB-01, RF-ONB-02). */
@@ -55,7 +60,8 @@ export type ProgressEvent =
   | { type: "xpGained"; amount: number; total: number }
   | { type: "rankUp"; from: Rank; to: Rank }
   | { type: "levelUnlocked"; level: Level; areas: readonly string[] }
-  | { type: "badgeEarned"; badge: Pick<Badge, "id" | "name" | "secret"> };
+  | { type: "badgeEarned"; badge: Pick<Badge, "id" | "name" | "secret"> }
+  | { type: "albumAdded"; services: readonly string[] };
 
 /** The badges of the content and the scenarios their rules look at (ADR-0018). */
 export interface BadgeContext {
@@ -95,6 +101,7 @@ export const createProgress = (
   started: [],
   badges: [],
   streak: EMPTY_STREAK,
+  album: [],
 });
 
 /**
@@ -167,7 +174,7 @@ const endedAllOptimal = (result: ScenarioResult) =>
  * is ever lost (RF-PLAY-14): XP only grows, a lower result keeps the best one, and a better one
  * with oranges or viewed solutions keeps the "completado en verde" of an earlier best.
  * Events come in toast order: `xpGained`, `rankUp`, one `levelUnlocked` per level, then one
- * `badgeEarned` per new badge. Badges are evaluated only with `badgeContext`, and the game just
+ * `badgeEarned` per new badge, and `albumAdded` with the services placed green for the first time. Badges are evaluated only with `badgeContext`, and the game just
  * played counts for them even when its result is not kept as the best one.
  * `day` ("YYYY-MM-DD", the player's calendar date) counts the completion for the streak; without
  * it the streak is left as it was.
@@ -215,10 +222,19 @@ export const applyScenarioResult = (
     badgeContext === undefined
       ? []
       : newlyEarned(progress, best, result, streak.best, badgeContext);
+  const known = new Set(progress.album);
+  const found = [
+    ...new Set(
+      result.slots
+        .filter((slot) => slot.grade === "optimal" && !slot.revealed && slot.serviceId !== null)
+        .map((slot) => slot.serviceId as string),
+    ),
+  ].filter((id) => !known.has(id));
   return {
     progress: {
       ...refreshed.progress,
       streak,
+      album: [...progress.album, ...found],
       badges: [...progress.badges, ...newBadges.map((b) => b.id)],
     },
     events: [
@@ -228,6 +244,7 @@ export const applyScenarioResult = (
         type: "badgeEarned",
         badge: { id, name, secret },
       })),
+      ...(found.length === 0 ? [] : [{ type: "albumAdded" as const, services: found }]),
     ],
   };
 };

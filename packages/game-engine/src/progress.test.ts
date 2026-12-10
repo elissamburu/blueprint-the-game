@@ -14,7 +14,7 @@ import {
 } from "./progress.js";
 import type { Badge } from "@blueprint/scenario-schema";
 import type { BadgeScenario } from "./badges.js";
-import type { ScenarioResult } from "./scoring.js";
+import type { ScenarioResult, SlotResult } from "./scoring.js";
 import { EMPTY_STREAK } from "./streaks.js";
 import { gameRules } from "./testing/fixtures.js";
 import type { ScenarioInfo } from "./unlocks.js";
@@ -79,6 +79,7 @@ describe("createProgress", () => {
       started: [],
       badges: [],
       streak: EMPTY_STREAK,
+      album: [],
     });
   });
 
@@ -408,6 +409,70 @@ describe("applyScenarioResult and the streak (RF-GAM-05)", () => {
     expect(applyScenarioResult(start(), result(), gameRules, scenarios).progress.streak).toEqual(
       EMPTY_STREAK,
     );
+  });
+});
+
+describe("applyScenarioResult and the service album (RF-GAM-06)", () => {
+  const start = () =>
+    createProgress({ experience: "beginner", interests: [] }, scenarios, gameRules);
+  const slot = (
+    serviceId: string | null,
+    grade: "optimal" | "acceptable" | "incorrect" | null,
+    revealed = false,
+  ): SlotResult => ({
+    slotId: `slot-${serviceId ?? "none"}`,
+    serviceId,
+    grade,
+    accepted: grade === "acceptable",
+    revealed,
+    errors: 0,
+    hintsUsed: 0,
+    firstTry: true,
+    points: 0,
+  });
+
+  it("a new player has an empty album", () => {
+    expect(start().album).toEqual([]);
+  });
+
+  it("adds the services the player placed green, once, and announces the new ones last", () => {
+    const first = applyScenarioResult(
+      start(),
+      result({
+        slots: [
+          slot("lambda", "optimal"),
+          slot("s3", "optimal"),
+          slot("sqs", "acceptable"),
+          slot("ec2", "incorrect"),
+          // A viewed solution shows the optimal answer, but the player did not find it.
+          slot("dynamodb", "optimal", true),
+          slot(null, null),
+        ],
+      }),
+      gameRules,
+      scenarios,
+    );
+    expect(first.progress.album).toEqual(["lambda", "s3"]);
+    expect(first.events.at(-1)).toEqual({ type: "albumAdded", services: ["lambda", "s3"] });
+
+    const second = applyScenarioResult(
+      first.progress,
+      result({ xp: 0, slots: [slot("s3", "optimal"), slot("dynamodb", "optimal")] }),
+      gameRules,
+      scenarios,
+    );
+    expect(second.progress.album).toEqual(["lambda", "s3", "dynamodb"]);
+    expect(second.events).toEqual([{ type: "albumAdded", services: ["dynamodb"] }]);
+  });
+
+  it("an unfinished game adds nothing", () => {
+    const unfinished = applyScenarioResult(
+      start(),
+      result({ completed: false, slots: [slot("lambda", "optimal")] }),
+      gameRules,
+      scenarios,
+    );
+    expect(unfinished.progress.album).toEqual([]);
   });
 });
 

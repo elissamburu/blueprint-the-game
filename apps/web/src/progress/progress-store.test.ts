@@ -13,6 +13,7 @@ const progress: PlayerProgress = {
   started: [],
   badges: [],
   streak: EMPTY_STREAK,
+  album: [],
 };
 
 const fakeRepository = (load: ProgressLoad, saveFails = false) => {

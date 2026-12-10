@@ -87,8 +87,8 @@ describe("profile", () => {
     expect(bar.getAttribute("aria-valuemax")).toBe("5000");
     expect(bar.getAttribute("aria-valuenow")).toBe("1840");
     expect(bar.getAttribute("aria-valuetext")).toBe("1.840 de 5.000 XP");
-    // The rank has no "Nv. N"; the album is not built yet.
-    expect(screen.queryByText(/Nv\.|Nivel 7|Álbum|Meta diaria/)).toBeNull();
+    // The rank has no "Nv. N", and there is no daily goal.
+    expect(screen.queryByText(/Nv\.|Nivel 7|Meta diaria/)).toBeNull();
   });
 
   it("has no progress bar at the highest rank", async () => {
@@ -312,6 +312,18 @@ describe("profile", () => {
         within(region).getByText("Completá un escenario hoy para empezar una nueva."),
       ).toBeTruthy();
     });
+  });
+
+  it("links to the service album with the number of cards (RF-GAM-06)", async () => {
+    storeProgress({ ...newProgress("aws-user"), album: ["s3", "lambda"] });
+    await renderProfile();
+    const region = screen.getByRole("region", { name: "Álbum de servicios" });
+    expect(
+      within(region).getByText("Tenés 2 fichas: cada servicio que colocás en verde suma la suya."),
+    ).toBeTruthy();
+    expect(within(region).getByRole("link", { name: "Ver el álbum" }).getAttribute("href")).toBe(
+      "/album",
+    );
   });
 
   describe("«Descargar mis datos» (RF-AUTH-07)", () => {

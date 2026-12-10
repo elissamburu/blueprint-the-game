@@ -43,6 +43,7 @@ import {
   TrophyIcon,
   ZapIcon,
   type LucideIcon,
+  BookOpenIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -426,6 +427,8 @@ const achievementKey = (event: AchievementEvent): string => {
       return `level-${event.level}`;
     case "badgeEarned":
       return `badge-${event.badge.id}`;
+    case "albumAdded":
+      return "album";
   }
 };
 
@@ -444,6 +447,8 @@ const achievementText = (
       });
     case "badgeEarned":
       return t("play.summary.badgeEarnedText", { name: event.badge.name });
+    case "albumAdded":
+      return t("play.summary.albumAddedText", { count: event.services.length });
   }
 };
 
@@ -451,6 +456,7 @@ const ACHIEVEMENT_LOOK = {
   rankUp: { icon: AwardIcon, kicker: "play.summary.rankUp" },
   levelUnlocked: { icon: LockOpenIcon, kicker: "play.summary.levelUnlocked" },
   badgeEarned: { icon: MedalIcon, kicker: "play.summary.badgeEarned" },
+  albumAdded: { icon: BookOpenIcon, kicker: "play.summary.albumAdded" },
 } as const satisfies Record<AchievementEvent["type"], { icon: LucideIcon; kicker: string }>;
 
 /** Ten pieces that fall once from the trophy (.motion-confetti). Decoration only. */
