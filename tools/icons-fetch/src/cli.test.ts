@@ -81,6 +81,8 @@ describe("icons:fetch", () => {
     expect(stdout).toContain("3 ícono(s) del paquete 07312026 en apps/web/public/icons/.");
   });
 
+  // Runs the whole command twice (download, then cache): on the Windows runners that takes more
+  // than vitest's default 5 s.
   it("reuses the cached zip by hash without downloading", async () => {
     await writeFixture();
     await run();
@@ -91,7 +93,7 @@ describe("icons:fetch", () => {
     expect(stdout).toContain(
       `Usando el paquete en caché (.cache/aws-icons/${sha256Hex(zip)}.zip).`,
     );
-  });
+  }, 20_000);
 
   it("downloads again when the cached zip is corrupt", async () => {
     await writeFixture();
