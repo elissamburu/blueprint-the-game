@@ -139,7 +139,7 @@ La beta ya está publicada en una cuenta **compartida** con otros proyectos, con
 
 **DoD**: un invitado juega, crea su cuenta (verificación por email), su progreso sube a la nube, lo ve al ingresar en otro navegador, cambia su nombre visible y elimina su cuenta sin que queden ítems suyos en la tabla ni su usuario en Cognito; sin sesión el juego funciona igual que antes; JS inicial < 250 KB gzip; el e2e de la CSP sigue en 0 violaciones.
 
-**Pendiente para F4 completo**: re-evaluación en el servidor (el cliente hoy puede escribir su propio XP), alias único, vincular la cuenta de Google con la de contraseña del mismo email. Las insignias (con las secretas ocultas hasta ganarlas), la maestría por área, la racha diaria con su comodín semanal y el álbum de servicios (`/album`) ya están en la web. Las fichas del álbum muestran «cuándo conviene» y «cuándo no» solo para los servicios del catálogo que tienen esos textos (hoy, uno). «Descargar mis datos» (RF-AUTH-07) ya está en el perfil: arma el JSON en el navegador con lo que ya tiene (cuenta, progreso e insignias); con la API de [ADR-0030](adr/0030-api-del-servidor-para-f4.md) la fuente pasa a ser `GET /me/export`, con el mismo formato.
+**Pendiente para F4 completo**: re-evaluación en el servidor (el cliente hoy puede escribir su propio XP), alias único, vincular la cuenta de Google con la de contraseña del mismo email. Las insignias (con las secretas ocultas hasta ganarlas), la maestría por área, la racha diaria con su comodín semanal y el álbum de servicios (`/album`) ya están en la web. Las fichas del álbum muestran «cuándo conviene» y «cuándo no» para las 91 entradas del catálogo. «Descargar mis datos» (RF-AUTH-07) ya está en el perfil: arma el JSON en el navegador con lo que ya tiene (cuenta, progreso e insignias); con la API de [ADR-0030](adr/0030-api-del-servidor-para-f4.md) la fuente pasa a ser `GET /me/export`, con el mismo formato.
 
 ## F4.1 · Rutas de certificación
 **Estado**: 🚧 en un PR. Se adelanta de F7 la parte visible de RF-NAV-07 para mostrarla como novedad; el **modo examen** (RF-PLAY-12) sigue en F7.
@@ -152,6 +152,8 @@ La beta ya está publicada en una cuenta **compartida** con otros proyectos, con
 **DoD**: `content:validate` pasa y falla con L023 ante un dominio inexistente y con C014 ante un escenario de la ruta sin etiqueta; un invitado abre «Rutas», entra a SAA-C03 y ve la ruta en orden con los niveles no abiertos bloqueados (e2e); axe sin violaciones `critical` ni `serious` en las dos páginas; el JS inicial sigue < 250 KB gzip.
 
 ## F4 · Cuentas, progreso y gamificación
+**Estado**: ⏸ la parte del servidor queda postergada (decisión del mantenedor, 2026-12-10) hasta que [ADR-0030](adr/0030-api-del-servidor-para-f4.md) se acepte y se respondan sus preguntas abiertas; mientras tanto se avanza con F5. Lo que no necesita servidor ya está hecho (ver «Pendiente para F4 completo» en [F4 MVP](#f4-mvp--cuenta-y-perfil-en-la-nube)).
+
 **Objetivo**: registro, progreso en la nube, insignias.
 
 - `infra/modules/{auth,api,data}`, `services/api`, `packages/api-contract`.
@@ -161,6 +163,8 @@ La beta ya está publicada en una cuenta **compartida** con otros proyectos, con
 **DoD**: un invitado se registra, importa su progreso y el servidor recalcula el mismo XP; al borrar la cuenta no quedan datos personales.
 
 ## F5 · IA en el Studio
+**Estado**: 🚧 en curso, antes de cerrar F4 (ver su estado). Salida estructurada y proveedores: [ADR-0031](adr/0031-salida-estructurada-y-proveedores-de-ia.md) (propuesto).
+
 **Objetivo**: generar escenarios con IA en minutos.
 
 - `packages/ai-generator` (Bedrock + Anthropic), generar, bucle de reparación, revisión crítica, regeneración parcial, creación de PR con `gh`.
