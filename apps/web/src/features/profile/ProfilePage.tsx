@@ -35,6 +35,7 @@ import {
   CircleCheckIcon,
   RotateCcwIcon,
   TriangleAlertIcon,
+  DownloadIcon,
 } from "lucide-react";
 import { useId, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -42,10 +43,12 @@ import { Link, Navigate, useNavigate } from "react-router";
 import { PageHeading, PageShell, usePageTitle } from "../../app/page";
 import type { ContentBundle } from "../../content/load-bundle";
 import { Loading, RequireContent } from "../../content/RequireContent";
+import { useAuthStore } from "../../auth/auth-store";
 import { useProgressStore } from "../../progress/progress-store";
 import { usePlayerProgress } from "../../progress/use-player-progress";
 import { AreaToggles, ExperienceRadios } from "../onboarding/PreferenceFields";
 import { progressEventText } from "../play/finish";
+import { buildDataExport, downloadDataExport, exportFileName } from "./export-data";
 
 export default function ProfilePage() {
   const { t } = useTranslation();
@@ -89,6 +92,7 @@ function Profile({ bundle }: { bundle: ContentBundle }) {
         </>
       )}
       <Preferences progress={progress} bundle={bundle} />
+      {progress === null ? null : <DownloadData progress={progress} />}
       <ResetProgress disabled={progress === null} />
     </PageShell>
   );
@@ -394,6 +398,32 @@ function Preferences({
             </>
           )}
         </p>
+      </div>
+    </Section>
+  );
+}
+
+/** RF-AUTH-07: everything the game keeps about the player, as a JSON file. */
+function DownloadData({ progress }: { progress: PlayerProgress }) {
+  const { t } = useTranslation();
+  const account = useAuthStore((s) => s.account);
+  const onDownload = () => {
+    const now = new Date();
+    downloadDataExport(
+      buildDataExport({ progress, account, exportedAt: now }),
+      exportFileName(now),
+    );
+  };
+  return (
+    <Section kicker={t("profile.dataKicker")} title={t("profile.data")} className="mt-4">
+      <p className="mt-2 text-muted-foreground">
+        {account === null ? t("profile.dataLeadGuest") : t("profile.dataLead")}
+      </p>
+      <div className="mt-4">
+        <Button variant="outline" onClick={onDownload}>
+          <DownloadIcon aria-hidden />
+          {t("profile.dataDownload")}
+        </Button>
       </div>
     </Section>
   );
