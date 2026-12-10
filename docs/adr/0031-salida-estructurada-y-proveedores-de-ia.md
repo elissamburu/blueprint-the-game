@@ -1,6 +1,6 @@
 # 0031 · Salida estructurada y proveedores de IA del Studio
 
-- Estado: Propuesto
+- Estado: Aceptado
 - Fecha: 2026-12-10
 - Reemplaza parcialmente: de [ADR-0013](0013-scenario-studio-local-con-ia.md), el paso *Generate* del pipeline («salida estructurada forzando una herramienta cuyo `input_schema` es el JSON Schema del escenario») y la forma de hablar con Amazon Bedrock. El resto de ADR-0013 sigue vigente: Studio local en `127.0.0.1`, `packages/ai-generator` detrás de `LlmProvider`, `bedrock` por defecto y `anthropic` como alternativa, *Validate*, *Repair*, *Layout*, *Critique* y la revisión humana obligatoria.
 

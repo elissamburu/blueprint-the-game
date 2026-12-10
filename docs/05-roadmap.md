@@ -163,7 +163,7 @@ La beta ya está publicada en una cuenta **compartida** con otros proyectos, con
 **DoD**: un invitado se registra, importa su progreso y el servidor recalcula el mismo XP; al borrar la cuenta no quedan datos personales.
 
 ## F5 · IA en el Studio
-**Estado**: 🚧 en curso, antes de cerrar F4 (ver su estado). Salida estructurada y proveedores: [ADR-0031](adr/0031-salida-estructurada-y-proveedores-de-ia.md) (propuesto).
+**Estado**: 🚧 en curso, antes de cerrar F4 (ver su estado). Salida estructurada y proveedores: [ADR-0031](adr/0031-salida-estructurada-y-proveedores-de-ia.md).
 
 **Objetivo**: generar escenarios con IA en minutos.
 

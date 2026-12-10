@@ -16,7 +16,7 @@ Formato: [MADR](https://adr.github.io/madr/) simplificado (Contexto · Decisión
 | [0010](0010-autenticacion-cognito-e-invitado.md) | Autenticación con Cognito + modo invitado | Aceptado (en parte Superseded by 0029) |
 | [0011](0011-catalogo-de-servicios.md) | Catálogo curado + sincronización asistida con SSM | Aceptado |
 | [0012](0012-iconos.md) | Íconos oficiales descargados en build, no versionados | Aceptado (provisorio) |
-| [0013](0013-scenario-studio-local-con-ia.md) | Scenario Studio local-first con IA enchufable | Aceptado |
+| [0013](0013-scenario-studio-local-con-ia.md) | Scenario Studio local-first con IA enchufable | Aceptado (en parte Superseded by 0031) |
 | [0014](0014-infra-terraform-oidc.md) | Terraform con bootstrap separado y OIDC de GitHub | Aceptado |
 | [0015](0015-ci-para-prs-de-forks.md) | CI de PRs de forks sin credenciales | Aceptado |
 | [0016](0016-licenciamiento.md) | Licencias no comerciales para código y contenido + DCO | Aceptado |
@@ -34,7 +34,7 @@ Formato: [MADR](https://adr.github.io/madr/) simplificado (Contexto · Decisión
 | [0028](0028-content-security-policy.md) | Content-Security-Policy del sitio | Aceptado |
 | [0029](0029-perfil-con-cognito-y-dynamodb-desde-el-navegador.md) | MVP de F4: perfil con Cognito y DynamoDB desde el navegador | Aceptado |
 | [0030](0030-api-del-servidor-para-f4.md) | API del servidor para F4: re-evaluación, alias único y vinculación de cuentas | Propuesto |
-| [0031](0031-salida-estructurada-y-proveedores-de-ia.md) | Salida estructurada y proveedores de IA del Studio | Propuesto |
+| [0031](0031-salida-estructurada-y-proveedores-de-ia.md) | Salida estructurada y proveedores de IA del Studio | Aceptado |
 
 ## Plantilla
 
