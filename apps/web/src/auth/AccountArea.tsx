@@ -29,13 +29,22 @@ export function AccountArea() {
   if (status === "working") return <WorkingButton label={t("auth.working")} />;
   const returnTo = `${location.pathname}${location.search}`;
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button size="sm" variant="outline" onClick={() => void signIn(returnTo)}>
+    <div className="flex items-center gap-2">
+      {/* On a phone the visible text is shorter and the name starts with it (WCAG 2.5.3). */}
+      <Button
+        size="sm"
+        variant="outline"
+        aria-label={t("auth.signIn")}
+        onClick={() => void signIn(returnTo)}
+      >
         <LogInIcon aria-hidden />
-        {t("auth.signIn")}
+        <span className="sm:hidden">{t("auth.signInShort")}</span>
+        <span className="hidden sm:inline">{t("auth.signIn")}</span>
       </Button>
       {/* Straight to Google (identity_provider=Google), only when the user pool has it. */}
       {GOOGLE_SIGN_IN && (
+        // The whole text also on a phone: a shorter one ("Google") would not be the start of the
+        // name, and a voice-control user says what they see (WCAG 2.5.3).
         <Button size="sm" variant="outline" onClick={() => void signIn(returnTo, "Google")}>
           {t("auth.google")}
         </Button>

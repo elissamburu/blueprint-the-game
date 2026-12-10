@@ -208,8 +208,19 @@ describe("game screen layout", () => {
 
     const play = screen.getByRole("button", { name: "Reproducir flujo" });
     expect(play.closest("header")).not.toBeNull();
-    // The name is the visible text, not a hidden label.
-    expect(play.textContent).toBe("Reproducir flujo");
+    // Visible text, not a hidden label: the whole name from sm, a shorter one on a phone (CSS
+    // picks one). Both are the start of the name, so a voice-control user says what they see
+    // (WCAG 2.5.3).
+    const texts = [...play.querySelectorAll("span")].map((span) => [
+      span.textContent,
+      span.className,
+    ]);
+    expect(texts).toEqual([
+      ["Reproducir", "sm:hidden"],
+      ["Reproducir flujo", "hidden sm:inline"],
+    ]);
+    for (const [text] of texts)
+      expect(play.getAttribute("aria-label")).toMatch(new RegExp(`^${text}`));
     expect(play.querySelector(".sr-only")).toBeNull();
     await user.click(play);
     expect(await screen.findByRole("group", { name: "Reproductor de flujo" })).toBeTruthy();

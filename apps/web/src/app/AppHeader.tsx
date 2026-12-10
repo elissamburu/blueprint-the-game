@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Top bar (docs/design/pantallas/02): brand, navigation and the player's rank. There is no
 // "Nv. N" nor streak: the player has a rank (RF-GAM-01) and "level" is a scenario difficulty. The
-// account (sign in, or the menu of a signed-in player) goes next to the rank (ADR-0029).
+// account (sign in, or the menu of a signed-in player) goes next to the rank (ADR-0029). On a phone
+// the navigation is a bar fixed at the bottom and the brand keeps only its icon. The header blurs
+// what scrolls under it only from md: a backdrop-filter makes it the containing block of its fixed
+// children, which would pin that bottom bar to the header instead of the screen.
 import { rankForXp } from "@blueprint/game-engine";
 import { cn } from "@blueprint/ui/lib/utils";
 import { BoxIcon, CloudIcon, MedalIcon, RouteIcon, UserIcon, type LucideIcon } from "lucide-react";
@@ -14,7 +17,7 @@ import { useProgressStore } from "../progress/progress-store";
 export function AppHeader() {
   const { t } = useTranslation();
   return (
-    <header className="sticky top-0 z-30 grid h-[68px] grid-cols-[1fr_auto] items-center border-b bg-card/95 px-4 backdrop-blur-md md:grid-cols-[1fr_auto_1fr] md:px-[4vw]">
+    <header className="sticky top-0 z-30 grid h-[68px] grid-cols-[1fr_auto] items-center border-b bg-card px-4 md:grid-cols-[1fr_auto_1fr] md:bg-card/95 md:px-[4vw] md:backdrop-blur-md">
       <Link
         to="/"
         aria-label={t("app.home")}
@@ -23,7 +26,7 @@ export function AppHeader() {
         <span className="inline-grid size-[34px] place-items-center rounded-lg bg-primary text-primary-foreground shadow-[0_5px_16px_color-mix(in_oklab,var(--primary)_24%,transparent)]">
           <BoxIcon aria-hidden className="size-[18px]" />
         </span>
-        {t("app.name")}
+        <span className="hidden sm:inline">{t("app.name")}</span>
       </Link>
       <nav
         aria-label={t("nav.label")}
@@ -33,7 +36,7 @@ export function AppHeader() {
         <NavItem to="/rutas" icon={RouteIcon} label={t("nav.routes")} />
         <NavItem to="/perfil" icon={UserIcon} label={t("nav.profile")} />
       </nav>
-      <div className="flex items-center gap-3 justify-self-end">
+      <div className="flex min-w-0 items-center gap-2 justify-self-end sm:gap-3">
         <RankPill />
         <AccountArea />
       </div>

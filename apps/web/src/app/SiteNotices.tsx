@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Notices above every screen during the public beta: the beta itself, with the feedback link, and
-// one for narrow screens (the game is desktop-first in v1, RNF-01). Both are static named regions,
-// never live ones: nothing is announced on load. Closing one is an interface preference of this
+// Notice above every screen during the public beta, with the feedback link. A static named region,
+// never a live one: nothing is announced on load. (The one for narrow screens left with the game
+// for phones, F6.) Closing one is an interface preference of this
 // browser. Contrast of their text: docs/design/tokens.css.
 import { useFlagPreference } from "@blueprint/play";
 import { Button } from "@blueprint/ui/components/button";
@@ -18,7 +18,6 @@ const FEEDBACK_URL = feedbackUrl(
 );
 
 export const BETA_NOTICE_DISMISSED_KEY = "blueprint.ui.betaNoticeDismissed";
-export const NARROW_NOTICE_DISMISSED_KEY = "blueprint.ui.narrowNoticeDismissed";
 
 /** `focusTargetId`: where the focus goes when a notice is closed, so it is not lost. */
 export function SiteNotices({ focusTargetId }: { focusTargetId: string }) {
@@ -45,16 +44,6 @@ export function SiteNotices({ focusTargetId }: { focusTargetId: string }) {
           <ExternalLinkIcon aria-hidden className="size-3.5" />
           <span className="sr-only">{t("about.external")}</span>
         </a>
-      </Notice>
-      {/* In px, not a rem breakpoint: it is about the width of the screen, not of the text. */}
-      <Notice
-        storageKey={NARROW_NOTICE_DISMISSED_KEY}
-        label={t("narrow.label")}
-        dismissLabel={t("narrow.dismiss")}
-        focusTargetId={focusTargetId}
-        className="bg-warning-soft min-[1024px]:hidden"
-      >
-        {t("narrow.text")}
       </Notice>
     </>
   );
