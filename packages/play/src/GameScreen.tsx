@@ -6,12 +6,14 @@
 // hides the bar. Fixed height, no page scroll. Every gesture goes through the adapters of
 // src/interaction (ADR-0008) and every grade, score, completion and unlock comes from game-engine.
 // What belongs to the app that mounts it (progress, routes, layout, icons, the saved game in
-// progress) comes through the GameHost port (ADR-0025).
+// progress) comes through the GameHost port (ADR-0025). "Modo texto" (RF-PLAY-19, ADR-0022) shows
+// the TextMode adapter instead of the board and the palette, over the same session.
 // Lovable: GameScreen, .game-shell, .game-redesign, .game-layout (src/components/blueprint-app.tsx,
 // styles.css).
 import {
   Diagram,
   diagramSteps,
+  textOutline,
   type DiagramHandle,
   type SlotHintContext,
 } from "@blueprint/diagram";
@@ -54,9 +56,10 @@ import { ServiceDndContext } from "./interaction/drag";
 import { Palette } from "./Palette";
 import { RestartDialog } from "./RestartDialog";
 import { ScenarioBrief } from "./ScenarioBrief";
+import { TextMode, type TextFocusRequest, type TextFocusTarget } from "./TextMode";
 import { createSessionStore } from "./session-store";
 import { SolutionDialog, type SolutionChoice, type SolutionRequest } from "./SolutionDialog";
-import { PALETTE_COLLAPSED_KEY, useFlagPreference } from "./ui-preferences";
+import { PALETTE_COLLAPSED_KEY, TEXT_MODE_KEY, useFlagPreference } from "./ui-preferences";
 import { useFeedbackPlacement } from "./use-feedback-placement";
 import { useFocusMode } from "./use-focus-mode";
 import { useGameController, type Names } from "./use-game-controller";
@@ -118,6 +121,10 @@ export default function GameScreen({ scenario, bundle, host }: GameScreenProps) 
     () => diagramSteps(scenario.diagram, serviceLookup),
     [scenario, serviceLookup],
   );
+  const outline = useMemo(
+    () => textOutline(scenario.diagram, serviceLookup),
+    [scenario, serviceLookup],
+  );
   const nodes = useMemo(() => new Map(slotNodes(scenario).map((n) => [n.id, n])), [scenario]);
   const numbers = useMemo(() => slotNumbers(scenario), [scenario]);
   const names = useMemo(
@@ -171,6 +178,21 @@ export default function GameScreen({ scenario, bundle, host }: GameScreenProps) 
   const [caseInset, setCaseInset] = useState(0);
   const [paletteCollapsed, setPaletteCollapsed] = useFlagPreference(PALETTE_COLLAPSED_KEY);
   const focus = useFocusMode();
+  const [textMode, setTextMode] = useFlagPreference(TEXT_MODE_KEY);
+  const [textFocus, setTextFocus] = useState<TextFocusRequest | null>(null);
+  const requestTextFocus = useCallback(
+    (slotId: string, target: TextFocusTarget) =>
+      setTextFocus((previous) => ({ slotId, target, key: (previous?.key ?? 0) + 1 })),
+    [],
+  );
+  /** The text mode takes the focus at its title (after the brief, a restart or the switch). */
+  const focusTextTitle = () =>
+    document.querySelector<HTMLElement>("[data-slot=text-mode] [data-text-title]")?.focus();
+  /** Where the content of the screen starts: the board or the title of the text mode. */
+  const focusContent = () => {
+    if (textMode) focusTextTitle();
+    else diagramRef.current?.element()?.focus();
+  };
   const [layout, setLayout] = useState<HTMLDivElement | null>(null);
   const [screenRoot, setScreenRoot] = useState<HTMLDivElement | null>(null);
   const diagramRef = useRef<DiagramHandle>(null);
@@ -324,12 +346,24 @@ export default function GameScreen({ scenario, bundle, host }: GameScreenProps) 
     open: boolean;
   }>({ request: null, open: false });
   const askSolution = (request: SolutionRequest) => setSolution({ request, open: true });
+  /** "Ver solución" of a slot of the text mode: the focus goes back to that slot afterwards. */
+  const solutionFromText = useRef(false);
+  const askTextSolution = (slotId: string) => {
+    solutionFromText.current = true;
+    askSolution({
+      kind: "slot",
+      slotId,
+      role: names.slotRole(slotId),
+      canUseHint: canApply(session, commands.useHint(slotId)),
+    });
+  };
   const solutionActions = {
     slotAvailable:
       solutionTarget !== null && canApply(session, commands.revealSolution(solutionTarget)),
     allAvailable: canApply(session, commands.revealSolution(null)),
     onSlot: () => {
       if (solutionTarget === null) return;
+      solutionFromText.current = false;
       askSolution({
         kind: "slot",
         slotId: solutionTarget,
@@ -337,14 +371,21 @@ export default function GameScreen({ scenario, bundle, host }: GameScreenProps) 
         canUseHint: canApply(session, commands.useHint(solutionTarget)),
       });
     },
-    onAll: () =>
+    onAll: () => {
+      solutionFromText.current = false;
       askSolution({
         kind: "all",
         pending: session.slots.filter((slot) => !isSlotResolved(slot)).length,
-      }),
+      });
+    },
   };
   /** Where the focus goes when the notice closes: back to "⋯", or to what changed. */
   const onSolutionClosed = (choice: SolutionChoice, request: SolutionRequest) => {
+    if (solutionFromText.current && request.kind === "slot") {
+      const target = choice === "cancel" ? "solution" : choice === "hint" ? "hint" : "result";
+      requestTextFocus(request.slotId, target);
+      return;
+    }
     if (choice === "cancel") moreRef.current?.focus();
     else if (request.kind === "all") finishRef.current?.focus();
     else if (choice === "hint") {
@@ -361,7 +402,7 @@ export default function GameScreen({ scenario, bundle, host }: GameScreenProps) 
   const [restartOpen, setRestartOpen] = useState(false);
   const restartAction = { available: played, onRestart: () => setRestartOpen(true) };
   const onRestartClosed = (confirmed: boolean) => {
-    if (confirmed) diagramRef.current?.element()?.focus();
+    if (confirmed) focusContent();
     else moreRef.current?.focus();
   };
 
@@ -407,6 +448,11 @@ export default function GameScreen({ scenario, bundle, host }: GameScreenProps) 
           {...actions}
           onFocusMode={() => toggleFocus(true)}
           onPlayFlow={() => diagramRef.current?.playFlow()}
+          textMode={textMode}
+          onTextModeChange={(next) => {
+            setTextMode(next);
+            if (next) game.closeFeedback();
+          }}
           solution={solutionActions}
           restart={restartAction}
           exit={host.exit}
@@ -418,99 +464,124 @@ export default function GameScreen({ scenario, bundle, host }: GameScreenProps) 
           menuContainer={screenRoot}
         />
       )}
-      <ServiceDndContext
-        serviceName={names.serviceName}
-        slotRole={names.slotRole}
-        renderOverlay={(serviceId) => (
-          <DragChip
-            service={services.get(serviceId)}
-            id={serviceId}
-            iconSrc={iconSrc}
-            plainNames={plainNames}
-          />
-        )}
-      >
+      {textMode ? (
         <div ref={setLayout} className="relative flex min-h-0 flex-1">
-          <div
-            ref={boardArea}
-            data-slot="board-area"
-            onFocus={onBoardFocus}
-            className="relative min-h-0 min-w-0 flex-1"
-          >
-            <Diagram
-              ref={diagramRef}
-              diagram={scenario.diagram}
-              services={serviceLookup}
-              slots={slots}
-              onSlotActivate={onSlotActivate}
-              onServiceDrop={game.drop}
-              slotHintAction={slotHintAction}
-              label={t("board.label", { title: scenario.title })}
-              stepList="hidden"
-              playButton={false}
-              onViewportChange={placement.onViewportChange}
-              insetLeft={caseInset}
-              className="h-full"
+          <TextMode
+            scenario={scenario}
+            session={session}
+            outline={outline}
+            numbers={numbers}
+            paletteServices={palette.services}
+            catalog={services}
+            categories={catalog.categories}
+            plainNames={plainNames}
+            hintCost={rules.scoring.hintCost}
+            run={game.runQuietly}
+            revealHint={game.revealHint}
+            onSolution={askTextSolution}
+            focusRequest={textFocus}
+            requestFocus={requestTextFocus}
+          />
+          {/* Hints, solutions, rejections and restarts: what does not move the focus. */}
+          <div aria-live="polite" className="sr-only">
+            <p key={game.announcement.key}>{game.announcement.text}</p>
+          </div>
+        </div>
+      ) : (
+        <ServiceDndContext
+          serviceName={names.serviceName}
+          slotRole={names.slotRole}
+          renderOverlay={(serviceId) => (
+            <DragChip
+              service={services.get(serviceId)}
+              id={serviceId}
+              iconSrc={iconSrc}
+              plainNames={plainNames}
             />
-            {focus.active && (
-              <FocusBar
-                title={scenario.title}
-                progress={progress}
-                {...actions}
-                onExit={() => toggleFocus(false)}
-                exitRef={exitFocusRef}
-              />
-            )}
-            {/* The live region of the screen: placements, selections, hints and rejections are
-                announced here, and the card that appears inside it is read too. */}
+          )}
+        >
+          <div ref={setLayout} className="relative flex min-h-0 flex-1">
             <div
-              aria-live="polite"
-              data-slot="feedback-layer"
-              // Clear of "Ver caso" while it is open: the card stays usable beside it.
-              style={caseInset > 0 ? { left: caseInset } : undefined}
-              className="pointer-events-none absolute inset-0 z-20"
+              ref={boardArea}
+              data-slot="board-area"
+              onFocus={onBoardFocus}
+              className="relative min-h-0 min-w-0 flex-1"
             >
-              <p key={game.announcement.key} className="sr-only">
-                {game.announcement.text}
-              </p>
-              {card.shown !== null && (
-                <FeedbackCard
-                  // Another slot: its card comes in.
-                  key={card.shown.slotId}
-                  ref={card.leaving ? undefined : cardRef}
-                  session={card.shown.session}
-                  slotId={card.shown.slotId}
-                  leaving={card.leaving}
-                  onExited={card.exited}
-                  reducedMotion={reducedMotion}
-                  services={services}
-                  side={placement.side}
-                  gap={placement.gap}
-                  onAccept={onAccept}
-                  onRetry={onRetry}
-                  onClose={onCloseFeedback}
+              <Diagram
+                ref={diagramRef}
+                diagram={scenario.diagram}
+                services={serviceLookup}
+                slots={slots}
+                onSlotActivate={onSlotActivate}
+                onServiceDrop={game.drop}
+                slotHintAction={slotHintAction}
+                label={t("board.label", { title: scenario.title })}
+                stepList="hidden"
+                playButton={false}
+                onViewportChange={placement.onViewportChange}
+                insetLeft={caseInset}
+                className="h-full"
+              />
+              {focus.active && (
+                <FocusBar
+                  title={scenario.title}
+                  progress={progress}
+                  {...actions}
+                  onExit={() => toggleFocus(false)}
+                  exitRef={exitFocusRef}
                 />
               )}
+              {/* The live region of the screen: placements, selections, hints and rejections are
+                  announced here, and the card that appears inside it is read too. */}
+              <div
+                aria-live="polite"
+                data-slot="feedback-layer"
+                // Clear of "Ver caso" while it is open: the card stays usable beside it.
+                style={caseInset > 0 ? { left: caseInset } : undefined}
+                className="pointer-events-none absolute inset-0 z-20"
+              >
+                <p key={game.announcement.key} className="sr-only">
+                  {game.announcement.text}
+                </p>
+                {card.shown !== null && (
+                  <FeedbackCard
+                    // Another slot: its card comes in.
+                    key={card.shown.slotId}
+                    ref={card.leaving ? undefined : cardRef}
+                    session={card.shown.session}
+                    slotId={card.shown.slotId}
+                    leaving={card.leaving}
+                    onExited={card.exited}
+                    reducedMotion={reducedMotion}
+                    services={services}
+                    side={placement.side}
+                    gap={placement.gap}
+                    onAccept={onAccept}
+                    onRetry={onRetry}
+                    onClose={onCloseFeedback}
+                  />
+                )}
+              </div>
             </div>
+            <Palette
+              serviceIds={palette.services}
+              catalog={services}
+              iconSrc={iconSrc}
+              categories={catalog.categories}
+              placed={placed}
+              pendingServiceId={game.pendingServiceId}
+              targetRole={
+                session.selectedSlotId === null ? null : names.slotRole(session.selectedSlotId)
+              }
+              onChoose={onChoose}
+              collapsed={paletteCollapsed}
+              onCollapsedChange={setPaletteCollapsed}
+              searchRef={searchRef}
+              plainNames={plainNames}
+            />
           </div>
-          <Palette
-            serviceIds={palette.services}
-            catalog={services}
-            iconSrc={iconSrc}
-            categories={catalog.categories}
-            placed={placed}
-            pendingServiceId={game.pendingServiceId}
-            targetRole={
-              session.selectedSlotId === null ? null : names.slotRole(session.selectedSlotId)
-            }
-            onChoose={onChoose}
-            collapsed={paletteCollapsed}
-            onCollapsedChange={setPaletteCollapsed}
-            searchRef={searchRef}
-            plainNames={plainNames}
-          />
-        </div>
-      </ServiceDndContext>
+        </ServiceDndContext>
+      )}
       <ScenarioBrief
         scenario={scenario}
         areaNames={areaNames}
@@ -520,14 +591,19 @@ export default function GameScreen({ scenario, bundle, host }: GameScreenProps) 
         notice={resumed === "resumed" || resumed === "outdated" ? resumed : null}
         open={briefOpen}
         onStart={() => setBriefOpen(false)}
-        onClosed={() => diagramRef.current?.element()?.focus()}
+        onClosed={focusContent}
       />
       <SolutionDialog
         request={solution.request}
         open={solution.open}
         onOpenChange={(open) => setSolution((current) => ({ ...current, open }))}
         onUseHint={game.revealHint}
-        onReveal={(request) => game.revealSolution(request.kind === "slot" ? request.slotId : null)}
+        onReveal={(request) =>
+          game.revealSolution(request.kind === "slot" ? request.slotId : null, {
+            // The text mode moves the focus to the revealed result: it is read there, once.
+            quiet: solutionFromText.current && request.kind === "slot",
+          })
+        }
         onClosed={onSolutionClosed}
       />
       <RestartDialog

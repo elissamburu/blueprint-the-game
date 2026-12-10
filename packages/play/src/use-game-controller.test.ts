@@ -66,6 +66,34 @@ describe("useGameController: the three adapters emit the same engine commands", 
   });
 });
 
+describe("useGameController: text mode (ADR-0022)", () => {
+  it("emits the same placeService as the drag, without announcing what takes the focus", () => {
+    const { log, run, status, result } = setup();
+    let outcome: ReturnType<GameController["runQuietly"]> = null;
+    run((g) => {
+      outcome = g.runQuietly([place]);
+    });
+    expect(log).toEqual([place]);
+    expect(status("upload-store")).toBe("optimal");
+    expect(outcome).toMatchObject({ type: "servicePlaced", slotId: "upload-store" });
+    expect(result.current.announcement.text).toBe("");
+  });
+
+  it("still announces a rejection", () => {
+    const { run, result } = setup();
+    run((g) => g.runQuietly([place]));
+    run((g) => g.runQuietly([commands.placeService("upload-store", "s3")]));
+    expect(result.current.announcement.text).toBe("Ese casillero ya está resuelto.");
+  });
+
+  it("reveals a solution quietly when asked", () => {
+    const { run, status, result } = setup();
+    run((g) => g.revealSolution("upload-store", { quiet: true }));
+    expect(status("upload-store")).toBe("revealed");
+    expect(result.current.announcement.text).toBe("");
+  });
+});
+
 describe("useGameController", () => {
   it("announces each placement with the service, the role and the grade", () => {
     const { run, result } = setup();

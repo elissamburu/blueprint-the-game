@@ -38,3 +38,10 @@ export {
 } from "./print";
 // Lives in @blueprint/ui; still exported here so the public API of the board does not change.
 export { useReducedMotion } from "@blueprint/ui/lib/use-reduced-motion";
+export {
+  textOutline,
+  type OutlineNode,
+  type OutlineRoute,
+  type OutlineStep,
+  type TextOutline,
+} from "./text-outline";

@@ -34,7 +34,7 @@ import {
   XIcon,
   type LucideIcon,
 } from "lucide-react";
-import { useId, type Ref } from "react";
+import { useId, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import type { FeedbackSide } from "./feedback-placement";
 import { genericExplanation } from "./generic-explanation";
@@ -107,37 +107,12 @@ export function FeedbackCard({
   const { t } = useTranslation("play");
   const titleId = useId();
   const slot = session.slots.find((s) => s.slotId === slotId);
-  const node = slotNodes(session.scenario).find((n) => n.id === slotId);
-  const evaluation = slot?.evaluation ?? null;
   const status = slot === undefined ? "empty" : slotStatus(slot);
-  if (slot === undefined || node === undefined || evaluation === null || status === "empty") {
-    return null;
-  }
+  if (slot === undefined || slot.evaluation === null || status === "empty") return null;
 
   const style = STYLES[status];
   const Icon = style.icon;
-  const service = services.get(evaluation.serviceId);
-  const serviceName = service?.name ?? evaluation.serviceId;
-  // The title names it in full (RF-EVAL-07); explanations and lists keep the short name.
-  const fullName = service?.fullName ?? serviceName;
-  const explanation =
-    evaluation.source === "undeclared"
-      ? genericExplanation(t, service ?? { short: serviceName }, evaluation.role)
-      : evaluation.rationale;
-  const objectives = objectiveStatuses(evaluation, session.scenario.objectives);
-  const references = evaluation.source === "answer" ? evaluation.references : [];
-  const analogyLimit =
-    evaluation.source === "answer"
-      ? node.answers.find((a) => a.service === evaluation.serviceId)?.analogyLimit
-      : undefined;
   const actions = status === "acceptable" || status === "accepted" || status === "incorrect";
-  // A revealed slot shows its first optimal answer; the other optimal ones are named too.
-  const alsoOptimal =
-    status === "revealed"
-      ? node.answers
-          .filter((a) => a.grade === "optimal" && a.service !== evaluation.serviceId)
-          .map((a) => services.get(a.service)?.name ?? a.service)
-      : [];
 
   return (
     <section
@@ -169,67 +144,32 @@ export function FeedbackCard({
         <Icon aria-hidden className="size-5" />
       </span>
       <div className="min-w-0">
-        <h2 id={titleId} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-lg font-bold">
-          {statusLabel(status)}
-          <span className="rounded-[5px] border bg-card px-2 py-[0.15rem] text-sm font-semibold">
-            {fullName}
-          </span>
-          {status === "accepted" && (
-            <span className="text-sm font-semibold text-muted-foreground">
-              {t("feedback.acceptedNote")}
-            </span>
-          )}
-          {status === "revealed" && (
-            <span className="text-sm font-semibold text-muted-foreground">
-              {t("feedback.revealedNote")}
-            </span>
-          )}
-        </h2>
-        <p className="mt-1 text-base text-foreground">
-          <InlineMarkdown text={explanation} />
-        </p>
-        {analogyLimit !== undefined && <AnalogyLimit limit={analogyLimit} />}
-        {alsoOptimal.length > 0 && (
-          <p className="mt-1 text-base font-semibold text-foreground">
-            {t("feedback.alsoOptimal", {
-              count: alsoOptimal.length,
-              services: new Intl.ListFormat("es", { type: "conjunction" }).format(alsoOptimal),
-            })}
-          </p>
-        )}
-        {objectives.length > 0 && (
-          <ul aria-label={t("feedback.objectives")} className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-            {objectives.map(({ objective, status: objectiveStatus }) => (
-              <li key={objective.id}>
-                <ObjectiveTag status={objectiveStatus} className="text-sm">
-                  {objective.text}
-                </ObjectiveTag>
-              </li>
-            ))}
-          </ul>
-        )}
-        {(actions || references.length > 0) && (
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {status === "acceptable" && (
-              <Button size="sm" className="text-sm" onClick={() => onAccept(slot.slotId)}>
-                {t("feedback.accept")}
-              </Button>
-            )}
-            {actions && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="text-sm"
-                onClick={() => onRetry(slot.slotId)}
-              >
-                {t("feedback.retry")}
-              </Button>
-            )}
-            <span className="ml-auto">
-              <DocsLink references={references} />
-            </span>
-          </div>
-        )}
+        <SlotFeedbackContent
+          session={session}
+          slotId={slot.slotId}
+          services={services}
+          titleId={titleId}
+          heading="h2"
+          actions={
+            actions && (
+              <>
+                {status === "acceptable" && (
+                  <Button size="sm" className="text-sm" onClick={() => onAccept(slot.slotId)}>
+                    {t("feedback.accept")}
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-sm"
+                  onClick={() => onRetry(slot.slotId)}
+                >
+                  {t("feedback.retry")}
+                </Button>
+              </>
+            )
+          }
+        />
       </div>
       <Button
         variant="ghost"
@@ -241,6 +181,131 @@ export function FeedbackCard({
         <XIcon />
       </Button>
     </section>
+  );
+}
+
+/** Icon and text color of a placed status: the card, and the text mode next to its title. */
+export const statusStyle = (status: PlacedStatus) => STYLES[status];
+
+export interface SlotFeedbackContentProps {
+  session: SessionState;
+  slotId: string;
+  services: ReadonlyMap<string, Service>;
+  /** Id of the title, for the `aria-labelledby` of what contains it. */
+  titleId: string;
+  /** Level of the title: h2 in the card over the board, deeper in the text mode. */
+  heading: "h2" | "h3" | "h4";
+  /** The title can take the focus: the text mode moves it there after an action (ADR-0022). */
+  focusableTitle?: boolean;
+  /** Prefix of the title, e.g. the status icon in the text mode. */
+  icon?: ReactNode;
+  /** Buttons before the documentation link. */
+  actions?: ReactNode;
+}
+
+/**
+ * What the feedback of a slot says: the grade (or "Solución vista") with the full name of the
+ * service, the explanation, where the analogy breaks, the other optimal answers of a revealed
+ * slot, the objectives and the documentation. The card over the board and the text mode show the
+ * same content; nothing here decides a grade.
+ */
+export function SlotFeedbackContent({
+  session,
+  slotId,
+  services,
+  titleId,
+  heading: Heading,
+  focusableTitle = false,
+  icon,
+  actions,
+}: SlotFeedbackContentProps) {
+  const { t } = useTranslation("play");
+  const slot = session.slots.find((s) => s.slotId === slotId);
+  const node = slotNodes(session.scenario).find((n) => n.id === slotId);
+  const evaluation = slot?.evaluation ?? null;
+  const status = slot === undefined ? "empty" : slotStatus(slot);
+  if (slot === undefined || node === undefined || evaluation === null || status === "empty") {
+    return null;
+  }
+
+  const service = services.get(evaluation.serviceId);
+  const serviceName = service?.name ?? evaluation.serviceId;
+  // The title names it in full (RF-EVAL-07); explanations and lists keep the short name.
+  const fullName = service?.fullName ?? serviceName;
+  const explanation =
+    evaluation.source === "undeclared"
+      ? genericExplanation(t, service ?? { short: serviceName }, evaluation.role)
+      : evaluation.rationale;
+  const objectives = objectiveStatuses(evaluation, session.scenario.objectives);
+  const references = evaluation.source === "answer" ? evaluation.references : [];
+  const analogyLimit =
+    evaluation.source === "answer"
+      ? node.answers.find((a) => a.service === evaluation.serviceId)?.analogyLimit
+      : undefined;
+  // A revealed slot shows its first optimal answer; the other optimal ones are named too.
+  const alsoOptimal =
+    status === "revealed"
+      ? node.answers
+          .filter((a) => a.grade === "optimal" && a.service !== evaluation.serviceId)
+          .map((a) => services.get(a.service)?.name ?? a.service)
+      : [];
+
+  return (
+    <>
+      <Heading
+        id={titleId}
+        tabIndex={focusableTitle ? -1 : undefined}
+        data-text-focus={focusableTitle ? "result" : undefined}
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 text-lg font-bold focus-visible:outline-none"
+      >
+        {icon}
+        {statusLabel(status)}
+        <span className="rounded-[5px] border bg-card px-2 py-[0.15rem] text-sm font-semibold">
+          {fullName}
+        </span>
+        {status === "accepted" && (
+          <span className="text-sm font-semibold text-muted-foreground">
+            {t("feedback.acceptedNote")}
+          </span>
+        )}
+        {status === "revealed" && (
+          <span className="text-sm font-semibold text-muted-foreground">
+            {t("feedback.revealedNote")}
+          </span>
+        )}
+      </Heading>
+      <p className="mt-1 text-base text-foreground">
+        <InlineMarkdown text={explanation} />
+      </p>
+      {analogyLimit !== undefined && <AnalogyLimit limit={analogyLimit} />}
+      {alsoOptimal.length > 0 && (
+        <p className="mt-1 text-base font-semibold text-foreground">
+          {t("feedback.alsoOptimal", {
+            count: alsoOptimal.length,
+            services: new Intl.ListFormat("es", { type: "conjunction" }).format(alsoOptimal),
+          })}
+        </p>
+      )}
+      {objectives.length > 0 && (
+        <ul aria-label={t("feedback.objectives")} className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+          {objectives.map(({ objective, status: objectiveStatus }) => (
+            <li key={objective.id}>
+              <ObjectiveTag status={objectiveStatus} className="text-sm">
+                {objective.text}
+              </ObjectiveTag>
+            </li>
+          ))}
+        </ul>
+      )}
+      {(actions || references.length > 0) && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {actions}
+          <span className="ml-auto">
+            <DocsLink references={references} />
+          </span>
+        </div>
+      )}
+    </>
   );
 }
 
