@@ -7,7 +7,9 @@
 // floating bar: progress, "Ver caso", "Finalizar" and "Salir del foco". On narrow screens (or a
 // large browser zoom) the bar wraps, the progress bar goes first and then "Ver caso" and "Modo
 // foco" keep only their icon, with the same accessible name; "Reproducir flujo" always keeps its
-// text (CA RF-PLAY-15). Every action stays visible.
+// text (CA RF-PLAY-15). Every action stays visible. "Modo texto" (RF-PLAY-19, ADR-0022) is a toggle
+// button with a fixed name and aria-pressed; in text mode the bar does not offer "Reproducir
+// flujo" nor "Modo foco": the list of steps is the flow, and there is no board to make room for.
 // Lovable: .game-topbar, .scenario-title, .game-progress, .score-box, .focus-bar (src/styles.css),
 // capturas 13 y 15.
 import type { Scenario } from "@blueprint/scenario-schema";
@@ -27,6 +29,7 @@ import {
   ExternalLinkIcon,
   EyeIcon,
   EyeOffIcon,
+  FileTextIcon,
   FlagIcon,
   FocusIcon,
   Minimize2Icon,
@@ -83,6 +86,9 @@ export interface GameBarProps extends Actions {
   progress: GameProgress;
   onFocusMode: () => void;
   onPlayFlow: () => void;
+  /** The text mode is showing instead of the board (RF-PLAY-19). */
+  textMode: boolean;
+  onTextModeChange: (textMode: boolean) => void;
   solution: SolutionActions;
   restart: RestartAction;
   exit: GameHost["exit"];
@@ -109,6 +115,8 @@ export function GameBar({
   finishing,
   onFinish,
   onPlayFlow,
+  textMode,
+  onTextModeChange,
   solution,
   restart,
   exit,
@@ -139,19 +147,33 @@ export function GameBar({
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <ViewCaseButton open={caseOpen} onClick={onViewCase} />
-        <Button variant="outline" className="text-sm" onClick={onPlayFlow}>
-          <PlayIcon aria-hidden />
-          {t("top.playFlow")}
-        </Button>
         <Button
-          ref={focusModeRef}
-          variant="outline"
-          onClick={onFocusMode}
-          title={t("top.focusMode")}
+          variant={textMode ? "default" : "outline"}
+          className="text-sm"
+          aria-pressed={textMode}
+          data-text-mode-toggle=""
+          onClick={() => onTextModeChange(!textMode)}
         >
-          <FocusIcon aria-hidden />
-          <span className="sr-only lg:not-sr-only">{t("top.focusMode")}</span>
+          <FileTextIcon aria-hidden />
+          {t("top.textMode")}
         </Button>
+        {!textMode && (
+          <>
+            <Button variant="outline" className="text-sm" onClick={onPlayFlow}>
+              <PlayIcon aria-hidden />
+              {t("top.playFlow")}
+            </Button>
+            <Button
+              ref={focusModeRef}
+              variant="outline"
+              onClick={onFocusMode}
+              title={t("top.focusMode")}
+            >
+              <FocusIcon aria-hidden />
+              <span className="sr-only lg:not-sr-only">{t("top.focusMode")}</span>
+            </Button>
+          </>
+        )}
         <FinishButton
           ref={finishRef}
           progress={progress}
