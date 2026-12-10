@@ -64,6 +64,8 @@ A revisar en cada pantalla nueva (fáciles de romper sin darse cuenta): [2.5.8 T
 
 ### Automáticas (cada PR)
 - axe (vía Playwright, [axe-core](https://github.com/dequelabs/axe-core)) en las pantallas principales; sin violaciones `critical` ni `serious`.
+- El e2e usa el `axe-core` del catálogo, el mismo que los tests de jsdom: subir `@axe-core/playwright` no cambia las reglas sin aviso.
+- La regla `label-content-name-mismatch` (2.5.3) está apagada: pega el texto de elementos hermanos sin espacios, cuenta texto visible oculto a lectores de pantalla y descarta lo que va entre paréntesis, así que el formato «nombre simple (nombre real)» de RF-PAL-06 falla siempre. 2.5.3 se verifica a mano con la prueba 8.
 
 ### Manuales (cada PR que cambia UI de forma visible, y completas antes de cerrar F1, F2 y F6)
 
@@ -78,6 +80,7 @@ Tarea de referencia: completar un escenario de nivel 200 de punta a punta (brief
 | 5 | **[Lupa de Windows](https://support.microsoft.com/help/11542/windows-use-magnifier)** (200–400 %, seguimiento del foco) | El feedback de cada acción aparece cerca de donde se actuó; la lupa sigue el foco del teclado. |
 | 6 | **Modo de contraste de Windows** ([temas de contraste](https://learn.microsoft.com/windows/apps/design/accessibility/high-contrast-themes); Alt izq. + Mayús izq. + ImpPant) | Cada estado de casillero se distingue sin color; íconos visibles; foco visible. |
 | 7 | **`prefers-reduced-motion`** activado (Windows: Configuración → Accesibilidad → Efectos visuales → Efectos de animación desactivados) | Ninguna animación con movimiento; el reproductor de flujo sigue siendo usable. |
+| 8 | **Control por voz** ([Acceso por voz de Windows](https://support.microsoft.com/topic/use-voice-access-to-control-your-pc-author-text-with-your-voice-4dcd23ee-f1b9-4fd1-bacc-862ab611f55d)) | Decir el texto visible de un control lo activa: tarjetas del onboarding, casilleros (vacío y con servicio), botones de la paleta y de pista. |
 
 El resultado se deja en la descripción del PR: qué pruebas se corrieron, con qué versiones, y hallazgos abiertos.
 
