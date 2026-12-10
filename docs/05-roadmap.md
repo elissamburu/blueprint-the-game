@@ -174,6 +174,15 @@ La beta ya está publicada en una cuenta **compartida** con otros proyectos, con
 
 > La accesibilidad no empieza en F6: cada fase cumple [accesibilidad](accesibilidad.md). F6 agrega el modo texto y la auditoría completa.
 
+**Estado**: 🚧 se empieza por el modo texto, en paralelo con F4 y F5: no depende de cuentas, de IA ni de infraestructura.
+
+| PR | Alcance | RF | Dependencias nuevas |
+|---|---|---|---|
+| 1 · `docs` | ADR-0022 aceptado con sus precisiones (selector nativo, foco al resultado, sin reproductor de flujo ni modo foco en modo texto), RF-PLAY-19 y este plan. | — | — |
+| 2 · `feat(play)` modo texto | Derivación pura del esquema en texto en `packages/diagram` (pasos, casilleros por paso, ubicación y "Otros componentes"); vista de modo texto en `packages/play` como un adaptador más, con el botón "Modo texto" en la barra y la preferencia guardada; e2e que completa el escenario de 200 en modo texto, con axe y sin scroll horizontal a 320 px. | RF-PLAY-19 | — |
+| 3 · Layout responsive, toque con bottom sheet y PWA | Se planifican después del modo texto, con diseño previo en Lovable y un ADR para la PWA (caché offline y CSP). | RF-PLAY-05 (mobile) | a definir |
+| 4 · Cierre | Auditoría WCAG 2.2 AA, protocolo manual completo y sesión con personas usuarias reales (mantenedor). | — | — |
+
 **DoD**: el escenario de 200 se completa en un teléfono de 390 px sin drag; el mismo escenario se completa en modo texto con NVDA y con Narrador; auditoría sin hallazgos AA abiertos; el [protocolo de pruebas manuales](accesibilidad.md#7-protocolo-de-pruebas) completo (solo teclado, NVDA y Narrador, zoom 400 % y Lupa de Windows, modo de contraste de Windows, movimiento reducido) sin hallazgos abiertos, y al menos una sesión con personas usuarias reales de lector de pantalla y de lupa.
 
 ## F7 · Comunidad y calibración
