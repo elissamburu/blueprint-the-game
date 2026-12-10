@@ -89,6 +89,18 @@ describe("RoutesPage", () => {
     expect(within(clf).getByText("1 de 1 completados")).toBeTruthy();
   });
 
+  it("lists every exam of certifications.yaml; one without scenarios says it is pending", async () => {
+    await renderAt("/rutas", played());
+    await certificationCard(SAA);
+    expect(screen.getAllByRole("article")).toHaveLength(13);
+    const aib = await certificationCard("AIB-C01 · AWS Certified AI Business Strategist");
+    expect(within(aib).getByText("Pendiente")).toBeTruthy();
+    expect(within(aib).getByText("Todavía no hay escenarios en esta ruta.")).toBeTruthy();
+    expect(within(aib).queryByText(/completados/)).toBeNull();
+    // The guide is there even before the scenarios.
+    expect(within(aib).getByRole("link", { name: /Guía oficial del examen \(PDF\)/ })).toBeTruthy();
+  });
+
   it("shows the disclaimer", async () => {
     await renderAt("/rutas", played());
     expect(
@@ -157,6 +169,17 @@ describe("RoutePage", () => {
         name: "Entrená tu criterio para diseñar en la nube.",
       }),
     ).toBeTruthy();
+  });
+
+  it("RoutePage of a pending route shows the domains and says the scenarios are coming", async () => {
+    await renderAt("/rutas/AIB-C01", played());
+    expect(await screen.findByRole("list", { name: "Dominios del examen" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Todavía no hay escenarios en esta ruta. Los estamos armando: mientras tanto podés repasar los dominios del examen y su guía oficial.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Ruta sugerida" })).toBeNull();
   });
 
   it("RoutePage renders not found for an unknown exam", async () => {

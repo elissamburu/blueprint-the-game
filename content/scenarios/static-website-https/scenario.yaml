@@ -12,6 +12,10 @@ certifications:
     domains: [3]
   - exam: SAA-C03
     domains: [3, 4]
+  - exam: SOA-C03
+    domains: [5]
+  - exam: ANS-C01
+    domains: [2]
 title: "El sitio institucional de una ONG, seguro y rápido en todo el mundo"
 summary: "Un sitio estático con dominio propio y HTTPS, para visitantes de todo el mundo, sin servidores y al menor costo posible."
 estimatedMinutes: 5

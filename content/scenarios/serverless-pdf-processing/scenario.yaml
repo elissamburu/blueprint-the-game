@@ -10,6 +10,10 @@ areas: [serverless, storage, integration]
 certifications:
   - exam: SAA-C03
     domains: [2, 4]
+  - exam: DVA-C03
+    domains: [1]
+  - exam: DEA-C01
+    domains: [1]
 title: "Comprobantes en PDF para un estudio contable"
 summary: "Los clientes suben comprobantes desde la web y el sistema extrae CUIT, fecha e importe automáticamente."
 estimatedMinutes: 10

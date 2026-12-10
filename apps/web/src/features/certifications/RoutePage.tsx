@@ -52,7 +52,9 @@ function Route({ bundle, certification }: { bundle: ContentBundle; certification
       <PageHeading
         kicker={t("routes.kicker")}
         title={title}
-        description={t("routes.progress", { completed, total })}
+        description={
+          route.length === 0 ? t("routes.pending") : t("routes.progress", { completed, total })
+        }
       />
       <RoutesDisclaimer />
       <section aria-labelledby="route-domains" className="mt-8">
@@ -77,20 +79,26 @@ function Route({ bundle, certification }: { bundle: ContentBundle; certification
         <h2 id="route-steps" className="mb-4 text-[1.25rem]">
           {t("routes.routeTitle")}
         </h2>
-        <ol aria-labelledby="route-steps" className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {route.map((scenario) => (
-            <li key={scenario.id} className={CARD_ROWS}>
-              <ScenarioCard
-                scenario={scenario}
-                areaNames={scenario.areas.map(areaName)}
-                progress={progress}
-                scenarios={scenarios}
-                lockAreaName={areaName}
-                headingLevel={3}
-              />
-            </li>
-          ))}
-        </ol>
+        {route.length === 0 ? (
+          <p className="rounded-lg border border-dashed p-5 text-muted-foreground">
+            {t("routes.pendingRoute")}
+          </p>
+        ) : (
+          <ol aria-labelledby="route-steps" className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {route.map((scenario) => (
+              <li key={scenario.id} className={CARD_ROWS}>
+                <ScenarioCard
+                  scenario={scenario}
+                  areaNames={scenario.areas.map(areaName)}
+                  progress={progress}
+                  scenarios={scenarios}
+                  lockAreaName={areaName}
+                  headingLevel={3}
+                />
+              </li>
+            ))}
+          </ol>
+        )}
       </section>
     </PageShell>
   );
