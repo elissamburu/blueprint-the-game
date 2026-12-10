@@ -15,6 +15,7 @@ import axe, { type RunOptions } from "axe-core";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppRoutes } from "../../app/App";
+import { useAuthStore } from "../../auth/auth-store";
 import { useContentStore } from "../../content/content-store";
 import { bundleFiles, fetchFrom } from "../../content/testing/bundle-fixture";
 import "../../i18n";
@@ -85,9 +86,10 @@ describe("profile", () => {
     expect(bar.getAttribute("aria-valuemax")).toBe("5000");
     expect(bar.getAttribute("aria-valuenow")).toBe("1840");
     expect(bar.getAttribute("aria-valuetext")).toBe("1.840 de 5.000 XP");
-    // Only the rank: no "Nv. N", badges, mastery, album nor streak.
+    // Only the rank: no "Nv. N", badges, mastery, album nor streak. Case-sensitive: the download
+    // section says it includes "tus insignias", which is not a badge section.
     expect(
-      screen.queryByText(/Nv\.|Nivel 7|Insignias|Maestría|Álbum|racha|Meta diaria/i),
+      screen.queryByText(/Nv\.|Nivel 7|Insignias|Maestría|Álbum|[Rr]acha|Meta diaria/),
     ).toBeNull();
   });
 
@@ -214,6 +216,65 @@ describe("profile", () => {
     expect(localStorage.getItem(PROGRESS_STORAGE_KEY)).toBeNull();
   });
 
+  describe("«Descargar mis datos» (RF-AUTH-07)", () => {
+    /** Captures the file the button saves instead of downloading it. */
+    const captureDownload = () => {
+      const files: Blob[] = [];
+      const names: string[] = [];
+      vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+        files.push(blob as Blob);
+        return "blob:export";
+      });
+      vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+      vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+        this: HTMLAnchorElement,
+      ) {
+        names.push(this.download);
+      });
+      return {
+        names,
+        json: async () => JSON.parse(await (files[0] as Blob).text()) as Record<string, unknown>,
+      };
+    };
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      useAuthStore.setState(useAuthStore.getInitialState(), true);
+    });
+
+    it("a guest downloads the progress and the badges, with no account", async () => {
+      const progress = withPdfCompleted(newProgress("aws-user"));
+      storeProgress(progress);
+      const download = captureDownload();
+      const user = await renderProfile();
+      await user.click(screen.getByRole("button", { name: "Descargar mis datos" }));
+      expect(download.names).toEqual([
+        expect.stringMatching(/^blueprint-mis-datos-\d{4}-\d{2}-\d{2}\.json$/),
+      ]);
+      expect(await download.json()).toMatchObject({
+        format: "blueprint-the-game/data-export",
+        account: null,
+        progress: { progress: { xp: progress.xp, best: progress.best } },
+        badges: progress.badges,
+      });
+    });
+
+    it("a signed-in player also gets the email and the visible name", async () => {
+      storeProgress(newProgress("aws-user"));
+      useAuthStore.setState({
+        status: "signed-in",
+        account: { email: "grace@example.com", displayName: "Grace" },
+      });
+      const download = captureDownload();
+      const user = await renderProfile();
+      await user.click(screen.getByRole("button", { name: "Descargar mis datos" }));
+      expect((await download.json()).account).toEqual({
+        email: "grace@example.com",
+        displayName: "Grace",
+      });
+    });
+  });
+
   it("cannot save nor reset while the stored progress is incompatible", async () => {
     localStorage.setItem(
       PROGRESS_STORAGE_KEY,
@@ -223,6 +284,8 @@ describe("profile", () => {
     const notice =
       "Tu progreso fue guardado con una versión más nueva del juego. Recargá la página para verlo; mientras tanto no se puede editar ni reiniciar.";
     expect(screen.getByText(notice)).toBeTruthy();
+    // Nothing valid to export until the page is reloaded.
+    expect(screen.queryByRole("button", { name: "Descargar mis datos" })).toBeNull();
     for (const name of ["Guardar cambios", "Reiniciar progreso"]) {
       const button = screen.getByRole("button", { name });
       expect(button.getAttribute("aria-disabled")).toBe("true");

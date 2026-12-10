@@ -139,7 +139,7 @@ La beta ya está publicada en una cuenta **compartida** con otros proyectos, con
 
 **DoD**: un invitado juega, crea su cuenta (verificación por email), su progreso sube a la nube, lo ve al ingresar en otro navegador, cambia su nombre visible y elimina su cuenta sin que queden ítems suyos en la tabla ni su usuario en Cognito; sin sesión el juego funciona igual que antes; JS inicial < 250 KB gzip; el e2e de la CSP sigue en 0 violaciones.
 
-**Pendiente para F4 completo**: re-evaluación en el servidor (el cliente hoy puede escribir su propio XP), alias único, vincular la cuenta de Google con la de contraseña del mismo email, exportar datos, insignias.
+**Pendiente para F4 completo**: re-evaluación en el servidor (el cliente hoy puede escribir su propio XP), alias único, vincular la cuenta de Google con la de contraseña del mismo email, insignias. «Descargar mis datos» (RF-AUTH-07) ya está en el perfil: arma el JSON en el navegador con lo que ya tiene (cuenta, progreso e insignias); con la API de [ADR-0030](adr/0030-api-del-servidor-para-f4.md) la fuente pasa a ser `GET /me/export`, con el mismo formato.
 
 ## F4.1 · Rutas de certificación
 **Estado**: 🚧 en un PR. Se adelanta de F7 la parte visible de RF-NAV-07 para mostrarla como novedad; el **modo examen** (RF-PLAY-12) sigue en F7.
