@@ -34,6 +34,8 @@ const palette = buildPalette(scenario, {
 function Harness({ onSolution }: { onSolution: (slotId: string) => void }) {
   const [session, setSession] = useState<SessionState>(() => newSession(scenario));
   const [focus, setFocus] = useState<TextFocusRequest | null>(null);
+  // Like GameScreen: the focus request outlives the text mode, which unmounts when switched off.
+  const [shown, setShown] = useState(true);
   const run = useCallback(
     (cmds: readonly Command[]): CommandOutcome | null => {
       let state = session;
@@ -49,24 +51,34 @@ function Harness({ onSolution }: { onSolution: (slotId: string) => void }) {
     [session],
   );
   return (
-    <TextMode
-      scenario={scenario}
-      session={session}
-      outline={outline}
-      numbers={slotNumbers(scenario)}
-      paletteServices={palette.services}
-      catalog={services}
-      categories={bundle.catalog.categories}
-      plainNames={false}
-      hintCost={bundle.rules.scoring.hintCost}
-      run={run}
-      revealHint={(slotId) => run([{ type: "useHint", slotId }])}
-      onSolution={onSolution}
-      focusRequest={focus}
-      requestFocus={(slotId: string, target: TextFocusTarget) =>
-        setFocus((previous) => ({ slotId, target, key: (previous?.key ?? 0) + 1 }))
-      }
-    />
+    <>
+      <button type="button" onClick={() => setShown((value) => !value)}>
+        Alternar modo texto
+      </button>
+      <button type="button" onClick={() => setSession(newSession(scenario))}>
+        Reiniciar
+      </button>
+      {shown && (
+        <TextMode
+          scenario={scenario}
+          session={session}
+          outline={outline}
+          numbers={slotNumbers(scenario)}
+          paletteServices={palette.services}
+          catalog={services}
+          categories={bundle.catalog.categories}
+          plainNames={false}
+          hintCost={bundle.rules.scoring.hintCost}
+          run={run}
+          revealHint={(slotId) => run([{ type: "useHint", slotId }])}
+          onSolution={onSolution}
+          focusRequest={focus}
+          requestFocus={(slotId: string, target: TextFocusTarget) =>
+            setFocus((previous) => ({ slotId, target, key: (previous?.key ?? 0) + 1 }))
+          }
+        />
+      )}
+    </>
   );
 }
 
@@ -170,6 +182,28 @@ describe("TextMode", () => {
     );
     expect(within(hints).getAllByRole("listitem")).toHaveLength(node.hints.length);
     expect(within(group).getByText("Sin más pistas")).toBeTruthy();
+    // The button went away with the last hint: the focus stays in the slot, not on the page.
+    expect(document.activeElement).toBe(within(group).getByLabelText("Servicio"));
+  });
+
+  it("does not move the focus to an old request when the text mode comes back", async () => {
+    const { user } = setup();
+    const group = slotGroup(1);
+    await user.selectOptions(within(group).getByLabelText("Servicio"), "alb");
+    await user.click(within(group).getByRole("button", { name: "Colocar, casillero 1" }));
+    const toggle = screen.getByRole("button", { name: "Alternar modo texto" });
+    await user.click(toggle);
+    await user.click(toggle);
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it("empties the select of a slot after a restart", async () => {
+    const { user } = setup();
+    await user.selectOptions(within(slotGroup(1)).getByLabelText("Servicio"), "alb");
+    await user.click(within(slotGroup(1)).getByRole("button", { name: "Colocar, casillero 1" }));
+    await user.click(screen.getByRole("button", { name: "Reiniciar" }));
+    const select = within(slotGroup(1)).getByLabelText<HTMLSelectElement>("Servicio");
+    expect(select.value).toBe("");
   });
 
   it("offers Ver solución per slot through the notice of the screen", async () => {

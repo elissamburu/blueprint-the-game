@@ -95,8 +95,12 @@ export function TextMode({
   const nodes = new Map(slotNodes(scenario).map((n) => [n.id, n]));
 
   // The focus lands after the render that shows what changed (the result appears or goes away).
+  // The request outlives the text mode: one already there when it mounts (switched back on, or
+  // after a restart) was handled before and is not replayed.
+  const handledKey = useRef(focusRequest?.key);
   useEffect(() => {
-    if (focusRequest === null) return;
+    if (focusRequest === null || focusRequest.key === handledKey.current) return;
+    handledKey.current = focusRequest.key;
     const slot = rootRef.current?.querySelector<HTMLElement>(
       `[data-text-slot="${focusRequest.slotId}"]`,
     );
@@ -294,9 +298,19 @@ function TextSlot({
   const [missing, setMissing] = useState(false);
   const slot = session.slots.find((s) => s.slotId === slotId);
   const node = slotNodes(session.scenario).find((n) => n.id === slotId);
-  if (slot === undefined || node === undefined) return null;
+  const status = slot === undefined ? null : slotStatus(slot);
+  // A slot that goes back to empty ("Probar otra" or a restart) starts with an empty select: the
+  // service picked before is not placed again by one press of "Colocar".
+  const [previousStatus, setPreviousStatus] = useState(status);
+  if (status !== previousStatus) {
+    setPreviousStatus(status);
+    if (status === "empty") {
+      setChoice("");
+      setMissing(false);
+    }
+  }
+  if (slot === undefined || node === undefined || status === null) return null;
 
-  const status = slotStatus(slot);
   // The select is offered while a placement would be accepted (empty, red or orange not kept).
   const open =
     !session.completed && (status === "empty" || status === "incorrect" || status === "acceptable");
@@ -327,7 +341,6 @@ function TextSlot({
 
   const retry = () => {
     if (run([commands.clearSlot(slotId)])?.type === "slotCleared") {
-      setChoice("");
       requestFocus(slotId, "select");
     }
   };
@@ -416,7 +429,11 @@ function TextSlot({
               className="self-start text-base"
               data-text-focus="hint"
               aria-label={named(hintLabel)}
-              onClick={() => revealHint(slotId)}
+              onClick={() => {
+                revealHint(slotId);
+                // With the last hint the button goes away: the focus stays in the slot.
+                requestFocus(slotId, "hint");
+              }}
             >
               <CircleHelpIcon aria-hidden />
               {hintLabel}
