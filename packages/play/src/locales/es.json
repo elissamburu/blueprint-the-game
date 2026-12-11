@@ -21,7 +21,9 @@
     "solutionAll": "Ver solución completa",
     "print": "Versión imprimible",
     "restart": "Empezar de nuevo",
-    "restartUnavailable": "Todavía no hiciste ninguna jugada"
+    "restartUnavailable": "Todavía no hiciste ninguna jugada",
+    "textMode": "Modo texto",
+    "playFlowShort": "Reproducir"
   },
   "restart": {
     "title": "¿Empezar de nuevo?",
@@ -153,5 +155,26 @@
     "analogyLimit": "Dónde se rompe la analogía:",
     "analogyDocs": "Documentación de la analogía"
   },
-  "external": "(se abre en otra pestaña)"
+  "external": "(se abre en otra pestaña)",
+  "text": {
+    "title": "El escenario en modo texto",
+    "step": "Paso {{step}}: {{labels}}",
+    "routes": "Recorridos",
+    "location": "(en {{location}})",
+    "slot": "Casillero {{number}}: {{role}}",
+    "slotLocation": "Ubicación: {{location}}",
+    "others": "Otros componentes",
+    "service": "Servicio",
+    "choose": "Elegí un servicio",
+    "place": "Colocar",
+    "missing": "Elegí un servicio de la lista antes de colocarlo.",
+    "hints": "Pistas",
+    "solution": "Ver solución"
+  },
+  "sheet": {
+    "title": "Elegí un servicio",
+    "titleCards": "Elegí una tarjeta",
+    "slot": "Para el casillero {{number}}: {{role}}",
+    "close": "Cerrar sin colocar"
+  }
 }

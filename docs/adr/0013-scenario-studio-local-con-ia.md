@@ -2,6 +2,7 @@
 
 - Estado: Aceptado
 - Fecha: 2026-09-27
+- Superseded by (en parte): [ADR-0031](0031-salida-estructurada-y-proveedores-de-ia.md), el paso *Generate* (salida estructurada en lugar de forzar una herramienta) y el cliente de Bedrock.
 
 ## Contexto
 El juego vive de su contenido. Escribir YAML a mano no escala. Queremos una UI donde describir un caso de uso, generarlo con IA, **verlo y jugarlo**, ajustarlo y terminar en un PR. Un endpoint público de generación con IA tendría costo y riesgo de abuso.

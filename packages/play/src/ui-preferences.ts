@@ -6,6 +6,8 @@
 import { useCallback, useState } from "react";
 
 export const PALETTE_COLLAPSED_KEY = "blueprint.ui.paletteCollapsed";
+/** The text mode instead of the board (RF-PLAY-19, ADR-0022). */
+export const TEXT_MODE_KEY = "blueprint.ui.textMode";
 
 const storage = (): Storage | null => {
   try {
