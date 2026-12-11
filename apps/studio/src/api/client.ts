@@ -3,8 +3,11 @@
 // parsed with the schemas of shared/api.ts (S10).
 import type * as z from "zod";
 import {
+  AiStatusResponseSchema,
   CreateResponseSchema,
+  CritiqueResponseSchema,
   ErrorResponseSchema,
+  GenerateResponseSchema,
   SaveResponseSchema,
   ScenarioFileResponseSchema,
   ScenarioListResponseSchema,
@@ -13,6 +16,7 @@ import {
   TOKEN_META,
   type CreateRequest,
   type ErrorCode,
+  type GenerateRequest,
   type SaveRequest,
 } from "../../shared/api";
 
@@ -97,4 +101,15 @@ export const api = {
       body: JSON.stringify(body),
     }),
   getShared: () => request(SharedResponseSchema, "/api/shared"),
+  aiStatus: () => request(AiStatusResponseSchema, "/api/ai"),
+  generate: (body: GenerateRequest) =>
+    request(GenerateResponseSchema, "/api/ai/generate", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  critique: (id: string) =>
+    request(CritiqueResponseSchema, "/api/ai/critique", {
+      method: "POST",
+      body: JSON.stringify({ id }),
+    }),
 };

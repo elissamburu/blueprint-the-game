@@ -10,6 +10,7 @@ import {
   ConfusionGroupsFileSchema,
   GameRulesSchema,
   KEBAB_CASE,
+  LEVELS,
   MAX_LENGTH,
   SCENARIO_STATUSES,
   ServicesFileSchema,
@@ -129,6 +130,101 @@ export const SharedResponseSchema = z.strictObject({
 });
 export type SharedContent = z.infer<typeof SharedResponseSchema>;
 
+/** GET /api/ai (RF-STU-16): whether the AI is configured, and with what. */
+export const AiStatusResponseSchema = z.strictObject({
+  available: z.boolean(),
+  provider: z.enum(["bedrock", "anthropic", "fake"]).nullable(),
+  model: z.string().nullable(),
+  /** Why the AI is not available, in Spanish. */
+  problem: z.string().nullable(),
+});
+export type AiStatus = z.infer<typeof AiStatusResponseSchema>;
+
+/** POST /api/ai/generate (RF-STU-10): the use case, the level, the areas and optional objectives. */
+export const GenerateRequestSchema = z.strictObject({
+  useCase: z.string().trim().min(20).max(2000),
+  level: z.literal(LEVELS),
+  areas: z.array(z.string().regex(KEBAB_CASE)).min(1).max(5),
+  objectives: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1)
+        .max(MAX_LENGTH.title * 2),
+    )
+    .max(8)
+    .optional(),
+});
+export type GenerateRequest = z.infer<typeof GenerateRequestSchema>;
+
+const UsageSchema = z.strictObject({
+  inputTokens: z.number().int().nonnegative(),
+  outputTokens: z.number().int().nonnegative(),
+  cacheReadInputTokens: z.number().int().nonnegative(),
+  cacheCreationInputTokens: z.number().int().nonnegative(),
+});
+
+/** RF-STU-17: an estimate, only when the price of the model is known. */
+const CostSchema = z.discriminatedUnion("known", [
+  z.strictObject({
+    known: z.literal(true),
+    usd: z.number().nonnegative(),
+    priceDate: z.string(),
+    source: z.string(),
+  }),
+  z.strictObject({ known: z.literal(false) }),
+]);
+
+const AiCallsSchema = z.strictObject({
+  calls: z.number().int().nonnegative(),
+  usage: UsageSchema,
+  cost: CostSchema,
+});
+
+const FAILURE_REASONS = ["refusal", "max_tokens", "no_output", "invalid_json"] as const;
+const FailureSchema = z.strictObject({ reason: z.enum(FAILURE_REASONS), message: z.string() });
+
+export const GenerateResponseSchema = z.strictObject({
+  /**
+   * `valid`: saved, no errors. `invalid`: saved as a draft with errors left after the repairs.
+   * `failed`: the model gave no usable scenario; nothing was saved.
+   */
+  status: z.enum(["valid", "invalid", "failed"]),
+  /** The new scenario, saved as a draft in content/scenarios/<id>/; `null` when nothing was saved. */
+  created: CreateResponseSchema.nullable(),
+  issues: z.array(
+    z.strictObject({
+      code: z.string(),
+      severity: z.enum(["error", "warning"]),
+      message: z.string(),
+      path: z.string(),
+    }),
+  ),
+  repairs: z.number().int().nonnegative(),
+  failure: FailureSchema.nullable(),
+  ai: AiCallsSchema,
+});
+export type GenerateResponse = z.infer<typeof GenerateResponseSchema>;
+
+/** POST /api/ai/critique (RF-STU-12): a second opinion on a saved scenario. */
+export const CritiqueRequestSchema = z.strictObject({ id: ScenarioIdSchema });
+
+export const CritiqueResponseSchema = z.strictObject({
+  observations: z.array(
+    z.strictObject({
+      /** Id of a slot, or `general`. */
+      target: z.string(),
+      kind: z.enum(["calibration", "leak", "distractor", "clarity", "other"]),
+      severity: z.enum(["high", "medium", "low"]),
+      text: z.string(),
+    }),
+  ),
+  failure: FailureSchema.nullable(),
+  ai: AiCallsSchema,
+});
+export type CritiqueResponse = z.infer<typeof CritiqueResponseSchema>;
+
 export const ERROR_CODES = [
   /** S2: Host header other than 127.0.0.1:<port> or localhost:<port>. */
   "misdirected-request",
@@ -162,6 +258,12 @@ export const ERROR_CODES = [
   "invalid-scenario",
   /** The shared files (catalog, game-rules, …) are missing or invalid. */
   "invalid-shared-content",
+  /** RF-STU-10: the git config has no GitHub user to sign a generated draft with. */
+  "no-author",
+  /** RF-STU-16: the AI is not configured (no provider, or invalid AI_* variables). */
+  "ai-unavailable",
+  /** The AI provider answered with an error (credentials, model, rate limit, connection). */
+  "ai-error",
   "internal",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
