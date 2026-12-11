@@ -3,6 +3,7 @@
 // never the token (S12).
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
+import { aiFromEnv } from "./ai.js";
 import { CLIENT_DIR, ConfigError, readConfig } from "./config.js";
 import { errorCode } from "./fs.js";
 import { consoleLog, type Log } from "./log.js";
@@ -49,6 +50,7 @@ export const run = async ({
     return undefined;
   }
 
+  const ai = aiFromEnv(env);
   let server: RunningServer;
   try {
     server = await startServer({
@@ -59,6 +61,7 @@ export const run = async ({
       gitConfigFiles: config.gitConfigFiles,
       log,
       client: { indexHtml, assetsDir: path.join(clientDir, "assets") },
+      ai,
     });
   } catch (error) {
     log.error(
@@ -70,6 +73,11 @@ export const run = async ({
   }
   log.info(`Blueprint Studio: ${server.url}`);
   log.info(`Contenido: ${config.contentDir}`);
+  log.info(
+    ai.provider === null
+      ? `IA: no disponible (${ai.problem ?? "sin configurar"}). El Studio funciona en modo manual.`
+      : `IA: ${ai.provider.kind}, modelo ${ai.provider.model}.`,
+  );
   if (!(await exists(config.iconsDir))) {
     log.info("Sin íconos de servicios: corré pnpm icons:fetch para verlos.");
   }
