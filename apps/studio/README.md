@@ -16,6 +16,11 @@ Compila la UI, levanta el servidor e imprime la dirección (`http://127.0.0.1:43
 |---|---|---|
 | `STUDIO_PORT` | `4320` | Puerto. Si está ocupado, el Studio no arranca (no busca otro). |
 | `STUDIO_CONTENT_DIR` | `<repo>/content` | Carpeta de contenido. Relativa a donde corrés `pnpm`. Útil para probar sobre una copia. |
+| `AI_PROVIDER` | `bedrock` | Proveedor de IA ([ADR-0031](../../docs/adr/0031-salida-estructurada-y-proveedores-de-ia.md)): `bedrock` (credenciales de tu perfil local de AWS) o `anthropic` (lee `ANTHROPIC_API_KEY` o el perfil de `ant auth login`). |
+| `AI_MODEL_ID` | `claude-opus-5-5` | Modelo. En Bedrock se le agrega el prefijo `anthropic.` si no lo tiene. |
+| `AI_EFFORT` | `high` | Esfuerzo: `low`, `medium`, `high`, `xhigh` o `max`. |
+| `AI_MAX_REPAIR` | `3` | Cuántas veces la IA corrige un borrador con errores (de 0 a 10). |
+| `AWS_PROFILE`, `AWS_REGION` | los de tu entorno | Perfil y región de AWS para Bedrock. |
 
 El host no se configura: siempre es `127.0.0.1` (S1).
 
@@ -38,6 +43,15 @@ Remove-Item Env:STUDIO_CONTENT_DIR
 - El escenario nace con `status: draft`, `version: 1`, el id y el título nuevos, y como único autor tu **usuario de GitHub** según la configuración de git: `github.user` si existe, o `user.name` si parece un usuario de GitHub (un nombre completo con espacios no lo es). Se lee `~/.gitconfig` (o `$HOME/.gitconfig`) y después el `.git/config` del repo que contiene la carpeta de contenido; los `include` no se siguen. Si no lo encuentra, `authors` queda vacío y el editor lo pide con «Ir a «Autores»». Para fijarlo: `git config --global github.user tu-usuario`.
 - Crear escribe `scenario.yaml` y, si el escenario ya pasa el schema (una plantilla o un duplicado con autor), `diagram.mmd` y `README.md`. Un escenario vacío no pasa el schema hasta completarlo, así que **no se puede guardar** hasta entonces (el archivo creado queda en disco); los generados aparecen al guardar.
 - Si ya existe una carpeta (o un archivo) con ese id, no se crea nada (409).
+
+### Generar con IA
+- **Generar con IA** (RF-STU-10), al lado de «Nuevo escenario», pide el **caso de uso**, el **nivel**, las **áreas** y, si querés, **objetivos** (uno por línea). Arriba dice qué proveedor y qué modelo usa; si la IA no está configurada, dice por qué y no ofrece el formulario. Al arrancar, `pnpm studio` imprime si la IA quedó disponible.
+- La IA escribe el escenario con la forma del schema y solo con servicios del catálogo. El servidor lo valida con el mismo schema y lint de `pnpm content:validate`; si hay errores, se los devuelve a la IA para que los corrija, hasta `AI_MAX_REPAIR` veces (RF-STU-11).
+- El borrador se **guarda** en `content/scenarios/<id>/` con `status: draft`, `version: 1` y tu usuario de GitHub como único autor (necesita `github.user` o `user.name` en git, como «Nuevo escenario»). El id lo propone la IA; si ya existe, se agrega `-2`, `-3`… (nunca se pisa un escenario). Si quedaron errores después de las reparaciones, se guarda igual como borrador y el diálogo los lista. Si la IA no devolvió un escenario (rechazo, respuesta cortada), no se guarda nada y dice por qué.
+- El diagrama queda con las posiciones que eligió la IA: **Ordenar**, en la pestaña Diagrama, lo acomoda.
+- **Pedir segunda opinión** (RF-STU-12) manda el borrador a otra pasada de la IA, que revisa grados contra objetivos, filtraciones, distractores y claridad. Devuelve observaciones ordenadas por gravedad; no cambia el escenario.
+- Cada pedido muestra las llamadas, los tokens y un **costo estimado** (RF-STU-17) cuando el precio del modelo es conocido (hoy, los modelos de la API de Anthropic; en Bedrock, solo los tokens). Generar puede tardar unos minutos.
+- Ningún test llama a la API real: usan un proveedor falso.
 
 ### Editar
 - La lista muestra título, nivel, estado y si el escenario tiene errores. Cada título abre el editor.
