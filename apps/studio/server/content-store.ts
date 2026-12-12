@@ -21,7 +21,7 @@ import {
   type ParseResult,
   type Scenario,
 } from "@blueprint/scenario-schema";
-import { parse } from "yaml";
+import { parse, stringify } from "yaml";
 import { EditError } from "../shared/document-edit.js";
 import {
   ScenarioIdSchema,
@@ -61,8 +61,25 @@ export interface ContentStore {
   readScenario: (id: string) => Promise<ScenarioFile>;
   saveScenario: (id: string, yaml: string, baseHash: string | undefined) => Promise<SaveResponse>;
   createScenario: (request: CreateRequest) => Promise<CreateResponse>;
+  /**
+   * A draft written by the server from a generated document (RF-STU-10): saved under `id`, or
+   * `id-2`, `id-3`… if that folder exists (S8). The document already carries its authors.
+   */
+  createDraft: (document: Record<string, unknown>, id: string) => Promise<CreateResponse>;
   readShared: () => Promise<SharedContent>;
+  /** GitHub user of the local git config, or `undefined` (RF-STU-01). */
+  readAuthor: () => Promise<string | undefined>;
+  /**
+   * A scenario of content/ without errors, as a reference of format and tone for the AI: one of
+   * `level` if there is one, otherwise the one of the closest level. `undefined` if none passes.
+   */
+  readExample: (level: number) => Promise<Scenario | undefined>;
 }
+
+/** The first line every scenario file starts with (REUSE). */
+const SPDX_HEADER = "# SPDX-License-Identifier: CC-BY-NC-SA-4.0\n";
+/** How many suffixes `createDraft` tries before giving up. */
+const MAX_DRAFT_SUFFIX = 50;
 
 export const createContentStore = ({
   fs,
@@ -300,6 +317,11 @@ export const createContentStore = ({
         `No se creó: el escenario de origen no se puede leer (${error.message}). Corregilo antes de duplicarlo.`,
       );
     }
+    return { ...(await writeNew(id, yaml)), author: author ?? null };
+  };
+
+  /** Writes a new scenario folder with `yaml`; 409 if the folder exists (S8). */
+  const writeNew = async (id: string, yaml: string): Promise<Omit<CreateResponse, "author">> => {
     const shared = await readShared();
     // S10 for a new scenario: the request carries no YAML, the text is the server's own. It has
     // to parse and carry the new id, but it may not pass the schema yet (an empty scenario, or no
@@ -324,11 +346,78 @@ export const createContentStore = ({
       validation.scenario === undefined
         ? []
         : await writeGenerated(id, validation.scenario, shared);
-    return { id, author: author ?? null, generated };
+    return { id, generated };
+  };
+
+  const draftIds = (id: string): string[] => {
+    const base = ScenarioIdSchema.safeParse(id).success ? id : "borrador-generado";
+    const ids = [base];
+    for (let suffix = 2; suffix <= MAX_DRAFT_SUFFIX; suffix++) {
+      // The suffix may make the id too long: shorten the base, never the suffix.
+      const tail = `-${suffix}`;
+      ids.push(`${base.slice(0, 64 - tail.length).replace(/-+$/, "")}${tail}`);
+    }
+    return ids;
+  };
+
+  const createDraft: ContentStore["createDraft"] = (document, id) =>
+    enqueue(async () => {
+      const author = authorOf(document);
+      for (const candidate of draftIds(id)) {
+        const yaml = SPDX_HEADER + stringify({ ...document, id: candidate });
+        try {
+          return { ...(await writeNew(candidate, yaml)), author };
+        } catch (error) {
+          if (error instanceof StudioError && error.code === "conflict") continue;
+          throw error;
+        }
+      }
+      throw new StudioError(
+        409,
+        "conflict",
+        `Ya existen ${MAX_DRAFT_SUFFIX} escenarios con el id "${id}": renombrá alguno.`,
+      );
+    });
+
+  const readAuthor = () => readGitHubUser((file) => fs.readFile(file, "utf8"), gitConfigFiles);
+
+  const readExample: ContentStore["readExample"] = async (level) => {
+    const shared = await readShared();
+    let best: Scenario | undefined;
+    for (const { id, hasErrors } of await listScenarios()) {
+      if (hasErrors) continue;
+      const scenario = validateScenarioText(
+        (await readExisting(id)).bytes.toString("utf8"),
+        id,
+        shared,
+      ).scenario;
+      if (scenario === undefined || scenario.status === "draft") continue;
+      if (best === undefined || Math.abs(scenario.level - level) < Math.abs(best.level - level)) {
+        best = scenario;
+      }
+    }
+    return best;
   };
 
   const createScenario: ContentStore["createScenario"] = (request) =>
     enqueue(() => create(request));
 
-  return { listScenarios, readScenario, saveScenario, createScenario, readShared };
+  return {
+    listScenarios,
+    readScenario,
+    saveScenario,
+    createScenario,
+    createDraft,
+    readShared,
+    readAuthor,
+    readExample,
+  };
+};
+
+/** The GitHub user of the first author of a generated document. */
+const authorOf = (document: Record<string, unknown>): string | null => {
+  const [first] = Array.isArray(document.authors) ? (document.authors as unknown[]) : [];
+  const github =
+    typeof first === "object" && first !== null ? (first as Record<string, unknown>).github : null;
+  return typeof github === "string" ? github : null;
 };

@@ -3,10 +3,12 @@
 // serves it with the built UI; the Vite dev server mounts it for /api and /icons.
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { NO_AI, type AiService } from "./ai.js";
 import { errorResponse, StudioError } from "./errors.js";
 import { createContentStore } from "./content-store.js";
 import { nodeFs, type ContentFs } from "./fs.js";
 import type { Log } from "./log.js";
+import { aiRoutes } from "./routes/ai.js";
 import { scenarioRoutes } from "./routes/scenarios.js";
 import { sharedRoutes } from "./routes/shared.js";
 import { apiGuard, CSP, hostGuard, securityHeaders } from "./security.js";
@@ -30,6 +32,8 @@ export interface AppOptions {
   fs?: ContentFs;
   /** S9: Content-Security-Policy; the dev server passes its own (see README). */
   csp?: string;
+  /** The AI of RF-STU-10…17; without it the Studio works in manual mode. */
+  ai?: AiService;
 }
 
 export const createApp = ({
@@ -42,6 +46,7 @@ export const createApp = ({
   client,
   fs = nodeFs,
   csp = CSP,
+  ai = NO_AI,
 }: AppOptions): Hono => {
   const store = createContentStore({ fs, contentDir, gitConfigFiles });
   const app = new Hono();
@@ -60,6 +65,7 @@ export const createApp = ({
   );
   app.route("/api/scenarios", scenarioRoutes(store));
   app.route("/api/shared", sharedRoutes(store));
+  app.route("/api/ai", aiRoutes(store, ai));
   registerIcons(app, fs, iconsDir);
   if (client !== undefined) registerClient(app, fs, client, token);
 

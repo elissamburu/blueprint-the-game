@@ -12,6 +12,7 @@ import type { ScenarioSummary } from "../../shared/api";
 import { api, ApiError } from "../api/client";
 import { usePageTitle } from "../app/page-title";
 import { isTokenError, reloadPage } from "../app/reload";
+import { GenerateDialog } from "./GenerateDialog";
 import { NewScenarioDialog } from "./NewScenarioDialog";
 
 type State =
@@ -45,7 +46,10 @@ export function ScenarioListPage() {
     <div className="mx-auto w-full max-w-5xl overflow-y-auto px-4 py-8 md:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-semibold">{t("list.title")}</h1>
-        <NewScenarioDialog scenarios={state.kind === "ready" ? state.scenarios : []} />
+        <div className="flex flex-wrap gap-3">
+          <GenerateDialog />
+          <NewScenarioDialog scenarios={state.kind === "ready" ? state.scenarios : []} />
+        </div>
       </div>
       <p className="mt-2 max-w-prose text-muted-foreground">{t("list.description")}</p>
       <div className="mt-6">
