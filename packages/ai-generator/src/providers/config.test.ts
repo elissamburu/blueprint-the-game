@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import { bedrockModelId, createProvider, readAiConfig } from "./config.js";
 
 describe("readAiConfig", () => {
-  it("defaults to Bedrock with Claude Opus 5.5, high effort and 3 repairs", () => {
+  it("defaults to Bedrock with Claude Opus 5.5, medium effort and 3 repairs", () => {
     expect(readAiConfig({})).toEqual({
       ok: true,
       config: {
         provider: "bedrock",
         model: "anthropic.claude-opus-5-5",
-        effort: "high",
+        effort: "medium",
         maxRepair: 3,
       },
     });
