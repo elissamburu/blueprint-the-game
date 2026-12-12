@@ -58,6 +58,12 @@ const fakeProvider = (
 
 const ok = (json: unknown): LlmResponse => ({ ok: true, json, usage });
 
+/** The two answers of a generation: the scenario without its diagram, then the diagram. */
+const twoParts = (scenario: Record<string, unknown>): LlmResponse[] => {
+  const { diagram, ...text } = scenario;
+  return [ok(text), ok({ diagram })];
+};
+
 /** A real scenario of content/ as the model would return it, with a new id. */
 const generated = async (
   changes: Record<string, unknown> = {},
@@ -183,7 +189,7 @@ describe("POST /api/ai/generate", () => {
   });
 
   it("saves a valid draft by the local git user, with its generated files (RF-STU-10)", async () => {
-    const provider = fakeProvider([ok(await generated())]);
+    const provider = fakeProvider(twoParts(await generated()));
     const response = await generate(app(withProvider(provider)), REQUEST);
     expect(response.status).toBe(200);
     const body = GenerateResponseSchema.parse(await response.json());
@@ -194,7 +200,11 @@ describe("POST /api/ai/generate", () => {
       generated: ["diagram.mmd", "README.md"],
     });
     expect(body.issues.filter((issue) => issue.severity === "error")).toEqual([]);
-    expect(body.ai).toEqual({ calls: 1, usage, cost: { known: false } });
+    expect(body.ai).toEqual({
+      calls: 2,
+      usage: { ...usage, inputTokens: 2 * usage.inputTokens, outputTokens: 2 * usage.outputTokens },
+      cost: { known: false },
+    });
 
     const saved = parseScenario(parse((await workspace.read(NEW_ID)).toString("utf8")));
     expect(saved.success).toBe(true);
@@ -224,7 +234,7 @@ describe("POST /api/ai/generate", () => {
   });
 
   it("never overwrites a scenario: an id that exists gets a suffix (S8)", async () => {
-    const provider = fakeProvider([ok(await generated({ id: EXAMPLE }))]);
+    const provider = fakeProvider(twoParts(await generated({ id: EXAMPLE })));
     const original = await workspace.read(EXAMPLE);
     const body = GenerateResponseSchema.parse(
       await (await generate(app(withProvider(provider)), REQUEST)).json(),
@@ -235,17 +245,19 @@ describe("POST /api/ai/generate", () => {
 
   it("repairs with the errors and saves what is left as a draft with errors (RF-STU-11)", async () => {
     const broken = await generated({ objectives: [] });
-    const provider = fakeProvider([ok(broken), ok(broken)]);
+    const { diagram: _diagram, ...brokenText } = broken;
+    const provider = fakeProvider([...twoParts(broken), ok(brokenText)]);
     const body = GenerateResponseSchema.parse(
       await (await generate(app(withProvider(provider, 1)), REQUEST)).json(),
     );
     expect(body.status).toBe("invalid");
     expect(body.repairs).toBe(1);
-    expect(body.ai.calls).toBe(2);
+    expect(body.ai.calls).toBe(3);
     expect(body.issues.some((issue) => issue.severity === "error")).toBe(true);
     expect(body.created).toEqual({ id: NEW_ID, author: AUTHOR, generated: [] });
     expect((await workspace.read(NEW_ID)).toString("utf8")).toContain("status: draft");
-    expect(provider.requests[1]?.prompt).toContain("objectives");
+    // The error is in the text, so only the text call repairs it.
+    expect(provider.requests[2]?.prompt).toContain("objectives");
   });
 
   it("saves nothing when the model refuses, and says why", async () => {

@@ -45,3 +45,20 @@ Además, Anthropic publica un cliente para Bedrock (`@anthropic-ai/bedrock-sdk`,
 - El JSON Schema que se manda a la API no es el mismo que el de autocompletado del editor (`scenarioJsonSchema`): hay una transformación que se prueba por separado, y un cambio en `ScenarioSchema` que la rompa falla en los tests de `ai-generator`.
 - La primera llamada con un schema nuevo tarda más (la API lo compila y lo guarda 24 horas); el DoD de < 60 s se mide con el schema ya compilado y se anota la primera medición.
 - La tabla de precios puede quedar desactualizada; por eso el costo se muestra como estimado y con la fecha del precio.
+
+## Enmienda (2026-12-12): el escenario se genera en dos llamadas
+
+La primera generación real con Claude Opus 5.5 en la API de Anthropic falló antes de empezar: la API rechazó el schema del escenario completo con `400 invalid_request_error` («The compiled grammar is too large»). La API compila cada schema en una gramática y tiene un límite de tamaño que no está publicado como número. Se probó, con pedidos que la API rechaza antes de generar:
+
+- hacer obligatorios los textos y las listas opcionales (cada propiedad opcional duplica parte de la gramática);
+- sacar el `enum` de servicios del catálogo;
+- reemplazar la unión de tipos de nodo por un solo objeto;
+- sacar los campos que completa el Studio (`schemaVersion`, `version`, `status`, `lang`, `authors`, `contributors`), las certificaciones y la paleta.
+
+Ninguna variante entró. Sí entran por separado el escenario sin el diagrama y el diagrama solo. Por eso el punto 1 de la decisión cambia así:
+
+1. ***Generate* en dos llamadas** con el mismo prompt de sistema: primero el **texto** (todo el escenario menos `diagram`) y después el **diagrama**, que recibe el texto ya escrito para usar sus objetivos.
+2. **Schemas.** Los textos y listas opcionales pasan a ser obligatorios: el modelo responde `""` o `[]` cuando no corresponden, y el Studio los saca antes de validar. Un texto que admitía `null` pasa a ser solo texto. En el diagrama, cada nodo es un único objeto con los campos de todos los tipos de nodo, y `type` dice cuáles valen; el Studio se queda con los del tipo. El `enum` de servicios sigue en las respuestas, en los incorrectos y en los nodos fijos.
+3. ***Repair*** devuelve cada error a la llamada que escribió esa parte: los errores bajo `diagram` a la del diagrama y el resto a la del texto. Una ronda de reparación hace una o dos llamadas.
+
+La prueba manual del 2026-12-12 (nivel 200, tres áreas, `effort: high`) dio un borrador **válido** en 201 s, con 5 llamadas (2 de generación y 3 de reparación en 2 rondas) y un costo estimado de US$ 0,94. El DoD de < 60 s no se cumple con estos parámetros: la llamada del diagrama sola tardó 118 s y escribió 13.500 tokens. Bajar el tiempo (esfuerzo `medium`, caché del prompt de sistema entre llamadas) queda para otra tarea.
