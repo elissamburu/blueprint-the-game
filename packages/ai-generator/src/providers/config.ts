@@ -9,7 +9,7 @@ import type { LlmProvider } from "../provider.js";
 import { EFFORTS, createMessagesProvider, sendWith } from "./messages.js";
 
 export const DEFAULT_MODEL = "claude-opus-5-5";
-export const DEFAULT_EFFORT = "high";
+export const DEFAULT_EFFORT = "medium";
 
 const EnvSchema = z.object({
   AI_PROVIDER: z.enum(["bedrock", "anthropic"]).default("bedrock"),
