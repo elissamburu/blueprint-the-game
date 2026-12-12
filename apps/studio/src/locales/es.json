@@ -64,6 +64,84 @@
     "creating": "Creando…",
     "failed": "No se creó: {{message}}"
   },
+  "generate": {
+    "open": "Generar con IA",
+    "title": "Generar un borrador con IA",
+    "description": "Describí el caso de uso: la IA escribe el escenario, lo valida contra el schema y el lint, corrige los errores y lo guarda en content/scenarios/<id>/ como borrador, con vos como autor. Revisalo siempre antes de publicarlo.",
+    "loading": "Consultando la configuración de IA…",
+    "loadFailed": "No se pudo consultar la configuración de IA: {{message}}",
+    "unavailable": "La IA no está disponible: {{problem}}",
+    "unavailableHelp": "Configurá AI_PROVIDER y las credenciales como explica apps/studio/README.md y reiniciá pnpm studio. Mientras tanto podés crear escenarios a mano.",
+    "using": "Usa {{provider}} · {{model}}",
+    "providers": {
+      "bedrock": "Amazon Bedrock",
+      "anthropic": "Anthropic API",
+      "fake": "Proveedor de prueba"
+    },
+    "useCase": {
+      "label": "Caso de uso",
+      "hint": "Qué hay que resolver, para quién y con qué restricciones. Por ejemplo: «procesar PDFs subidos por clientes, picos a fin de mes, equipo chico».",
+      "tooShort_one": "Describí el caso de uso con al menos {{count}} caracter.",
+      "tooShort_other": "Describí el caso de uso con al menos {{count}} caracteres."
+    },
+    "level": "Nivel",
+    "levelValue": "Nivel {{level}}",
+    "areas": {
+      "label": "Áreas",
+      "required": "Elegí al menos un área."
+    },
+    "objectives": {
+      "label": "Objetivos (opcional)",
+      "hint": "Uno por línea. Si no escribís ninguno, la IA los propone."
+    },
+    "submit": "Generar borrador",
+    "generating": "Generando el borrador… Puede tardar unos minutos.",
+    "failed": "No se pudo generar: {{message}}",
+    "result": {
+      "title": "Resultado",
+      "saved": "Se guardó el borrador {{id}} en content/scenarios/{{id}}/.",
+      "withErrors": "El borrador quedó con {{errors}} después de {{repairs}}: corregilo en el editor.",
+      "errors_one": "{{count}} error",
+      "errors_other": "{{count}} errores",
+      "repairs_one": "{{count}} reparación",
+      "repairs_other": "{{count}} reparaciones",
+      "root": "(raíz)",
+      "open": "Abrir en el editor",
+      "nothingSaved": "No se guardó nada: {{reason}}"
+    },
+    "reasons": {
+      "refusal": "el modelo rechazó el pedido.",
+      "max_tokens": "la respuesta se cortó por largo.",
+      "no_output": "el modelo no devolvió un escenario.",
+      "invalid_json": "la respuesta no tiene el formato esperado."
+    },
+    "critique": {
+      "ask": "Pedir segunda opinión",
+      "asking": "Pidiendo la segunda opinión…",
+      "hint": "Otra pasada de la IA revisa los grados contra los objetivos, filtraciones, distractores y claridad. No cambia el escenario.",
+      "title": "Segunda opinión",
+      "none": "La segunda opinión no encontró nada para observar.",
+      "failed": "No hubo segunda opinión: {{reason}}",
+      "severity": {
+        "high": "Alta",
+        "medium": "Media",
+        "low": "Baja"
+      },
+      "kind": {
+        "calibration": "Calibración de grados",
+        "leak": "Filtración",
+        "distractor": "Distractores",
+        "clarity": "Claridad",
+        "other": "Otra"
+      }
+    },
+    "calls_one": "{{count}} llamada · {{input}} tokens de entrada · {{output}} de salida",
+    "calls_other": "{{count}} llamadas · {{input}} tokens de entrada · {{output}} de salida",
+    "cost": {
+      "known": "costo estimado US$ {{usd}} (precios del {{date}})",
+      "unknown": "costo: sin precio conocido para este modelo"
+    }
+  },
   "status": {
     "draft": "Borrador",
     "beta": "Beta",

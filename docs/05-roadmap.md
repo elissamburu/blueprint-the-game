@@ -167,8 +167,11 @@ La beta ya está publicada en una cuenta **compartida** con otros proyectos, con
 
 **Objetivo**: generar escenarios con IA en minutos.
 
-- `packages/ai-generator` (Bedrock + Anthropic), generar, bucle de reparación, revisión crítica, regeneración parcial, creación de PR con `gh`.
-- Skill de Claude Code `nuevo-escenario`.
+- ✅ `packages/ai-generator` (Bedrock + Anthropic): generar, bucle de reparación, revisión crítica.
+- ✅ Studio: «Generar con IA» guarda el borrador y pide la segunda opinión, con tokens y costo estimado (RF-STU-10, 11, 12, 16, 17).
+- Regeneración parcial (RF-STU-13), creación de PR con `gh` (RF-STU-15).
+- Skill de Claude Code `nuevo-escenario` (RF-CNT-08).
+- Medir el DoD con una llamada real (< 60 s, grado mal calibrado detectado).
 
 **DoD**: desde un caso de uso en una línea se obtiene en < 60 s un borrador que pasa la validación; la revisión crítica detecta un grado mal calibrado inyectado a propósito.
 
