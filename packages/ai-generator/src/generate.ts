@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Generate → Validate → Repair → Layout (ADR-0013, ADR-0031). Critique is a separate call
+// Generate (text, then diagram) → Validate → Repair → Layout (ADR-0013, ADR-0031). Critique is a separate call
 // (critique.ts): the Studio decides when to run it.
 import { hasErrors, type Issue } from "@blueprint/content-lint";
 import type { Scenario } from "@blueprint/scenario-schema";
-import { scenarioOutputSchema } from "./output-schema.js";
+import { diagramOutputSchema, mergeParts, textOutputSchema } from "./output-schema.js";
 import {
+  diagramPrompt,
   generatePrompt,
   generatorSystemPrompt,
   repairPrompt,
   type GenerateRequest,
+  type ScenarioPart,
 } from "./prompts.js";
 import {
   addUsage,
@@ -68,18 +70,27 @@ export const generateScenario = async (
   const { provider, content, onEvent } = options;
   const maxRepair = options.maxRepair ?? DEFAULT_MAX_REPAIR;
   const system = generatorSystemPrompt(content, input.example);
-  const schema = scenarioOutputSchema(serviceIds(content));
+  const schemas: Record<ScenarioPart, Record<string, unknown>> = {
+    text: textOutputSchema(),
+    diagram: diagramOutputSchema(serviceIds(content)),
+  };
 
   let usage = emptyUsage();
   let calls = 0;
   let document: unknown = null;
   let validation: ReturnType<typeof validateDraft> = { scenario: null, issues: [] };
+  const parts: Record<ScenarioPart, unknown> = { text: null, diagram: null };
 
-  const call = async (prompt: string) => {
+  const call = async (prompt: string, part: ScenarioPart) => {
     calls += 1;
-    const response = await provider.complete({ system, prompt, schema });
+    const response = await provider.complete({ system, prompt, schema: schemas[part] });
     usage = addUsage(usage, response.usage);
+    if (response.ok) parts[part] = response.json;
     return response;
+  };
+  const assemble = () => {
+    document = applyDraftFields(mergeParts(parts.text, parts.diagram), input.author);
+    validation = validateDraft(document, content);
   };
   const failed = (reason: LlmFailureReason, detail: string, repairs: number): GenerationResult => ({
     status: "failed",
@@ -93,20 +104,28 @@ export const generateScenario = async (
   });
 
   onEvent?.({ step: "generate" });
-  const first = await call(generatePrompt(input));
-  if (!first.ok) return failed(first.reason, first.detail, 0);
-  document = applyDraftFields(first.json, input.author);
-  validation = validateDraft(document, content);
+  const text = await call(generatePrompt(input), "text");
+  if (!text.ok) return failed(text.reason, text.detail, 0);
+  const diagram = await call(diagramPrompt(parts.text), "diagram");
+  if (!diagram.ok) return failed(diagram.reason, diagram.detail, 0);
+  assemble();
 
   let repairs = 0;
   while (hasErrors(validation.issues) && repairs < maxRepair) {
     repairs += 1;
     const errors = validation.issues.filter((issue) => issue.severity === "error");
     onEvent?.({ step: "repair", attempt: repairs, errors: errors.length });
-    const response = await call(repairPrompt(document, errors));
-    if (!response.ok) return failed(response.reason, response.detail, repairs);
-    document = applyDraftFields(response.json, input.author);
-    validation = validateDraft(document, content);
+    // Each error goes back to the call that wrote its part of the scenario.
+    const byPart: Record<ScenarioPart, Issue[]> = {
+      text: errors.filter((issue) => issue.path[0] !== "diagram"),
+      diagram: errors.filter((issue) => issue.path[0] === "diagram"),
+    };
+    for (const part of ["text", "diagram"] as const) {
+      if (byPart[part].length === 0) continue;
+      const response = await call(repairPrompt(document, byPart[part], part), part);
+      if (!response.ok) return failed(response.reason, response.detail, repairs);
+    }
+    assemble();
   }
 
   const valid = !hasErrors(validation.issues);

@@ -46,6 +46,11 @@ Devolvés un escenario completo, en español rioplatense neutro, que cumple esta
 6. Las posiciones del diagrama son aproximadas: un ordenamiento automático las ajusta después.
    Evitá que los nodos se superpongan y dejalos dentro del canvas.
 7. La \`rationale\` de cada respuesta explica el grado en función de los objetivos.
+8. El escenario se escribe en dos pasos: primero todo menos el diagrama, después el diagrama.
+   Los schemas piden todos los textos y listas, y cada nodo trae los campos de todos los tipos
+   de nodo: completá los que corresponden y dejá el resto en \`""\` o \`[]\` (por ejemplo, el
+   \`group\` de un nodo suelto, las \`hints\` de un casillero sin pistas o el \`icon\` de un
+   casillero).
 
 Además, el lint del proyecto controla estas reglas:
 ${ruleLines()}
@@ -76,6 +81,7 @@ export const generatePrompt = (request: GenerateRequest): string => {
       ? ""
       : `\nObjetivos que el autor quiere incluir:\n${request.objectives.map((o) => `- ${o}`).join("\n")}\n`;
   return `Escribí un escenario nuevo de nivel ${request.level} para las áreas ${request.areas.join(", ")}.
+En este paso devolvé todo menos el diagrama: lo vas a dibujar en el paso siguiente.
 
 <caso_de_uso>
 ${request.useCase}
@@ -86,10 +92,27 @@ ${objectives}`;
 const issueLine = (issue: Issue): string =>
   `- [${issue.code}] ${issue.path.join(".") || "(raíz)"}: ${issue.message}`;
 
-/** Repair step: the previous document and the errors that schema and lint found in it. */
-export const repairPrompt = (document: unknown, issues: readonly Issue[]): string =>
-  `El escenario que escribiste no pasa la validación. Corregí estos errores y devolvé el escenario
-completo corregido, sin cambiar lo que ya está bien:
+/** Second Generate step: the diagram of the scenario written in the first one. */
+export const diagramPrompt = (text: unknown): string =>
+  `Ahora dibujá el diagrama de este escenario: nodos, grupos y conexiones, con las respuestas,
+los incorrectos y las pistas de cada casillero. Las respuestas referencian los ids de sus
+objetivos.
+
+Escenario:
+${JSON.stringify(text)}`;
+
+/** The part of the scenario a call writes: the text (everything but the diagram) or the diagram. */
+export type ScenarioPart = "text" | "diagram";
+
+/** Repair step: the previous document and the errors that schema and lint found in that part. */
+export const repairPrompt = (
+  document: unknown,
+  issues: readonly Issue[],
+  part: ScenarioPart,
+): string =>
+  `El escenario que escribiste no pasa la validación. Corregí estos errores y devolvé ${
+    part === "text" ? "el escenario sin el diagrama" : "el diagrama"
+  } completo, sin cambiar lo que ya está bien:
 
 ${issues.map(issueLine).join("\n")}
 
