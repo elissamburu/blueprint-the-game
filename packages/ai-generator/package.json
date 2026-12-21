@@ -22,8 +22,8 @@
     "clean": "rimraf dist coverage .turbo"
   },
   "dependencies": {
-    "@anthropic-ai/bedrock-sdk": "^1.2.1",
-    "@anthropic-ai/sdk": "^1.18.0",
+    "@anthropic-ai/bedrock-sdk": "^1.4.0",
+    "@anthropic-ai/sdk": "^1.23.0",
     "@blueprint/content-lint": "workspace:*",
     "@blueprint/scenario-schema": "workspace:*",
     "zod": "catalog:"
