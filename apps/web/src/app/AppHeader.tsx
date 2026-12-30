@@ -3,7 +3,7 @@
 // "Nv. N" nor streak: the player has a rank (RF-GAM-01) and "level" is a scenario difficulty. The
 // account (sign in, or the menu of a signed-in player) goes next to the rank (ADR-0029). Below lg
 // the four sections do not fit next to the sign-in buttons, so the navigation is a bar fixed at the
-// bottom; on a phone the brand keeps only its icon. Between lg and xl the sections have no icon. The
+// bottom; on a phone the brand keeps only its icon. Between lg and 1400 px the sections have no icon. The
 // header blurs what scrolls under it only from lg: a backdrop-filter makes it the containing block of its fixed
 // children, which would pin that bottom bar to the header instead of the screen.
 import { rankForXp } from "@blueprint/game-engine";
@@ -62,14 +62,14 @@ function NavItem({ to, icon: Icon, label }: { to: string; icon: LucideIcon; labe
       to={to}
       className={({ isActive }) =>
         cn(
-          "inline-flex h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-md border px-1 text-xs font-medium sm:h-10 sm:flex-none sm:flex-row sm:gap-2 sm:px-4 sm:text-sm lg:px-2 xl:px-4 transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+          "inline-flex h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-md border px-1 text-xs font-medium sm:h-10 sm:flex-none sm:flex-row sm:gap-2 sm:px-4 sm:text-sm lg:px-2 min-[1400px]:px-4 transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
           isActive
             ? "border-primary bg-secondary text-foreground"
             : "border-transparent text-foreground hover:bg-muted",
         )
       }
     >
-      <Icon aria-hidden className="size-4 lg:hidden xl:block" />
+      <Icon aria-hidden className="size-4 lg:hidden min-[1400px]:block" />
       {label}
     </NavLink>
   );
