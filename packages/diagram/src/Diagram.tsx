@@ -6,7 +6,7 @@
 // commands). With `preview` it is a small, still picture of the diagram with empty slots; with
 // `print`, the still picture of the printable page (RF-PLAY-16), with the slots numbered.
 // Lovable: .board-zoom, .zoom-controls, .architecture-board, .mini-diagram (src/styles.css).
-import "@xyflow/react/dist/base.css";
+import "./react-flow.css";
 import { Button } from "@blueprint/ui/components/button";
 import type { Diagram as DiagramData } from "@blueprint/scenario-schema";
 import { useReducedMotion } from "@blueprint/ui/lib/use-reduced-motion";
@@ -19,7 +19,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
-  useStore,
+  useViewportStore,
   type ReactFlowInstance,
   type Viewport,
 } from "@xyflow/react";
@@ -72,7 +72,7 @@ import {
   type SlotMotionState,
 } from "./slot-motion";
 import { useFlowPlayer, type FlowPlayer } from "./use-flow-player";
-import { contentBox, initialView, revealViewport, steppedZoom } from "./viewport";
+import { contentBox, fitPadding, initialView, revealViewport, steppedZoom } from "./viewport";
 
 export const MIN_ZOOM = 0.2;
 /** At least 300 % for people with low vision (docs/design, problem 27). */
@@ -181,6 +181,8 @@ export const useMarkers = () => {
 
 /** Read-only settings shared by the board and the preview: nothing is edited on the canvas. */
 const STILL_CANVAS = {
+  // The app only has a light theme; React Flow follows the system by default.
+  forceColorMode: "light",
   nodesDraggable: false,
   nodesConnectable: false,
   nodesFocusable: false,
@@ -264,7 +266,7 @@ function DiagramPreview({
             onInit={(instance) =>
               void instance.fitBounds(
                 { x: content.x, y: content.y, width: content.w, height: content.h },
-                { padding: FIT_PADDING },
+                { padding: fitPadding(FIT_PADDING) },
               )
             }
             minZoom={0.02}
@@ -378,7 +380,7 @@ function DiagramBoard({
     (instance: Pick<ReactFlowInstance, "fitBounds">, animated: boolean) =>
       void instance.fitBounds(
         { x: 0, y: 0, width, height },
-        { padding: FIT_PADDING, duration: animated && !reducedMotion ? 200 : 0 },
+        { padding: fitPadding(FIT_PADDING), duration: animated && !reducedMotion ? 200 : 0 },
       ),
     [width, height, reducedMotion],
   );
@@ -649,7 +651,7 @@ export function ZoomControls({
   className?: string;
 }) {
   const { zoomTo } = useReactFlow();
-  const zoom = useStore((s) => s.transform[2]);
+  const zoom = useViewportStore((s) => s.transform[2]);
   return (
     <div
       role="group"

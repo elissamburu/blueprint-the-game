@@ -13,13 +13,12 @@
 // Alt+Re Pág / Av Pág move an edge one step earlier or later; Ctrl+Z / Ctrl+Y undo and redo. Esc
 // and then Tab leave the canvas, as in the YAML editor (WCAG 2.1.2); the help next to the canvas
 // says so.
-import "@xyflow/react/dist/base.css";
+import "./react-flow.css";
 import { Button } from "@blueprint/ui/components/button";
 import { useReducedMotion } from "@blueprint/ui/lib/use-reduced-motion";
 import { cn } from "@blueprint/ui/lib/utils";
 import { GROUP_KINDS, NODE_TYPES, type DiagramDraft } from "@blueprint/scenario-schema";
 import {
-  applyNodeChanges,
   Background,
   BackgroundVariant,
   PanOnScrollMode,
@@ -28,7 +27,7 @@ import {
   useReactFlow,
   type Connection,
   type FinalConnectionState,
-  type NodeChange,
+  type OnNodesChange,
   type ResizeParams,
 } from "@xyflow/react";
 import { CableIcon, Trash2Icon } from "lucide-react";
@@ -94,7 +93,7 @@ import { flowId } from "./flow-model";
 import type { Box, Point } from "./geometry";
 import { NO_PAN } from "./nodes";
 import type { ServiceLookup } from "./types";
-import { revealViewport } from "./viewport";
+import { fitPadding, revealViewport } from "./viewport";
 
 export interface DiagramEditorHandle {
   /** Selects and focuses an element of the canvas (showing it), or the canvas with null. */
@@ -231,9 +230,8 @@ function EditorCanvas({
     setLocal({ base: baseNodes, nodes: keepMeasured(baseNodes, local.nodes) });
   }
   const nodes = local.base === baseNodes ? local.nodes : baseNodes;
-  const onNodesChange = useCallback(
-    (changes: NodeChange<EditorFlowNode>[]) =>
-      setLocal((current) => ({ ...current, nodes: applyNodeChanges(changes, current.nodes) })),
+  const onNodesChange = useCallback<OnNodesChange<EditorFlowNode>>(
+    (changes) => setLocal((current) => ({ ...current, nodes: changes.applyTo(current.nodes) })),
     [],
   );
   const restore = useCallback(
@@ -609,7 +607,7 @@ function EditorCanvas({
   const fit = (animated: boolean) =>
     void flow.fitBounds(
       { x: 0, y: 0, width, height },
-      { padding: FIT_PADDING, duration: animated && !reducedMotion ? 200 : 0 },
+      { padding: fitPadding(FIT_PADDING), duration: animated && !reducedMotion ? 200 : 0 },
     );
 
   const names = useMemo(() => nodeNames(draft, services), [draft, services]);
@@ -689,9 +687,14 @@ function EditorCanvas({
               edges={edges}
               nodeTypes={editorNodeTypes}
               edgeTypes={editorEdgeTypes}
+              // The app only has a light theme; React Flow follows the system by default.
+              forceColorMode="light"
               onNodesChange={onNodesChange}
               onInit={(instance) =>
-                void instance.fitBounds({ x: 0, y: 0, width, height }, { padding: FIT_PADDING })
+                void instance.fitBounds(
+                  { x: 0, y: 0, width, height },
+                  { padding: fitPadding(FIT_PADDING) },
+                )
               }
               nodesDraggable={!readOnly}
               nodesConnectable={!readOnly}
