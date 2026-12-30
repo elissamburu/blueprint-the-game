@@ -83,9 +83,7 @@ const firstMatch = (
 
 /** Services shown as fixed nodes: already visible, so naming them leaks nothing. */
 const fixedServices = (scenario: Scenario): ReadonlySet<string> =>
-  new Set(
-    scenario.diagram.nodes.flatMap((node) => (node.type === "fixed" ? [node.service] : [])),
-  );
+  new Set(scenario.diagram.nodes.flatMap((node) => (node.type === "fixed" ? [node.service] : [])));
 
 /**
  * What `text` says of the hidden answers of `scenario`, by the criteria of L005: the matched
