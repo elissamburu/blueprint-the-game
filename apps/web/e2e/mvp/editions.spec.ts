@@ -65,6 +65,8 @@ test.describe("top bar with four sections and the sign-in buttons", () => {
       await expect(
         page.getByRole("navigation", { name: menu }).getByRole("link", { name: "Ediciones" }),
       ).toBeVisible();
+      // Other systems have wider fonts than the one of this machine: leave them room.
+      await page.addStyleTag({ content: "header { letter-spacing: 0.04em; }" });
       const overlaps = await page.getByRole("banner").evaluate((header) => {
         const items = [...header.querySelectorAll("a, button, p")].map((el) => ({
           text: (el.textContent ?? "").trim(),
