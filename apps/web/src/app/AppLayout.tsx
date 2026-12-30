@@ -68,7 +68,7 @@ export function AppLayout() {
             className={
               mode === "standalone"
                 ? "border-t px-4 py-6 text-center text-sm text-muted-foreground print:hidden"
-                : "border-t px-4 py-6 pb-24 text-center text-sm text-muted-foreground md:pb-6 print:hidden"
+                : "border-t px-4 py-6 pb-24 text-center text-sm text-muted-foreground lg:pb-6 print:hidden"
             }
           >
             {t("app.footer")}{" "}

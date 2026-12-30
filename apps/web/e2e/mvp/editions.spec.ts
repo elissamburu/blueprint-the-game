@@ -56,3 +56,34 @@ test.describe("at 320 px", () => {
     }
   });
 });
+
+test.describe("top bar with four sections and the sign-in buttons", () => {
+  for (const width of [1440, 1280, 1024, 900, 768]) {
+    test(`nothing overlaps at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await onboard(page, { areas: [AREAS.serverless], experience: EXPERIENCE.beginner });
+      await expect(
+        page.getByRole("navigation", { name: menu }).getByRole("link", { name: "Ediciones" }),
+      ).toBeVisible();
+      const overlaps = await page.getByRole("banner").evaluate((header) => {
+        const items = [...header.querySelectorAll("a, button, p")].map((el) => ({
+          text: (el.textContent ?? "").trim(),
+          box: el.getBoundingClientRect(),
+        }));
+        return items.flatMap((a, i) =>
+          items
+            .slice(i + 1)
+            .filter(
+              (b) =>
+                a.box.left < b.box.right &&
+                b.box.left < a.box.right &&
+                a.box.top < b.box.bottom &&
+                b.box.top < a.box.bottom,
+            )
+            .map((b) => `${a.text} / ${b.text}`),
+        );
+      });
+      expect(overlaps).toEqual([]);
+    });
+  }
+});
