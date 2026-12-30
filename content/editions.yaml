@@ -18,3 +18,22 @@
     - clave-de-acceso-publicada
     - contencion-automatica-de-intrusiones
     - salida-de-datos-y-recuperacion
+- id: reinvent-2026
+  title: "Novedades re:Invent 2026"
+  summary: "Tres casos para practicar con servicios anunciados en re:Invent 2026 que ya están disponibles."
+  intro: "De todo lo anunciado en diciembre de 2026, esta edición toma novedades que ya están disponibles para cualquier cuenta y que cambian cómo se resuelve un problema concreto: llegar a una auditoría con la evidencia lista, dar a los agentes el significado de los datos de la empresa y encontrar fallas antes de publicar. Lo que sigue en versión preliminar no aparece como respuesta: está en «Para seguir de cerca». Algunos servicios funcionan todavía en pocas regiones."
+  updatedAt: "2026-12-30"
+  sources:
+    - title: "Amazon: resumen de anuncios de re:Invent 2026"
+      url: https://www.aboutamazon.com/news/aws/aws-re-invent-2026-ai-news-updates
+  watch:
+    - title: "AWS Greenlight for Agents"
+      note: "En versión preliminar. Puede cambiar antes de estar disponible para todos, así que ningún escenario lo usa como respuesta."
+      url: https://docs.aws.amazon.com/greenlight/latest/userguide/what-is-greenlight.html
+    - title: "Identidad propia para agentes y cargas de trabajo"
+      note: "En versión preliminar. Busca que cada agente tenga una identidad propia al acceder a recursos."
+      url: https://aws.amazon.com/about-aws/whats-new/2026/12/aws-iam-agent-workload-identity/
+  route:
+    - evidencia-de-auditoria-continua
+    - agentes-con-contexto-de-negocio
+    - modelado-de-amenazas-temprano
