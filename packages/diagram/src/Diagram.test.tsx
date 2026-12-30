@@ -6,6 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createRef } from "react";
 import { ARROW_PAN, Diagram, type DiagramHandle } from "./Diagram";
 import { nodeBox } from "./geometry";
+import { contentBox } from "./viewport";
 import { fakeServices, pdfScenario, staticWebsiteScenario } from "./testing/fixtures";
 import type { SlotView } from "./types";
 
@@ -351,21 +352,33 @@ describe("Diagram edges", () => {
   });
 });
 
-/** Viewport of the board read from React Flow's transform: translate(x, y) scale(zoom). */
+/**
+ * Viewport of the board read from React Flow's transform: translate(x, y) scale(zoom). As browsers
+ * do, jsdom leaves out a y of 0: translate(x).
+ */
 const viewport = () => {
   const transform = document.querySelector<HTMLElement>(".react-flow__viewport")?.style.transform;
-  const match = /translate\(([-\d.e]+)px,\s*([-\d.e]+)px\) scale\(([\d.e]+)\)/.exec(
+  const match = /translate\(([-\d.e]+)px(?:,\s*([-\d.e]+)px)?\) scale\(([\d.e]+)\)/.exec(
     transform ?? "",
   );
   if (match === null) throw new Error(`no viewport in ${transform}`);
-  return { x: Number(match[1]), y: Number(match[2]), zoom: Number(match[3]) };
+  return { x: Number(match[1]), y: Number(match[2] ?? 0), zoom: Number(match[3]) };
+};
+
+/** jsdom writes CSS numbers with six significant digits, so the pixels are compared with slack. */
+const expectViewport = (expected: { x: number; y: number; zoom: number }) => {
+  const actual = viewport();
+  expect(actual.x).toBeCloseTo(expected.x, 2);
+  expect(actual.y).toBeCloseTo(expected.y, 2);
+  expect(actual.zoom).toBe(expected.zoom);
 };
 
 describe("Diagram zoom and pan", () => {
   /** The board measures 1200 × 800, as in a browser (jsdom has no layout). */
   const BOARD = { width: 1200, height: 800 };
   const sized = (element: HTMLElement) =>
-    element.classList.contains("react-flow") || element.getAttribute("role") === "group";
+    element.matches(".react-flow, .react-flow__renderer") ||
+    element.getAttribute("role") === "group";
   beforeAll(() => {
     const size = (dimension: "width" | "height") =>
       function (this: HTMLElement) {
@@ -390,6 +403,29 @@ describe("Diagram zoom and pan", () => {
     }
   };
 
+  // 0.04 of the content around it, split between both sides, in whole pixels.
+  it.each(["preview", "print"] as const)("%s keeps a margin around the content", async (kind) => {
+    renderBoard({ [kind]: true });
+    const content = contentBox(pdfScenario.diagram);
+    const margin = (side: number) => Math.floor((side - side / 1.04) / 2);
+    await waitFor(() =>
+      expect(viewport().zoom).toBeCloseTo(
+        Math.min(
+          1,
+          (BOARD.width - 2 * margin(BOARD.width)) / content.w,
+          (BOARD.height - 2 * margin(BOARD.height)) / content.h,
+        ),
+        5,
+      ),
+    );
+  });
+
+  // The app only has a light theme: a dark system must not turn the canvas black.
+  it.each([{}, { preview: true }, { print: true }])("is always light (%o)", (props) => {
+    renderBoard(props);
+    expect(document.querySelector(".react-flow")?.classList.contains("light")).toBe(true);
+  });
+
   it("zooms in 25 % steps up to 300 %, then disables Acercar", async () => {
     const user = userEvent.setup();
     renderBoard({ onSlotActivate: () => {} });
@@ -412,7 +448,7 @@ describe("Diagram zoom and pan", () => {
     await user.keyboard("{ArrowDown}{ArrowDown}");
     expect(viewport().y).toBeCloseTo(start.y - 2 * ARROW_PAN);
     await user.keyboard("{ArrowLeft}{ArrowUp}");
-    expect(viewport()).toEqual({ ...start, x: start.x, y: start.y - ARROW_PAN });
+    expectViewport({ ...start, y: start.y - ARROW_PAN });
     const moved = viewport();
     slotButtons()[0]?.focus();
     await user.keyboard("{ArrowRight}");
@@ -487,7 +523,7 @@ describe("Diagram handle", () => {
 
     const start = viewport();
     act(() => ref.current?.panBy(40, -30));
-    await waitFor(() => expect(viewport()).toEqual({ ...start, x: start.x + 40, y: start.y - 30 }));
+    await waitFor(() => expectViewport({ ...start, x: start.x + 40, y: start.y - 30 }));
     expect(ref.current?.element()).toBe(board());
   });
 
