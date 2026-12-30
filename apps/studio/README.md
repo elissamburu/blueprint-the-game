@@ -18,7 +18,7 @@ Compila la UI, levanta el servidor e imprime la dirección (`http://127.0.0.1:43
 | `STUDIO_CONTENT_DIR` | `<repo>/content` | Carpeta de contenido. Relativa a donde corrés `pnpm`. Útil para probar sobre una copia. |
 | `AI_PROVIDER` | `bedrock` | Proveedor de IA ([ADR-0031](../../docs/adr/0031-salida-estructurada-y-proveedores-de-ia.md)): `bedrock` (credenciales de tu perfil local de AWS) o `anthropic` (lee `ANTHROPIC_API_KEY` o el perfil de `ant auth login`). |
 | `AI_MODEL_ID` | `claude-opus-5-5` | Modelo. En Bedrock se le agrega el prefijo `anthropic.` si no lo tiene. |
-| `AI_EFFORT` | `high` | Esfuerzo: `low`, `medium`, `high`, `xhigh` o `max`. |
+| `AI_EFFORT` | `medium` | Esfuerzo: `low`, `medium`, `high`, `xhigh` o `max`. |
 | `AI_MAX_REPAIR` | `3` | Cuántas veces la IA corrige un borrador con errores (de 0 a 10). |
 | `AWS_PROFILE`, `AWS_REGION` | los de tu entorno | Perfil y región de AWS para Bedrock. |
 
