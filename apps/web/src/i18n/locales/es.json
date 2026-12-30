@@ -15,6 +15,7 @@
     "label": "Principal",
     "scenarios": "Escenarios",
     "routes": "Rutas",
+    "editions": "Ediciones",
     "profile": "Perfil",
     "about": "Acerca de",
     "rank": "Rango"
@@ -365,6 +366,21 @@
     "pending": "Pendiente",
     "pendingCard": "Todavía no hay escenarios en esta ruta.",
     "pendingRoute": "Todavía no hay escenarios en esta ruta. Los estamos armando: mientras tanto podés repasar los dominios del examen y su guía oficial."
+  },
+  "editions": {
+    "kicker": "Temas del momento",
+    "title": "Ediciones especiales",
+    "description": "Escenarios agrupados por un tema actual, para jugar en orden.",
+    "empty": "Por ahora no hay ediciones especiales.",
+    "progress": "{{completed}} de {{total}} completados",
+    "open": "Ver edición",
+    "openLabel": "Ver {{title}}",
+    "scenariosTitle": "Escenarios de la edición",
+    "watchTitle": "Para seguir de cerca",
+    "watchDescription": "Anuncios que todavía pueden cambiar. No son respuestas de ningún escenario.",
+    "preview": "En preview",
+    "sourcesTitle": "Fuentes",
+    "updatedAt": "Actualizada el {{date}}."
   },
   "notFound": {
     "title": "Página no encontrada",

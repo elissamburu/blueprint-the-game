@@ -18,9 +18,10 @@ const entry = {
 };
 
 const index = (overrides: Record<string, unknown> = {}) => ({
-  schemaVersion: 2,
+  schemaVersion: 3,
   areas: [{ id: "networking", name: "Redes" }],
   certifications: [],
+  editions: [],
   scenarios: [entry],
   ...overrides,
 });
@@ -32,7 +33,7 @@ describe("parseBundleIndex", () => {
 
   it("rejects another format version", () => {
     expect(messages(parseBundleIndex(index({ schemaVersion: 1 })))).toEqual([
-      "schemaVersion: schemaVersion tiene que ser 2",
+      "schemaVersion: schemaVersion tiene que ser 3",
     ]);
   });
 

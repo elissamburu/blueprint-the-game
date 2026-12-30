@@ -9,6 +9,7 @@ import {
   GENERATED_FILES,
   lintCertificationRoutes,
   lintBadgeReach,
+  lintEditions,
   lintScenario,
   lintSharedContent,
   renderGeneratedFiles,
@@ -20,6 +21,7 @@ import {
   parseScenario,
   type Certification,
   type Badge,
+  type Edition,
   type Scenario,
   type Service,
 } from "@blueprint/scenario-schema";
@@ -166,6 +168,35 @@ const checkRoutes = (
       severity: issue.severity,
       message: issue.message,
       file: sharedFileDisplay(contentDir, "certifications"),
+      where: describePath(raw, issue.path.slice(1)),
+    }));
+};
+
+/**
+ * C016 and C017 on content/editions.yaml. Like C014, a route id whose scenario does not parse is not
+ * reported again.
+ */
+const checkEditions = (
+  contentDir: string,
+  editions: readonly Edition[],
+  scenarios: readonly LoadedScenario[],
+  catalog: ReadonlyMap<string, Service>,
+  raw: unknown,
+): Finding[] => {
+  const unparsed = new Set(scenarios.filter((s) => s.scenario === undefined).map((s) => s.id));
+  const parsed = scenarios.flatMap((s) => (s.scenario === undefined ? [] : [s.scenario]));
+  return lintEditions(editions, parsed, catalog)
+    .filter((issue) => {
+      if (issue.code !== "C016") return true;
+      const [, e, , k] = issue.path;
+      const id = editions[Number(e)]?.route[Number(k)];
+      return id === undefined || !unparsed.has(id);
+    })
+    .map((issue) => ({
+      code: issue.code,
+      severity: issue.severity,
+      message: issue.message,
+      file: sharedFileDisplay(contentDir, "editions"),
       where: describePath(raw, issue.path.slice(1)),
     }));
 };
@@ -396,6 +427,18 @@ export const inspectContent = async (options: ValidateOptions): Promise<Inspecte
     if (integrity !== null && certifications !== undefined && options.id === undefined) {
       integrity.push(
         ...checkRoutes(contentDir, certifications, scenarios, loadedShared.raw.certifications),
+      );
+    }
+
+    // C016 and C017 need every scenario, like C014.
+    if (
+      integrity !== null &&
+      shared.editions !== undefined &&
+      catalog !== undefined &&
+      options.id === undefined
+    ) {
+      integrity.push(
+        ...checkEditions(contentDir, shared.editions, scenarios, catalog, loadedShared.raw.editions),
       );
     }
 
