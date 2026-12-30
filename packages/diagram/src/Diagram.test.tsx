@@ -352,14 +352,17 @@ describe("Diagram edges", () => {
   });
 });
 
-/** Viewport of the board read from React Flow's transform: translate(x, y) scale(zoom). */
+/**
+ * Viewport of the board read from React Flow's transform: translate(x, y) scale(zoom). As browsers
+ * do, jsdom leaves out a y of 0: translate(x).
+ */
 const viewport = () => {
   const transform = document.querySelector<HTMLElement>(".react-flow__viewport")?.style.transform;
-  const match = /translate\(([-\d.e]+)px,\s*([-\d.e]+)px\) scale\(([\d.e]+)\)/.exec(
+  const match = /translate\(([-\d.e]+)px(?:,\s*([-\d.e]+)px)?\) scale\(([\d.e]+)\)/.exec(
     transform ?? "",
   );
   if (match === null) throw new Error(`no viewport in ${transform}`);
-  return { x: Number(match[1]), y: Number(match[2]), zoom: Number(match[3]) };
+  return { x: Number(match[1]), y: Number(match[2] ?? 0), zoom: Number(match[3]) };
 };
 
 describe("Diagram zoom and pan", () => {
