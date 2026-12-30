@@ -175,6 +175,20 @@ La beta ya está publicada en una cuenta **compartida** con otros proyectos, con
 
 **DoD**: desde un caso de uso en una línea se obtiene en < 60 s un borrador que pasa la validación; la revisión crítica detecta un grado mal calibrado inyectado a propósito.
 
+## F5.1 · Ediciones especiales
+**Estado**: 🚧 en curso (pedido del mantenedor, 2026-12-29). No depende de cuentas ni de IA: se hace en paralelo con F5 y F6. Decisión: [ADR-0032](adr/0032-ediciones-especiales.md).
+
+**Objetivo**: aprender con temas del momento, con contenido que siga sirviendo después (RF-NAV-09).
+
+| PR | Alcance |
+|---|---|
+| 1 · `docs` | ADR-0032, RF-NAV-09, reglas C016 y C017, y esta sección. |
+| 2 · `feat(web)` | `content/editions.yaml`, validación, bundle con `schemaVersion: 3`, páginas «Ediciones» y entrada en el menú. |
+| 3 · `feat(content)` | Edición ARTEX: 4 escenarios de defensa (100, 200 y dos de 300). |
+| 4 · `feat(content)` | Edición Novedades re:Invent 2026: 3 escenarios (100, 200 y 300) y sus servicios nuevos en el catálogo. |
+
+**DoD**: un invitado abre cada edición y ve sus escenarios en orden, con los niveles no abiertos bloqueados (e2e); axe sin violaciones `critical` ni `serious` en las dos páginas; `content:validate` pasa y falla con C017 si la edición nombra una respuesta; el JS inicial sigue < 250 KB gzip.
+
 ## F6 · Mobile y accesibilidad
 - Interacción por toque con bottom sheet, layout responsive del juego, PWA (instalable, offline para escenarios ya descargados), auditoría WCAG 2.2 AA ([accesibilidad](accesibilidad.md)).
 - **Modo texto**: representación alternativa del juego navegable con lector de pantalla y útil con lupa ([ADR-0022](adr/0022-modo-texto.md)).
