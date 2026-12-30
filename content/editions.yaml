@@ -3,4 +3,18 @@
 # momento, en el orden de `route`. El escenario no lleva etiqueta: la pertenencia vive solo acá.
 # Los textos se leen antes de jugar, así que no nombran ninguna respuesta (C017). Lo que está en
 # preview va en `watch` y nunca es una respuesta.
-[]
+- id: artex
+  title: "Edición ARTEX: defensa ante ataques con IA"
+  summary: "Cuatro casos para cerrar las puertas que aprovechan los atacantes que automatizan con agentes de IA."
+  intro: "ARTEX es una herramienta de código abierto que coordina agentes de IA para pruebas de seguridad, y que se usó en ataques reales. Sus técnicas son conocidas: buscar sistemas expuestos, usar claves filtradas y sacar datos. Lo nuevo es la velocidad, que deja poco margen para reaccionar a mano. Estos escenarios recorren la defensa en ese orden: reducir lo que está expuesto, dejar de depender de claves permanentes, contener en minutos y proteger los datos. Las empresas son ficticias y las defensas sirven también contra ataques sin IA."
+  updatedAt: "2026-12-30"
+  sources:
+    - title: "AWS: cómo detectar la actividad de ARTEX y defenderse"
+      url: https://aws.amazon.com/blogs/security/how-to-detect-and-defend-against-artex-ai-agent-activity-in-your-aws-environment/
+    - title: "FBI: alerta sobre ARTEX"
+      url: https://www.ic3.gov/CSA/2026/261113.pdf
+  route:
+    - portal-proveedores-expuesto
+    - clave-de-acceso-publicada
+    - contencion-automatica-de-intrusiones
+    - salida-de-datos-y-recuperacion
