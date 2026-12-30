@@ -6,6 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createRef } from "react";
 import { ARROW_PAN, Diagram, type DiagramHandle } from "./Diagram";
 import { nodeBox } from "./geometry";
+import { contentBox } from "./viewport";
 import { fakeServices, pdfScenario, staticWebsiteScenario } from "./testing/fixtures";
 import type { SlotView } from "./types";
 
@@ -365,7 +366,8 @@ describe("Diagram zoom and pan", () => {
   /** The board measures 1200 × 800, as in a browser (jsdom has no layout). */
   const BOARD = { width: 1200, height: 800 };
   const sized = (element: HTMLElement) =>
-    element.classList.contains("react-flow") || element.getAttribute("role") === "group";
+    element.matches(".react-flow, .react-flow__renderer") ||
+    element.getAttribute("role") === "group";
   beforeAll(() => {
     const size = (dimension: "width" | "height") =>
       function (this: HTMLElement) {
@@ -389,6 +391,29 @@ describe("Diagram zoom and pan", () => {
       await waitFor(() => expect((viewport().zoom * 4) % 1).toBeCloseTo(0, 5));
     }
   };
+
+  // 0.04 of the content around it, split between both sides, in whole pixels.
+  it.each(["preview", "print"] as const)("%s keeps a margin around the content", async (kind) => {
+    renderBoard({ [kind]: true });
+    const content = contentBox(pdfScenario.diagram);
+    const margin = (side: number) => Math.floor((side - side / 1.04) / 2);
+    await waitFor(() =>
+      expect(viewport().zoom).toBeCloseTo(
+        Math.min(
+          1,
+          (BOARD.width - 2 * margin(BOARD.width)) / content.w,
+          (BOARD.height - 2 * margin(BOARD.height)) / content.h,
+        ),
+        5,
+      ),
+    );
+  });
+
+  // The app only has a light theme: a dark system must not turn the canvas black.
+  it.each([{}, { preview: true }, { print: true }])("is always light (%o)", (props) => {
+    renderBoard(props);
+    expect(document.querySelector(".react-flow")?.classList.contains("light")).toBe(true);
+  });
 
   it("zooms in 25 % steps up to 300 %, then disables Acercar", async () => {
     const user = userEvent.setup();

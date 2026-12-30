@@ -1,0 +1,14 @@
+/* SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 */
+/*
+ * React Flow base styles. Since v13 they live in the cascade layer `xyflow`, whose place depends on
+ * which stylesheet loads first: under Tailwind's `base`, preflight would win over them. This order
+ * keeps them above Tailwind's layers, as when they had no layer. It repeats Tailwind's own order
+ * because this file may load before the app's CSS.
+ */
+@layer properties, theme, base, components, utilities, xyflow;
+@import "@xyflow/react/dist/base.css";
+
+/* Groups inherit the text color of the app instead of the default of React Flow. */
+.react-flow {
+  --xy-node-color: currentColor;
+}

@@ -7,7 +7,7 @@
 // than the circle never takes a press from a node. A press on them never pans the board (NO_PAN).
 import { Popover, PopoverContent, PopoverTrigger } from "@blueprint/ui/components/popover";
 import { cn } from "@blueprint/ui/lib/utils";
-import { useStore, ViewportPortal } from "@xyflow/react";
+import { useViewportStore, ViewportPortal } from "@xyflow/react";
 import { useId, useMemo } from "react";
 import { Z, type StepEdgeState, type StepFlowEdge } from "./flow-model";
 import { STEP_RADIUS, stepTargetDiameters, type Point } from "./geometry";
@@ -79,7 +79,7 @@ export function StepMarkers({
   interactive: boolean;
   scale?: number;
 }) {
-  const zoom = useStore(zoomOf);
+  const zoom = useViewportStore(zoomOf);
   const points = useMemo(() => markers.map((m) => m.point), [markers]);
   const diameters = useMemo(() => stepTargetDiameters(points, zoom), [points, zoom]);
   return (
