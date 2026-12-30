@@ -7,6 +7,7 @@ import {
   ANCHOR_MARGIN,
   anchorNode,
   contentBox,
+  fitPadding,
   fitZoom,
   initialView,
   MIN_INITIAL_ZOOM,
@@ -17,6 +18,16 @@ import {
 } from "./viewport";
 
 const OPTIONS = { padding: 0.04, minZoom: 0.2, maxZoom: 2 };
+
+describe("fitPadding", () => {
+  it("gives React Flow the margin per side that fitZoom takes, as a percentage", () => {
+    const size = { width: 1040, height: 520 };
+    const side = Number.parseFloat(fitPadding(0.04)) / 100;
+    expect(fitPadding(0.04)).toMatch(/^[\d.]+%$/);
+    const zoom = fitZoom({ w: 1000, h: 400 }, size, 0.04, 0.2, 2);
+    expect((size.width * (1 - 2 * side)) / 1000).toBeCloseTo(zoom, 10);
+  });
+});
 
 /** Board sizes of the game screen at 1600 × 900 and 1366 × 768 (measured in Edge). */
 const GAME_BOARDS: Size[] = [
