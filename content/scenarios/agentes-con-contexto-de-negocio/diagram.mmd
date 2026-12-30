@@ -1,0 +1,21 @@
+%% Archivo generado por pnpm content:gen a partir de scenario.yaml. No se edita a mano.
+%% Escenario: agentes-con-contexto-de-negocio v1
+flowchart LR
+  n_manager(["Encargada de sucursal"])
+  subgraph g_cloud["Nube"]
+    n_agent["AWS Fargate"]
+    n_model["Amazon Bedrock"]
+    n_business_map["AWS Context"]
+    n_table_catalog["AWS Glue"]
+    n_sales_history["Amazon Redshift"]
+    n_documents["Amazon S3"]
+  end
+  n_manager -->|"1. Pregunta"| n_agent
+  n_agent -->|"2. Busca el significado"| n_business_map
+  n_business_map ==>|"3. Qué tablas usar"| n_table_catalog
+  n_business_map ==>|"4. Consulta los números"| n_sales_history
+  n_business_map ==>|"4. Busca la política"| n_documents
+  n_agent -->|"5. Redacta con las fuentes"| n_model
+  n_agent -->|"6. Responde y cita"| n_manager
+  classDef slot stroke-dasharray: 6 4,stroke-width:2px
+  class n_model,n_business_map,n_table_catalog,n_sales_history,n_documents slot

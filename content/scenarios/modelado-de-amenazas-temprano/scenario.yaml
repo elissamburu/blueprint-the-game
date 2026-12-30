@@ -1,0 +1,241 @@
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# yaml-language-server: $schema=../../../packages/scenario-schema/dist/scenario.schema.json
+schemaVersion: 1
+id: modelado-de-amenazas-temprano
+version: 1
+status: beta
+lang: es
+level: 300
+areas: [security, devops]
+title: "Encontrar fallas de diseño antes de publicar"
+summary: "La revisión de seguridad llega siempre al final, cuando cambiar el diseño cuesta semanas. Hay que revisar desde el documento y frenar lo inseguro en el camino."
+estimatedMinutes: 12
+authors:
+  - github: elissamburu
+
+context: |
+  Una **empresa de alquiler de autos** publica cambios todas las semanas. Seguridad revisa **al
+  final**, cuando ya está todo hecho. En la última revisión apareció un problema de diseño:
+  cualquier cliente podía ver las reservas de otro. Arreglarlo llevó un mes.
+
+  El equipo quiere mover la seguridad al principio, sin frenar el ritmo:
+
+  - revisar el **documento de diseño** y el código para encontrar amenazas antes de construir;
+  - que cada cambio pase por las mismas etapas, con **aprobación** antes de producción;
+  - que una imagen con **fallas críticas conocidas** no llegue a los clientes;
+  - que las contraseñas que usa la compilación **no estén en el código**;
+  - poder mostrar **quién aprobó** cada cambio.
+
+objectives:
+  - id: design-first
+    kind: hard
+    category: security
+    text: "Los riesgos de diseño se buscan en el documento y en el código, antes de construir."
+  - id: no-known-criticals
+    kind: hard
+    category: security
+    text: "Nada con vulnerabilidades críticas conocidas llega a producción."
+  - id: no-secrets-in-code
+    kind: hard
+    category: security
+    text: "Las contraseñas que usa la compilación no quedan escritas en el código."
+  - id: fast-feedback
+    kind: soft
+    category: team
+    text: "Quien desarrolla recibe la respuesta en el mismo flujo, sin esperar una reunión."
+  - id: traceability
+    kind: soft
+    category: compliance
+    text: "Se puede reconstruir quién aprobó y publicó cada cambio."
+
+diagram:
+  canvas: { width: 1640, height: 960 }
+  groups:
+    - id: cloud
+      kind: aws-cloud
+      label: "Nube"
+      rect: { x: 240, y: 40, w: 1360, h: 880 }
+      parent: null
+
+  nodes:
+    - id: architect
+      type: actor
+      label: "Arquitecta"
+      icon: user
+      position: { x: 60, y: 140 }
+
+    - id: repository
+      type: external
+      label: "Repositorio de código"
+      icon: server
+      position: { x: 60, y: 440 }
+
+    - id: images
+      type: fixed
+      service: ecr
+      position: { x: 1040, y: 440 }
+      group: cloud
+
+    - id: production
+      type: fixed
+      service: ecs
+      position: { x: 1040, y: 120 }
+      group: cloud
+
+    - id: design-review
+      type: slot
+      role: "Lee el documento de diseño y el código, y devuelve las amenazas clasificadas, con su gravedad."
+      position: { x: 320, y: 100 }
+      group: cloud
+      answers:
+        - service: continuum
+          grade: optimal
+          objectives: [design-first, fast-feedback]
+          rationale: >
+            Arma un modelo de amenazas a partir de documentos de diseño, código o ambos: describe
+            componentes, flujos y límites de confianza, y clasifica las amenazas con STRIDE. Se puede
+            repetir cuando el diseño cambia.
+          references:
+            - https://aws.amazon.com/about-aws/whats-new/2026/12/continuum-continuous-pentest-ga/
+            - https://docs.aws.amazon.com/securityagent/latest/userguide/what-is.html
+      incorrect:
+        - service: inspector
+          violates: [design-first]
+          rationale: "Encuentra fallas conocidas en lo que ya está construido. Que un cliente vea las reservas de otro es un error de diseño: no figura en ninguna lista de fallas publicadas."
+        - service: guardduty
+          violates: [design-first]
+          rationale: "Detecta actividad sospechosa con el sistema en marcha, mucho después del diseño."
+      hints:
+        - "Este problema se podía ver en el documento, antes de escribir código."
+        - "En re:Invent 2026 pasó a estar disponible para todos."
+
+    - id: stages
+      type: slot
+      role: "Lleva cada cambio por las mismas etapas y espera una aprobación antes de producción."
+      position: { x: 320, y: 400 }
+      group: cloud
+      answers:
+        - service: codepipeline
+          grade: optimal
+          objectives: [no-known-criticals, fast-feedback, traceability]
+          rationale: >
+            Modela y automatiza los pasos para publicar un cambio. Una acción de análisis puede fallar
+            si se supera el umbral de vulnerabilidades críticas, y una aprobación manual detiene el
+            flujo hasta que alguien con permiso decide.
+          references:
+            - https://docs.aws.amazon.com/codepipeline/latest/userguide/approvals.html
+            - https://docs.aws.amazon.com/codepipeline/latest/userguide/action-reference-InspectorScan.html
+      incorrect:
+        - service: step-functions
+          rationale: "Coordina flujos de trabajo generales. Se podría armar una entrega con él, pero habría que construir el origen, las etapas y el despliegue que un servicio de entrega ya trae."
+        - service: eventbridge
+          rationale: "Reacciona a eventos sueltos; no lleva un cambio por etapas ni espera aprobaciones."
+      hints:
+        - "Origen, compilación, análisis, aprobación, despliegue."
+
+    - id: builder
+      type: slot
+      role: "Compila el código, corre las pruebas y arma la imagen, sin servidores propios de compilación."
+      position: { x: 680, y: 400 }
+      group: cloud
+      answers:
+        - service: codebuild
+          grade: optimal
+          objectives: [fast-feedback]
+          rationale: >
+            Compila, prueba y produce artefactos sin que haya que instalar, actualizar ni escalar
+            servidores de compilación. Si una prueba falla, el cambio se detiene ahí.
+          references:
+            - https://docs.aws.amazon.com/codebuild/latest/userguide/welcome.html
+      incorrect:
+        - service: codedeploy
+          rationale: "Instala una versión ya construida; no compila ni corre las pruebas del código."
+        - service: batch
+          rationale: "Corre trabajos de cómputo por lotes; no está integrado como etapa de compilación de una entrega."
+      hints:
+        - "Es la etapa que convierte código en una imagen."
+
+    - id: build-secrets
+      type: slot
+      role: "Entrega a la compilación las contraseñas que necesita, sin escribirlas en el código ni en su configuración."
+      position: { x: 680, y: 680 }
+      group: cloud
+      answers:
+        - service: secrets-manager
+          grade: optimal
+          objectives: [no-secrets-in-code]
+          rationale: >
+            La compilación hace referencia al secreto por su nombre y lo recibe al ejecutarse; el valor
+            no queda en el repositorio. Los permisos del rol de compilación deciden cuáles puede leer.
+          references:
+            - https://docs.aws.amazon.com/secretsmanager/latest/userguide/intro.html
+            - https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html
+      incorrect:
+        - service: kms
+          rationale: "Protege claves de cifrado; no guarda ni entrega contraseñas."
+        - service: acm
+          rationale: "Emite y renueva certificados TLS; no guarda contraseñas."
+      hints:
+        - "Un repositorio no es lugar para una contraseña, aunque sea privado."
+
+    - id: image-scan
+      type: slot
+      role: "Analiza las imágenes guardadas y avisa si contienen programas con vulnerabilidades conocidas."
+      position: { x: 1040, y: 640 }
+      group: cloud
+      answers:
+        - service: inspector
+          grade: optimal
+          objectives: [no-known-criticals, fast-feedback]
+          rationale: >
+            Analiza las imágenes al subirlas y, con el análisis continuo, las vuelve a revisar cuando
+            aparece una falla nueva. También ofrece una acción para el flujo de entrega que lo detiene
+            si se supera el umbral de gravedad.
+          references:
+            - https://docs.aws.amazon.com/inspector/latest/user/scanning-ecr.html
+            - https://docs.aws.amazon.com/codepipeline/latest/userguide/action-reference-InspectorScan.html
+      incorrect:
+        - service: macie
+          rationale: "Busca datos sensibles en archivos guardados; no revisa los programas de una imagen."
+        - service: waf
+          violates: [no-known-criticals]
+          rationale: "Filtra pedidos web cuando la aplicación ya está publicada; no evita que una imagen vulnerable llegue a producción."
+      hints:
+        - "La imagen trae programas de terceros. ¿Alguno tiene fallas publicadas?"
+
+    - id: approval-log
+      type: slot
+      role: "Registra quién aprobó, quién publicó y cuándo, en cada llamada a la API de la entrega."
+      position: { x: 320, y: 680 }
+      group: cloud
+      answers:
+        - service: cloudtrail
+          grade: optimal
+          objectives: [traceability]
+          rationale: >
+            Las llamadas a la API del servicio de entrega quedan registradas como eventos, con la
+            identidad que las hizo y la hora. Es la prueba de quién dio cada aprobación.
+          references:
+            - https://docs.aws.amazon.com/codepipeline/latest/userguide/monitoring-cloudtrail-logs.html
+      incorrect:
+        - service: x-ray
+          rationale: "Sigue pedidos dentro de la aplicación publicada; no sabe quién aprobó el cambio."
+        - service: cloudwatch
+          rationale: "Muestra métricas y logs de la compilación, pero no está pensado para auditar qué identidad aprobó cada paso."
+      hints:
+        - "La auditoría va a preguntar por personas, no por métricas."
+
+  edges:
+    - { id: e1,  from: architect,     to: design-review, step: 1, style: sync,    label: "Sube el diseño" }
+    - { id: e2,  from: repository,    to: design-review, step: 2, style: data,    label: "Suma el código" }
+    - { id: e3,  from: repository,    to: stages,        step: 3, style: async,   label: "Llega un cambio" }
+    - { id: e4,  from: stages,        to: builder,       step: 4, style: control, label: "Compila y prueba" }
+    - { id: e5,  from: builder,       to: build-secrets, step: 5, style: sync,    label: "Pide una contraseña" }
+    - { id: e6,  from: builder,       to: images,        step: 6, style: data,    label: "Guarda la imagen" }
+    - { id: e7,  from: images,        to: image-scan,    step: 7, style: data,    label: "Imagen nueva" }
+    - { id: e8,  from: image-scan,    to: stages,        step: 8, style: control, label: "Resultado del análisis" }
+    - { id: e9,  from: stages,        to: production,    step: 9, style: control, label: "Publica lo aprobado" }
+    - { id: e10, from: stages,        to: approval-log,  step: 10, style: async,  label: "Quién aprobó" }
+
+palette:
+  mode: auto
