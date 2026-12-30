@@ -103,3 +103,24 @@ export const oneOf = <const T extends readonly [string, ...string[]]>(values: T,
         ? undefined
         : `${field} ${JSON.stringify(iss.input)} no es válido: usá ${values.map((v) => `"${v}"`).join(", ")}`,
   });
+
+/** Pushes an issue for every value already seen earlier in `values`. */
+export const flagRepeated = (
+  ctx: z.core.ParsePayload<unknown>,
+  values: readonly unknown[],
+  pathOf: (index: number) => PropertyKey[],
+  message: (value: unknown) => string,
+): void => {
+  const seen = new Set<unknown>();
+  values.forEach((value, index) => {
+    if (seen.has(value)) {
+      ctx.issues.push({
+        code: "custom",
+        input: value,
+        path: pathOf(index),
+        message: message(value),
+      });
+    }
+    seen.add(value);
+  });
+};

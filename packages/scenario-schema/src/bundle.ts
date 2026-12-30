@@ -5,11 +5,12 @@
 import * as z from "zod";
 import { CategoriesFileSchema, ConfusionGroupsFileSchema, ServicesFileSchema } from "./catalog.js";
 import { CertificationsFileSchema } from "./certifications.js";
+import { EditionsFileSchema } from "./editions.js";
 import { AreasFileSchema } from "./game.js";
 import { ScenarioSchema, type Scenario } from "./scenario.js";
 
 /** Format version of index.json. Bump it when the bundle changes shape. */
-export const BUNDLE_SCHEMA_VERSION = 2;
+export const BUNDLE_SCHEMA_VERSION = 3;
 
 /**
  * Statuses shown in the game's listing (index.json). Retired scenarios are never listed; drafts
@@ -47,6 +48,7 @@ export const BundleIndexSchema = z.strictObject({
   }),
   areas: AreasFileSchema,
   certifications: CertificationsFileSchema,
+  editions: EditionsFileSchema,
   scenarios: z.array(BundleIndexEntrySchema),
 });
 

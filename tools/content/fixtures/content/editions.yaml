@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+- id: fotos
+  title: "Edición Fotos"
+  summary: "Dos casos para practicar con imágenes."
+  intro: "Primero un club de barrio y después una casa de impresión."
+  updatedAt: "2026-12-30"
+  sources:
+    - title: "Novedades de AWS"
+      url: https://aws.amazon.com/new/
+  watch:
+    - title: "Un anuncio de prueba"
+      note: "Todavía puede cambiar."
+      url: https://aws.amazon.com/new/
+  route: [photo-queue, club-photos]

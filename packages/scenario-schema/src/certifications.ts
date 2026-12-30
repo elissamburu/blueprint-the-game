@@ -2,7 +2,7 @@
 // Schema of content/certifications.yaml and of the `certifications` tags of a scenario
 // (RF-NAV-07, docs/03 §6). Exams and domains are copied from the official AWS exam guides.
 import * as z from "zod";
-import { httpsUrl, kebabId, positiveInt, text } from "./common.js";
+import { flagRepeated, httpsUrl, kebabId, positiveInt, text } from "./common.js";
 
 /** Exam code as AWS publishes it, e.g. `SAA-C03`. */
 export const examCode = () =>
@@ -15,27 +15,6 @@ export const examCode = () =>
           : `${JSON.stringify(iss.input)} no es un código de examen válido (p. ej. "SAA-C03")`,
     })
     .describe("Código del examen tal como figura en su guía oficial.");
-
-/** Pushes an issue for every value already seen earlier in `values`. */
-const flagRepeated = (
-  ctx: z.core.ParsePayload<unknown>,
-  values: readonly unknown[],
-  pathOf: (index: number) => PropertyKey[],
-  message: (value: unknown) => string,
-): void => {
-  const seen = new Set<unknown>();
-  values.forEach((value, index) => {
-    if (seen.has(value)) {
-      ctx.issues.push({
-        code: "custom",
-        input: value,
-        path: pathOf(index),
-        message: message(value),
-      });
-    }
-    seen.add(value);
-  });
-};
 
 export const CertificationDomainSchema = z.strictObject({
   number: positiveInt(),

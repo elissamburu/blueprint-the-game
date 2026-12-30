@@ -8,6 +8,7 @@ import {
   parseCategories,
   parseCertifications,
   parseConfusionGroups,
+  parseEditions,
   parseGameRules,
   parseScenario,
   parseServices,
@@ -16,6 +17,7 @@ import {
   type Category,
   type Certification,
   type ConfusionGroup,
+  type Edition,
   type GameRules,
   type ParseResult,
   type Scenario,
@@ -136,6 +138,12 @@ const SHARED_FILES = {
       "los exámenes de AWS, sus dominios oficiales y la ruta de escenarios de cada uno (RF-NAV-07)",
     parse: parseCertifications,
   },
+  editions: {
+    segments: ["editions.yaml"],
+    contains:
+      "las ediciones especiales: presentación, fuentes y escenarios en orden (RF-NAV-09); si no hay ninguna, []",
+    parse: parseEditions,
+  },
 } as const satisfies Record<string, SharedFileSpec<unknown>>;
 
 export type SharedFileKey = keyof typeof SHARED_FILES;
@@ -179,6 +187,7 @@ export interface SharedContent {
   gameRules?: GameRules;
   badges?: Badge[];
   certifications?: Certification[];
+  editions?: Edition[];
 }
 
 /** Deserialized YAML of each valid shared file, used to annotate paths with ids. */
@@ -188,7 +197,7 @@ export type SharedRaw = Partial<Record<SharedFileKey, unknown>>;
 export const loadSharedContent = async (
   contentDir: string,
 ): Promise<{ shared: SharedContent; raw: SharedRaw; findings: Finding[] }> => {
-  const [services, categories, confusionGroups, areas, gameRules, badges, certifications] =
+  const [services, categories, confusionGroups, areas, gameRules, badges, certifications, editions] =
     await Promise.all([
     loadShared(contentDir, SHARED_FILES.services),
     loadShared(contentDir, SHARED_FILES.categories),
@@ -197,6 +206,7 @@ export const loadSharedContent = async (
     loadShared(contentDir, SHARED_FILES.gameRules),
     loadShared(contentDir, SHARED_FILES.badges),
     loadShared(contentDir, SHARED_FILES.certifications),
+    loadShared(contentDir, SHARED_FILES.editions),
   ]);
   const shared: SharedContent = {};
   if (services.data !== undefined) shared.services = services.data;
@@ -206,6 +216,7 @@ export const loadSharedContent = async (
   if (gameRules.data !== undefined) shared.gameRules = gameRules.data;
   if (badges.data !== undefined) shared.badges = badges.data;
   if (certifications.data !== undefined) shared.certifications = certifications.data;
+  if (editions.data !== undefined) shared.editions = editions.data;
   const raw: SharedRaw = {
     services: services.raw,
     categories: categories.raw,
@@ -214,6 +225,7 @@ export const loadSharedContent = async (
     gameRules: gameRules.raw,
     badges: badges.raw,
     certifications: certifications.raw,
+    editions: editions.raw,
   };
   const findings = [
     services,
@@ -223,6 +235,7 @@ export const loadSharedContent = async (
     gameRules,
     badges,
     certifications,
+    editions,
   ].flatMap((result) => result.findings);
   return { shared, raw, findings };
 };

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // End-to-end tests of the three commands against a temporary copy of fixtures/content.
-import { readdir, readFile, stat } from "node:fs/promises";
+import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseBundleCatalog, parseBundleIndex } from "@blueprint/scenario-schema";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -141,6 +141,41 @@ describe("content validate", () => {
     const report = await validateJson();
     expect(report.shared).toContainEqual(
       expect.objectContaining({ code: "FILE", file: "content/certifications.yaml" }),
+    );
+  });
+
+  it("validate reports C016 and C017 on editions.yaml", async () => {
+    await ws.edit(["editions.yaml"], "route: [photo-queue, club-photos]", "route: [club-photos, nope]");
+    await ws.edit(["editions.yaml"], "Primero un club", "Con AWS Lambda, primero un club");
+    const report = await validateJson();
+    expect(report.integrity).toEqual([
+      expect.objectContaining({
+        code: "C016",
+        file: "content/editions.yaml",
+        where: "[0] (fotos).route[1]",
+      }),
+      expect.objectContaining({
+        code: "C017",
+        severity: "error",
+        file: "content/editions.yaml",
+        where: "[0] (fotos).intro",
+      }),
+    ]);
+    // They need every scenario: validating only one skips them.
+    expect((await validateJson("club-photos")).integrity).toEqual([]);
+  });
+
+  it("does not report C016 for a scenario that exists but does not parse", async () => {
+    await ws.edit(QUEUE, QUEUE_TITLE, 'title: ""');
+    const report = await validateJson();
+    expect(report.integrity?.filter((f) => f.code === "C016")).toEqual([]);
+  });
+
+  it("validate reports a missing editions.yaml as FILE", async () => {
+    await ws.remove("editions.yaml");
+    const report = await validateJson();
+    expect(report.shared).toContainEqual(
+      expect.objectContaining({ code: "FILE", file: "content/editions.yaml" }),
     );
   });
 
@@ -448,6 +483,27 @@ describe("content build", () => {
     await ws.cli("build", "--include-drafts");
     const index = await readIndex();
     expect(index.certifications[0]?.route).toEqual(["photo-queue", "club-photos"]);
+  });
+
+  it("build drops unlisted scenarios from an edition", async () => {
+    await ws.cli("build");
+    const index = await readIndex();
+    expect(index.editions.map((e) => [e.id, e.route])).toEqual([["fotos", ["club-photos"]]]);
+  });
+
+  it("build drops an edition left without scenarios", async () => {
+    await ws.edit(["editions.yaml"], "route: [photo-queue, club-photos]", "route: [photo-queue]");
+    expect((await ws.cli("build")).code).toBe(0);
+    const index = await readIndex();
+    expect(index.editions).toEqual([]);
+    expect(parseBundleIndex(index).success).toBe(true);
+  });
+
+  it("build accepts an empty editions file", async () => {
+    await ws.remove("editions.yaml");
+    await writeFile(path.join(ws.contentDir, "editions.yaml"), "[]\n", "utf8");
+    expect((await ws.cli("build")).code).toBe(0);
+    expect((await readIndex()).editions).toEqual([]);
   });
 
   it("bundles a level 100 scenario that uses a concept, with type, plainName, glyph and kind", async () => {
