@@ -365,6 +365,14 @@ const viewport = () => {
   return { x: Number(match[1]), y: Number(match[2] ?? 0), zoom: Number(match[3]) };
 };
 
+/** jsdom writes CSS numbers with six significant digits, so the pixels are compared with slack. */
+const expectViewport = (expected: { x: number; y: number; zoom: number }) => {
+  const actual = viewport();
+  expect(actual.x).toBeCloseTo(expected.x, 2);
+  expect(actual.y).toBeCloseTo(expected.y, 2);
+  expect(actual.zoom).toBe(expected.zoom);
+};
+
 describe("Diagram zoom and pan", () => {
   /** The board measures 1200 × 800, as in a browser (jsdom has no layout). */
   const BOARD = { width: 1200, height: 800 };
@@ -440,7 +448,7 @@ describe("Diagram zoom and pan", () => {
     await user.keyboard("{ArrowDown}{ArrowDown}");
     expect(viewport().y).toBeCloseTo(start.y - 2 * ARROW_PAN);
     await user.keyboard("{ArrowLeft}{ArrowUp}");
-    expect(viewport()).toEqual({ ...start, x: start.x, y: start.y - ARROW_PAN });
+    expectViewport({ ...start, y: start.y - ARROW_PAN });
     const moved = viewport();
     slotButtons()[0]?.focus();
     await user.keyboard("{ArrowRight}");
@@ -515,7 +523,7 @@ describe("Diagram handle", () => {
 
     const start = viewport();
     act(() => ref.current?.panBy(40, -30));
-    await waitFor(() => expect(viewport()).toEqual({ ...start, x: start.x + 40, y: start.y - 30 }));
+    await waitFor(() => expectViewport({ ...start, x: start.x + 40, y: start.y - 30 }));
     expect(ref.current?.element()).toBe(board());
   });
 
