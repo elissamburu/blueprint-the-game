@@ -1,0 +1,31 @@
+%% Archivo generado por pnpm content:gen a partir de scenario.yaml. No se edita a mano.
+%% Escenario: contencion-automatica-de-intrusiones v1
+flowchart LR
+  n_on_call(["Guardia de seguridad"])
+  subgraph g_cloud["Nube"]
+    subgraph g_workload["Cuenta de la plataforma"]
+      n_server["Amazon EC2"]
+    end
+    subgraph g_security["Cuenta de seguridad"]
+      n_evidence["Amazon S3"]
+      n_detection["Amazon GuardDuty"]
+      n_findings["AWS Security Hub"]
+      n_router["Amazon EventBridge"]
+      n_orchestrator["AWS Step Functions"]
+      n_containment["AWS Lambda"]
+      n_notification["Amazon SNS"]
+      n_investigation["Amazon Detective"]
+    end
+  end
+  n_server ==>|"1. Actividad sospechosa"| n_detection
+  n_detection -.->|"2. Un ataque, un hallazgo"| n_findings
+  n_findings -.->|"3. Hallazgo crítico"| n_router
+  n_router --o|"4. Arranca la respuesta"| n_orchestrator
+  n_orchestrator ==>|"5. Guarda la evidencia"| n_evidence
+  n_orchestrator --o|"6. Pide contener"| n_containment
+  n_containment --o|"7. Corta sesiones y aísla"| n_server
+  n_orchestrator -.->|"8. Informa y pide aprobación"| n_notification
+  n_notification -.->|"9. Avisa a la guardia"| n_on_call
+  n_on_call -->|"10. Investiga el alcance"| n_investigation
+  classDef slot stroke-dasharray: 6 4,stroke-width:2px
+  class n_detection,n_findings,n_router,n_orchestrator,n_containment,n_notification,n_investigation slot

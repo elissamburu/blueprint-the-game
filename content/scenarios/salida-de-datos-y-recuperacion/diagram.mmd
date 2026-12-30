@@ -1,0 +1,30 @@
+%% Archivo generado por pnpm content:gen a partir de scenario.yaml. No se edita a mano.
+%% Escenario: salida-de-datos-y-recuperacion v1
+flowchart LR
+  n_signature{{"Firma digital"}}
+  n_security_team(["Equipo de seguridad"])
+  subgraph g_region["Región"]
+    subgraph g_vpc["Red de la aplicación"]
+      subgraph g_private["Subred privada"]
+        n_app["Amazon EC2"]
+      end
+      n_egress["AWS Network Firewall"]
+      n_storage_path["Gateway VPC endpoint"]
+      n_services_path["Interface VPC endpoint (AWS PrivateLink)"]
+    end
+    n_files["Amazon S3"]
+    n_data_discovery["Amazon Macie"]
+    n_read_log["AWS CloudTrail"]
+    n_locked_copies["AWS Backup"]
+  end
+  n_app ==>|"1. Lee planos y contratos"| n_storage_path
+  n_storage_path ==>|"2. Por la red de AWS"| n_files
+  n_app -->|"3. Llama a otros servicios"| n_services_path
+  n_app -->|"4. Intenta salir"| n_egress
+  n_egress -->|"5. Solo destinos aprobados"| n_signature
+  n_data_discovery --o|"6. Busca datos sensibles"| n_files
+  n_files -.->|"7. Lecturas y borrados"| n_read_log
+  n_files ==>|"8. Copia programada"| n_locked_copies
+  n_read_log -.->|"9. Reconstruye qué se leyó"| n_security_team
+  classDef slot stroke-dasharray: 6 4,stroke-width:2px
+  class n_egress,n_storage_path,n_services_path,n_data_discovery,n_read_log,n_locked_copies slot

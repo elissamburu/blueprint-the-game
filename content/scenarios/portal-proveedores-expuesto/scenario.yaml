@@ -1,0 +1,186 @@
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# yaml-language-server: $schema=../../../packages/scenario-schema/dist/scenario.schema.json
+schemaVersion: 1
+id: portal-proveedores-expuesto
+version: 1
+status: beta
+lang: es
+level: 100
+areas: [security, networking]
+certifications:
+  - exam: CLF-C02
+    domains: [2]
+  - exam: SAA-C03
+    domains: [1]
+  - exam: SCS-C03
+    domains: [3]
+title: "Un portal de proveedores olvidado y abierto a internet"
+summary: "Un portal viejo que nadie mira recibe miles de pedidos automáticos. Hay que frenarlos, saber qué está sin parches y cerrar el acceso de administración."
+estimatedMinutes: 6
+authors:
+  - github: elissamburu
+
+context: |
+  Una **distribuidora de alimentos** tiene un portal donde sus proveedores cargan facturas. Lo
+  armó un equipo que ya no está, corre en una instancia y **nadie lo revisa** desde hace meses.
+
+  Esta semana empezó a recibir miles de pedidos automáticos desde direcciones que cambian todo
+  el tiempo: prueban contraseñas y buscan páginas con fallas conocidas. Un atacante con un
+  **agente de IA** no usa trucos nuevos, pero prueba todo, rápido y sin cansarse.
+
+  Además, el puerto de administración quedó **abierto a internet** «por las dudas», para que la
+  persona de sistemas entre desde su casa.
+
+  El portal tiene que seguir funcionando para los proveedores.
+
+objectives:
+  - id: filter-requests
+    kind: hard
+    category: security
+    text: "Los pedidos maliciosos y los que llegan demasiado rápido se frenan antes de tocar el portal."
+  - id: no-open-admin
+    kind: hard
+    category: security
+    text: "Ningún puerto de administración queda abierto a internet."
+  - id: known-weaknesses
+    kind: soft
+    category: security
+    text: "El equipo sabe en todo momento qué programas tienen fallas conocidas y qué quedó expuesto."
+  - id: low-upkeep
+    kind: soft
+    category: operations
+    text: "Poco trabajo de mantenimiento: hay una sola persona de sistemas."
+
+diagram:
+  canvas: { width: 1400, height: 760 }
+  groups:
+    - id: cloud
+      kind: aws-cloud
+      label: "Nube"
+      rect: { x: 220, y: 40, w: 1140, h: 680 }
+      parent: null
+
+  nodes:
+    - id: suppliers
+      type: actor
+      label: "Proveedores"
+      icon: users
+      position: { x: 40, y: 120 }
+
+    - id: attacker
+      type: actor
+      label: "Pedidos automáticos"
+      icon: third-party
+      position: { x: 40, y: 280 }
+
+    - id: admin
+      type: actor
+      label: "Persona de sistemas"
+      icon: user
+      position: { x: 40, y: 560 }
+
+    - id: filter
+      type: slot
+      role: "Revisa cada pedido web: frena los de direcciones con mala reputación y los que llegan demasiado rápido."
+      position: { x: 320, y: 160 }
+      group: cloud
+      answers:
+        - service: waf
+          grade: optimal
+          objectives: [filter-requests, low-upkeep]
+          rationale: >
+            Inspecciona los pedidos HTTP antes de que el balanceador los pase al portal. Una regla por tasa
+            limita a quien pide demasiado rápido, y las listas de reputación que mantiene AWS
+            bloquean direcciones maliciosas, incluida la infraestructura de herramientas de ataque
+            con agentes. Como las direcciones rotan, conviene usar las dos cosas juntas.
+          references:
+            - https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html
+            - https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-ip-rep.html
+      incorrect:
+        - service: shield
+          violates: [filter-requests]
+          rationale: "Protege contra ataques de denegación de servicio. No revisa cada pedido para reconocer una prueba de contraseñas o la búsqueda de una página con fallas."
+        - service: guardduty
+          violates: [filter-requests]
+          rationale: "Detecta comportamiento sospechoso y avisa, pero no está en el camino del pedido: no frena nada antes de que llegue al portal."
+      hints:
+        - "Tiene que estar en el camino del pedido, no mirar desde afuera."
+        - "Buscá un firewall que entienda pedidos web."
+
+    - id: balancer
+      type: fixed
+      service: alb
+      position: { x: 620, y: 200 }
+      group: cloud
+
+    - id: portal
+      type: fixed
+      service: ec2
+      position: { x: 900, y: 200 }
+      group: cloud
+
+    - id: scanner
+      type: slot
+      role: "Busca en forma continua programas con fallas conocidas y puertos accesibles desde internet."
+      position: { x: 1140, y: 420 }
+      group: cloud
+      answers:
+        - service: inspector
+          grade: optimal
+          objectives: [known-weaknesses, low-upkeep]
+          rationale: >
+            Descubre las instancias y las analiza en forma continua: compara los programas
+            instalados con las fallas publicadas y avisa si un puerto quedó accesible desde
+            internet. Vuelve a analizar cuando cambia algo o aparece una falla nueva.
+          references:
+            - https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html
+            - https://docs.aws.amazon.com/inspector/latest/user/findings-types.html
+      incorrect:
+        - service: macie
+          rationale: "Busca datos sensibles en el almacenamiento de objetos; no revisa los programas instalados en una instancia."
+        - service: config
+          rationale: "Registra cómo están configurados los recursos y sus cambios; no compara los programas instalados con las fallas publicadas."
+      hints:
+        - "Un atacante busca fallas conocidas. ¿Quién las encuentra antes?"
+        - "Es un servicio de gestión de vulnerabilidades."
+
+    - id: admin-access
+      type: slot
+      role: "Da acceso de administración a la instancia con los permisos de la cuenta, sin puertos de entrada abiertos."
+      position: { x: 620, y: 500 }
+      group: cloud
+      answers:
+        - service: systems-manager
+          grade: optimal
+          objectives: [no-open-admin, low-upkeep]
+          rationale: >
+            Abre una sesión en la instancia desde la consola o la línea de comandos sin puertos de
+            entrada abiertos, sin servidores intermedios y sin claves SSH que cuidar. Los permisos
+            de la cuenta deciden quién puede entrar.
+          references:
+            - https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html
+      incorrect:
+        - service: internet-gateway
+          violates: [no-open-admin]
+          rationale: "Conecta la red con internet: es parte de lo que hoy permite llegar al puerto de administración desde cualquier lado."
+        - service: direct-connect
+          rationale: "Es un enlace físico dedicado entre una oficina y AWS: no sirve para una persona que entra desde su casa y suma costo y trabajo."
+      hints:
+        - "¿Y si no hiciera falta ningún puerto abierto?"
+        - "El mismo servicio que administra flotas de instancias permite abrir una sesión en ellas."
+
+  edges:
+    - { id: e1, from: suppliers,    to: filter,       step: 1, style: sync,    label: "Cargan facturas" }
+    - { id: e2, from: attacker,     to: filter,       step: 1, style: sync,    label: "Prueban de todo" }
+    - { id: e3, from: filter,       to: balancer,     step: 2, style: sync,    label: "Pasa lo legítimo" }
+    - { id: e4, from: balancer,     to: portal,       step: 3, style: sync,    label: "Llega al portal" }
+    - { id: e5, from: scanner,      to: portal,       step: 4, style: control, label: "Busca fallas" }
+    - { id: e6, from: admin,        to: admin-access, step: 5, style: control, label: "Pide una sesión" }
+    - { id: e7, from: admin-access, to: portal,       step: 6, style: control, label: "Administra la instancia" }
+
+palette:
+  mode: auto
+
+references:
+  - title: "Cómo detectar y defenderse de la actividad de agentes de IA ARTEX en AWS (en inglés)"
+    url: https://aws.amazon.com/blogs/security/how-to-detect-and-defend-against-artex-ai-agent-activity-in-your-aws-environment/
