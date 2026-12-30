@@ -1,0 +1,25 @@
+%% Archivo generado por pnpm content:gen a partir de scenario.yaml. No se edita a mano.
+%% Escenario: clave-de-acceso-publicada v1
+flowchart LR
+  n_developers(["Desarrolladores"])
+  n_pipeline{{"Pipeline de despliegue"}}
+  n_security_team(["Equipo de seguridad"])
+  n_provider{{"Proveedor de mensajería"}}
+  subgraph g_cloud["Nube"]
+    n_staff_access["AWS IAM Identity Center"]
+    n_workload_permissions["AWS IAM"]
+    n_app["AWS Fargate"]
+    n_secret_store["AWS Secrets Manager"]
+    n_activity_log["AWS CloudTrail"]
+    n_anomaly_detection["Amazon GuardDuty"]
+  end
+  n_developers -->|"1. Inician sesión"| n_staff_access
+  n_pipeline -->|"2. Asume un rol"| n_workload_permissions
+  n_workload_permissions --o|"3. Credenciales temporales"| n_app
+  n_app -->|"4. Pide la contraseña"| n_secret_store
+  n_secret_store --o|"5. Rota el valor"| n_provider
+  n_app -.->|"6. Deja registro"| n_activity_log
+  n_activity_log ==>|"7. Actividad de la cuenta"| n_anomaly_detection
+  n_anomaly_detection -.->|"8. Avisa lo anómalo"| n_security_team
+  classDef slot stroke-dasharray: 6 4,stroke-width:2px
+  class n_staff_access,n_workload_permissions,n_secret_store,n_activity_log,n_anomaly_detection slot

@@ -21,7 +21,7 @@ export interface Viewport {
   readonly zoom: number;
 }
 
-/** Zoom that fits `bounds` in `size`, as React Flow's fitBounds computes it. */
+/** Zoom that fits `bounds` in `size`, as React Flow's fitBounds computes it with fitPadding. */
 export const fitZoom = (
   bounds: Pick<Box, "w" | "h">,
   size: Size,
@@ -35,6 +35,12 @@ export const fitZoom = (
   );
   return Math.min(maxZoom, Math.max(minZoom, zoom));
 };
+
+/**
+ * `padding` of fitZoom as the `padding` of React Flow's fitBounds, which since v13 reads a number as
+ * pixels: the same margin per side, as a percentage of the viewport.
+ */
+export const fitPadding = (padding: number): `${number}%` => `${50 * (1 - 1 / (1 + padding))}%`;
 
 /** Box around every group and node of the diagram (canvas units). */
 export const contentBox = (diagram: Pick<Diagram, "groups" | "nodes" | "canvas">): Box => {

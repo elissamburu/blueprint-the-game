@@ -35,13 +35,14 @@ export const bundleFiles = (
     status: statuses[i] ?? scenario.status,
   }));
   const index: BundleIndex = {
-    schemaVersion: 2,
+    schemaVersion: 3,
     areas: parseYaml(areasRaw) as BundleIndex["areas"],
     // Like content:build, each route only keeps the scenarios of this bundle.
     certifications: (parseYaml(certificationsRaw) as BundleIndex["certifications"]).map((c) => ({
       ...c,
       route: c.route.filter((id) => withStatus.some((s) => s.id === id)),
     })),
+    editions: [],
     scenarios: withStatus.map((s) => ({
       id: s.id,
       version: s.version,

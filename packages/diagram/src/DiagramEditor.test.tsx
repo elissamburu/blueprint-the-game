@@ -71,6 +71,13 @@ const setup = (props: Partial<Parameters<typeof Harness>[0]> = {}) => {
   return { user, onCommand };
 };
 
+describe("DiagramEditor canvas", () => {
+  it("is always light: the Studio has no dark theme", () => {
+    setup();
+    expect(document.querySelector(".react-flow")?.classList.contains("light")).toBe(true);
+  });
+});
+
 describe("DiagramEditor: elements", () => {
   it("names every element, with its state in words", () => {
     setup();

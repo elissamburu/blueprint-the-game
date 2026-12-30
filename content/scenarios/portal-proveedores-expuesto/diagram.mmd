@@ -1,0 +1,22 @@
+%% Archivo generado por pnpm content:gen a partir de scenario.yaml. No se edita a mano.
+%% Escenario: portal-proveedores-expuesto v1
+flowchart LR
+  n_suppliers(["Proveedores"])
+  n_attacker(["Pedidos automáticos"])
+  n_admin(["Persona de sistemas"])
+  subgraph g_cloud["Nube"]
+    n_filter["AWS WAF"]
+    n_balancer["Application Load Balancer"]
+    n_portal["Amazon EC2"]
+    n_scanner["Amazon Inspector"]
+    n_admin_access["AWS Systems Manager"]
+  end
+  n_suppliers -->|"1. Cargan facturas"| n_filter
+  n_attacker -->|"1. Prueban de todo"| n_filter
+  n_filter -->|"2. Pasa lo legítimo"| n_balancer
+  n_balancer -->|"3. Llega al portal"| n_portal
+  n_scanner --o|"4. Busca fallas"| n_portal
+  n_admin --o|"5. Pide una sesión"| n_admin_access
+  n_admin_access --o|"6. Administra la instancia"| n_portal
+  classDef slot stroke-dasharray: 6 4,stroke-width:2px
+  class n_filter,n_scanner,n_admin_access slot

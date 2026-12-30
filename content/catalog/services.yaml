@@ -844,6 +844,31 @@
   ssmNamespaces: [detective]
   icon: Arch_Amazon-Detective_48
   status: active
+- id: assurance
+  name: AWS Assurance
+  category: security-identity
+  aliases: [assurance, evidencia de auditoría, cumplimiento continuo, marcos de cumplimiento]
+  leakPatterns: ["AWS Assurance", "Assurance"]
+  short: "Evalúa los recursos contra marcos de cumplimiento y reúne la evidencia para auditorías."
+  # fuente: https://aws.amazon.com/about-aws/whats-new/2026/12/aws-assurance-ga/
+  whenToUse: "Para reunir de forma continua evidencia de cumplimiento contra marcos conocidos, en una o varias cuentas de la organización."
+  whenNotToUse: "No detecta amenazas ni vulnerabilidades: para eso convienen GuardDuty e Inspector. Para evaluar reglas de configuración propias, recurso por recurso, conviene Config."
+  docs: https://docs.aws.amazon.com/assurance/
+  ssmNamespaces: []
+  status: active
+- id: continuum
+  name: AWS Continuum
+  category: security-identity
+  aliases: [continuum, modelado de amenazas, revisión de diseño, stride]
+  leakPatterns: ["AWS Continuum", "Continuum", "Security Agent"]
+  short: "Revisa la seguridad de una aplicación desde el diseño, con modelado de amenazas y pruebas de penetración."
+  # fuente: https://aws.amazon.com/about-aws/whats-new/2026/12/continuum-continuous-pentest-ga/
+  # fuente: https://docs.aws.amazon.com/securityagent/latest/userguide/what-is.html
+  whenToUse: "Para encontrar fallas de diseño a partir de documentos o código fuente, antes de publicar la aplicación."
+  whenNotToUse: "No vigila las cargas que ya están en marcha: para detectar amenazas conviene GuardDuty, y para vulnerabilidades conocidas en paquetes e imágenes, Inspector."
+  docs: https://docs.aws.amazon.com/securityagent/latest/userguide/what-is.html
+  ssmNamespaces: []
+  status: active
 
 # ── Inteligencia artificial ──────────────────────────────────────────────────────────────────
 - id: bedrock
@@ -859,6 +884,18 @@
   docs: https://docs.aws.amazon.com/bedrock/
   ssmNamespaces: [bedrock, bedrock-runtime, bedrock-data-automation]
   icon: Arch_Amazon-Bedrock_48
+  status: active
+- id: context
+  name: AWS Context
+  category: artificial-intelligence
+  aliases: [context, contexto de negocio, contexto para agentes]
+  leakPatterns: ["AWS Context", "Agent Context", "Context"]
+  short: "Da a los agentes de IA el contexto de los datos de la empresa, según los permisos de quien pregunta."
+  # fuente: https://aws.amazon.com/about-aws/whats-new/2026/12/aws-context-is-now-generally-available/
+  whenToUse: "Para que los agentes entiendan qué significan y cómo se relacionan los datos de la empresa, sin moverlos y citando las fuentes."
+  whenNotToUse: "No es el catálogo técnico ni el ETL de un data lake: para eso conviene Glue. Tampoco aporta los modelos: para eso está Bedrock."
+  docs: https://docs.aws.amazon.com/context/
+  ssmNamespaces: []
   status: active
 - id: sagemaker-ai
   name: Amazon SageMaker AI

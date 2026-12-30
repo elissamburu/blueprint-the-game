@@ -1,0 +1,304 @@
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# yaml-language-server: $schema=../../../packages/scenario-schema/dist/scenario.schema.json
+schemaVersion: 1
+id: contencion-automatica-de-intrusiones
+version: 1
+status: beta
+lang: es
+level: 300
+areas: [security, serverless]
+certifications:
+  - exam: SOA-C03
+    domains: [4]
+  - exam: DOP-C02
+    domains: [5, 6]
+  - exam: SCS-C03
+    domains: [1, 2]
+title: "Contener una intrusión en minutos, sin esperar a la guardia"
+summary: "Un atacante automatizado avanza más rápido que una persona de guardia. La respuesta tiene que empezar sola, dejar evidencia y pedir permiso solo para lo destructivo."
+estimatedMinutes: 13
+authors:
+  - github: elissamburu
+
+context: |
+  Una **plataforma de cursos online** tiene varias cuentas de AWS. El mes pasado alguien entró
+  por un servidor sin parches un sábado a la madrugada. La alerta llegó, pero la persona de
+  guardia la vio **tres horas después**, entre decenas de avisos sin importancia.
+
+  Un atacante que usa agentes de IA prueba caminos **sin pausa**: esas tres horas alcanzan para
+  llegar a permisos de administrador. El equipo quiere que lo primero pase solo:
+
+  - detectar y reconocer que varios avisos sueltos son **un mismo ataque**;
+  - **cortar las sesiones** del rol comprometido y **aislar** el servidor;
+  - **guardar evidencia** antes de tocar nada, y pedir **aprobación humana** para lo que no tiene
+    vuelta atrás;
+  - avisar a la guardia con el contexto completo, para que investigue con calma.
+
+objectives:
+  - id: contain-fast
+    kind: hard
+    category: security
+    text: "La contención empieza sola en cuanto se confirma un ataque, sin esperar a una persona."
+  - id: keep-evidence
+    kind: hard
+    category: compliance
+    text: "Cada paso de la respuesta queda registrado y la evidencia se guarda antes de cambiar algo."
+  - id: one-queue
+    kind: soft
+    category: team
+    text: "La guardia mira una sola lista priorizada con los problemas de todas las cuentas."
+  - id: low-upkeep
+    kind: soft
+    category: operations
+    text: "El equipo es chico: poco para mantener, y cada acción de respuesta se puede probar por separado."
+
+diagram:
+  canvas: { width: 1640, height: 960 }
+  groups:
+    - id: cloud
+      kind: aws-cloud
+      label: "Nube"
+      rect: { x: 40, y: 40, w: 1400, h: 880 }
+      parent: null
+    - id: workload
+      kind: account
+      label: "Cuenta de la plataforma"
+      rect: { x: 80, y: 100, w: 260, h: 780 }
+      parent: cloud
+    - id: security
+      kind: account
+      label: "Cuenta de seguridad"
+      rect: { x: 380, y: 100, w: 1020, h: 780 }
+      parent: cloud
+
+  nodes:
+    - id: server
+      type: fixed
+      service: ec2
+      position: { x: 130, y: 220 }
+      group: workload
+
+    - id: evidence
+      type: fixed
+      service: s3
+      position: { x: 430, y: 720 }
+      group: security
+
+    - id: on-call
+      type: actor
+      label: "Guardia de seguridad"
+      icon: user
+      position: { x: 1480, y: 480 }
+
+    - id: detection
+      type: slot
+      role: "Vigila la actividad de las cuentas y reconoce cuando varias señales sueltas forman un mismo ataque."
+      position: { x: 430, y: 180 }
+      group: security
+      answers:
+        - service: guardduty
+          grade: optimal
+          objectives: [contain-fast, low-upkeep]
+          rationale: >
+            Analiza en forma continua la actividad de las cuentas y de la red. Su detección extendida
+            relaciona eventos de distintas fuentes y genera un solo hallazgo para la secuencia de
+            ataque, en lugar de avisos sueltos que nadie llega a unir.
+          references:
+            - https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html
+            - https://docs.aws.amazon.com/guardduty/latest/ug/guardduty-extended-threat-detection.html
+      incorrect:
+        - service: inspector
+          rationale: "Encuentra fallas conocidas que un atacante podría usar, pero no detecta que alguien las está usando ahora."
+        - service: macie
+          rationale: "Encuentra datos sensibles guardados; no sigue la actividad de un atacante entre servicios."
+      hints:
+        - "Un aviso suelto no dice mucho. Varios, en orden, cuentan una historia."
+
+    - id: findings
+      type: slot
+      role: "Reúne los hallazgos de seguridad de todas las cuentas, los relaciona y los ordena por prioridad."
+      position: { x: 700, y: 180 }
+      group: security
+      answers:
+        - service: security-hub
+          grade: optimal
+          objectives: [one-queue, low-upkeep]
+          rationale: >
+            Relaciona y completa las señales de varios servicios de seguridad para destacar lo más
+            crítico. La guardia mira un solo lugar y cada hallazgo puede disparar una respuesta
+            automática.
+          references:
+            - https://docs.aws.amazon.com/securityhub/latest/userguide/what-is-securityhub-v2.html
+            - https://docs.aws.amazon.com/securityhub/latest/userguide/securityhub-v2-automations.html
+      incorrect:
+        - service: config
+          rationale: "Registra la configuración de los recursos y evalúa reglas sobre ella; no reúne ni prioriza hallazgos de otros servicios de seguridad."
+        - service: detective
+          rationale: "Ayuda a investigar un hallazgo en profundidad; no es la lista priorizada de todos."
+      hints:
+        - "Decenas de avisos en lugares distintos terminan en que nadie los mira."
+
+    - id: router
+      type: slot
+      role: "Escucha los hallazgos y, cuando uno cumple la regla de gravedad, arranca la respuesta."
+      position: { x: 970, y: 180 }
+      group: security
+      answers:
+        - service: eventbridge
+          grade: optimal
+          objectives: [contain-fast, low-upkeep]
+          rationale: >
+            Los hallazgos llegan como eventos. Una regla filtra por gravedad y tipo, y envía solo los
+            que importan al destino elegido, sin consultar cada tanto ni mantener un proceso
+            encendido.
+          references:
+            - https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-rules.html
+            - https://docs.aws.amazon.com/securityhub/latest/userguide/securityhub-v2-cwe-event-types.html
+      incorrect:
+        - service: sqs
+          rationale: "Guarda mensajes hasta que un consumidor los busca; no evalúa reglas sobre el contenido del hallazgo para elegir un destino."
+        - service: kinesis-data-streams
+          rationale: "Transporta grandes volúmenes de datos continuos; para reaccionar a hallazgos sueltos agrega piezas que mantener."
+      hints:
+        - "«Si pasa algo así de grave, hacé esto»."
+
+    - id: orchestrator
+      type: slot
+      role: "Coordina la respuesta paso a paso: evidencia, contención, reintentos y espera de aprobación para lo destructivo."
+      position: { x: 970, y: 440 }
+      group: security
+      answers:
+        - service: step-functions
+          grade: optimal
+          objectives: [contain-fast, keep-evidence, low-upkeep]
+          rationale: >
+            Define la respuesta como un flujo: primero la evidencia, después la contención, con
+            reintentos si algo falla. Puede quedar en pausa hasta que una persona apruebe un paso
+            destructivo, y el historial de cada ejecución muestra qué se hizo y cuándo.
+          references:
+            - https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html
+            - https://docs.aws.amazon.com/step-functions/latest/dg/tutorial-human-approval.html
+        - service: lambda
+          grade: acceptable
+          objectives: [low-upkeep]
+          rationale: >
+            Con funciones durables puede guardar el avance, reintentar y quedar en pausa hasta que
+            alguien apruebe. Funciona, pero el orden y las esperas viven en el código: es más para
+            mantener, y seguir la respuesta cuesta más que en un flujo visual.
+          references:
+            - https://docs.aws.amazon.com/lambda/latest/dg/durable-functions.html
+        - service: systems-manager
+          grade: acceptable
+          objectives: [low-upkeep]
+          rationale: >
+            Un runbook de automatización tiene pasos en orden y puede esperar una aprobación. Funciona,
+            pero está pensado para operar recursos: la lógica propia termina en scripts dentro del
+            runbook, más difíciles de probar por separado.
+          references:
+            - https://docs.aws.amazon.com/systems-manager/latest/userguide/automation-action-approve.html
+      incorrect:
+        - service: batch
+          rationale: "Corre trabajos de cómputo por lotes; no está pensado para coordinar pasos cortos con aprobaciones."
+      hints:
+        - "Hay un orden que respetar y un paso en el que hay que esperar a una persona."
+        - "Es un flujo de trabajo con estado."
+
+    - id: containment
+      type: slot
+      role: "Código breve para cada acción: cortar las sesiones del rol comprometido y dejar el servidor aislado."
+      position: { x: 700, y: 440 }
+      group: security
+      answers:
+        - service: lambda
+          grade: optimal
+          objectives: [contain-fast, low-upkeep]
+          rationale: >
+            Una función por acción, sin servidores que mantener: una niega los permisos a las
+            sesiones ya emitidas del rol y otra cambia las reglas de red del servidor. Cada una se
+            prueba por separado y corre solo cuando hace falta.
+          references:
+            - https://docs.aws.amazon.com/lambda/latest/dg/welcome.html
+            - https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_revoke-sessions.html
+        - service: systems-manager
+          grade: acceptable
+          objectives: [low-upkeep]
+          rationale: >
+            Sus runbooks de automatización también pueden llamar a las API de contención, y hay
+            varios predefinidos. Funciona, pero la lógica propia termina en scripts dentro del
+            runbook, más difíciles de probar por separado que una función chica.
+          references:
+            - https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-automation.html
+      incorrect:
+        - service: ec2
+          rationale: "Un servidor encendido todo el tiempo para correr acciones ocasionales es otra máquina que cuidar y otra que atacar."
+        - service: glue
+          rationale: "Transforma y prepara datos; no está pensado para ejecutar acciones de seguridad."
+      hints:
+        - "Son acciones cortas y ocasionales."
+
+    - id: notification
+      type: slot
+      role: "Envía en el momento un aviso a la guardia, por varios canales, con el resumen y el pedido de aprobación."
+      position: { x: 1210, y: 440 }
+      group: security
+      answers:
+        - service: sns
+          grade: optimal
+          objectives: [low-upkeep]
+          rationale: >
+            Publica un mensaje una vez y lo entrega a todos los suscriptores: correo, mensaje de
+            texto u otras aplicaciones. El aviso llega cuando la contención ya empezó, con lo que se
+            hizo y lo que falta aprobar.
+          references:
+            - https://docs.aws.amazon.com/sns/latest/dg/welcome.html
+      incorrect:
+        - service: sqs
+          rationale: "Retiene el mensaje hasta que un programa lo busca; no avisa a una persona."
+        - service: mq
+          rationale: "Es un broker para integrar aplicaciones; no manda correos ni mensajes de texto."
+      hints:
+        - "Un mensaje, varios canales."
+
+    - id: investigation
+      type: slot
+      role: "Permite recorrer la historia del ataque: qué tocó el rol comprometido, desde dónde y qué relación hay entre eventos."
+      position: { x: 1210, y: 680 }
+      group: security
+      answers:
+        - service: detective
+          grade: optimal
+          objectives: [keep-evidence, low-upkeep]
+          rationale: >
+            Reúne la actividad de las cuentas y la muestra relacionada en el tiempo. Desde un
+            hallazgo se llega a los roles, direcciones y recursos vinculados, para encontrar la causa
+            y saber hasta dónde llegó.
+          references:
+            - https://docs.aws.amazon.com/detective/latest/userguide/what-is-detective.html
+      incorrect:
+        - service: cloudwatch
+          rationale: "Muestra métricas y logs, pero relacionar roles, direcciones y recursos queda a cargo de quien investiga."
+        - service: inspector
+          rationale: "Dice qué fallas tiene el servidor, no qué hizo el atacante después de entrar."
+      hints:
+        - "Ya está contenido. Ahora falta saber cómo entró y qué alcanzó a tocar."
+
+  edges:
+    - { id: e1,  from: server,       to: detection,     step: 1, style: data,    label: "Actividad sospechosa" }
+    - { id: e2,  from: detection,    to: findings,      step: 2, style: async,   label: "Un ataque, un hallazgo" }
+    - { id: e3,  from: findings,     to: router,        step: 3, style: async,   label: "Hallazgo crítico" }
+    - { id: e4,  from: router,       to: orchestrator,  step: 4, style: control, label: "Arranca la respuesta" }
+    - { id: e5,  from: orchestrator, to: evidence,      step: 5, style: data,    label: "Guarda la evidencia" }
+    - { id: e6,  from: orchestrator, to: containment,   step: 6, style: control, label: "Pide contener" }
+    - { id: e7,  from: containment,  to: server,        step: 7, style: control, label: "Corta sesiones y aísla" }
+    - { id: e8,  from: orchestrator, to: notification,  step: 8, style: async,   label: "Informa y pide aprobación" }
+    - { id: e9,  from: notification, to: on-call,       step: 9, style: async,   label: "Avisa a la guardia" }
+    - { id: e10, from: on-call,      to: investigation, step: 10, style: sync,   label: "Investiga el alcance" }
+
+palette:
+  mode: auto
+
+references:
+  - title: "Cómo detectar y defenderse de la actividad de agentes de IA ARTEX en AWS (en inglés)"
+    url: https://aws.amazon.com/blogs/security/how-to-detect-and-defend-against-artex-ai-agent-activity-in-your-aws-environment/
+  - title: "Alerta del FBI sobre ARTEX, 13 de noviembre de 2026 (en inglés)"
+    url: https://www.ic3.gov/CSA/2026/261113.pdf

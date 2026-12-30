@@ -1,0 +1,164 @@
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# yaml-language-server: $schema=../../../packages/scenario-schema/dist/scenario.schema.json
+schemaVersion: 1
+id: evidencia-de-auditoria-continua
+version: 1
+status: beta
+lang: es
+level: 100
+areas: [security]
+title: "Evidencia de auditoría siempre al día"
+summary: "Una empresa de pagos junta capturas de pantalla durante semanas antes de cada auditoría. Quiere que la evidencia se reúna sola, en todas sus cuentas."
+estimatedMinutes: 5
+authors:
+  - github: elissamburu
+
+context: |
+  Una **empresa de pagos** pasa una auditoría de seguridad por año. Las semanas previas, tres
+  personas dejan todo para sacar **capturas de pantalla** y completar planillas. Cuando terminan,
+  la mitad ya quedó vieja: los equipos crean y borran recursos todos los días. Además, la
+  auditoría pide **documentos**, como políticas escritas y registros de capacitación.
+
+  La empresa tiene **doce cuentas** de AWS, una por equipo, y cada una se administra por su lado.
+
+  Quieren llegar a la próxima auditoría con la evidencia ya reunida, para todas las cuentas, y
+  poder mostrar **cómo estaba configurado** un recurso en una fecha pasada.
+
+objectives:
+  - id: evidence-alone
+    kind: hard
+    category: compliance
+    text: "La evidencia, técnica y documental, se mantiene al día en forma continua y ordenada según los requisitos de cada norma."
+  - id: every-account
+    kind: hard
+    category: compliance
+    text: "Ninguna cuenta de la empresa queda afuera, tampoco las que se creen después."
+  - id: trace-changes
+    kind: soft
+    category: compliance
+    text: "Se puede mostrar cómo estaba configurado un recurso en una fecha pasada."
+
+diagram:
+  canvas: { width: 1400, height: 760 }
+  groups:
+    - id: cloud
+      kind: aws-cloud
+      label: "Nube"
+      rect: { x: 40, y: 40, w: 1080, h: 680 }
+      parent: null
+
+  nodes:
+    - id: payments-app
+      type: fixed
+      service: ecs
+      position: { x: 400, y: 140 }
+      group: cloud
+
+    - id: payments-data
+      type: fixed
+      service: rds
+      position: { x: 400, y: 560 }
+      group: cloud
+
+    - id: compliance
+      type: actor
+      label: "Equipo de cumplimiento"
+      icon: users
+      position: { x: 1220, y: 160 }
+
+    - id: auditor
+      type: actor
+      label: "Auditoría externa"
+      icon: user
+      position: { x: 1220, y: 520 }
+
+    - id: account-tree
+      type: slot
+      role: "Reúne las doce cuentas de la empresa bajo una sola administración, con las nuevas incluidas."
+      position: { x: 90, y: 300 }
+      group: cloud
+      answers:
+        - service: organizations
+          grade: optimal
+          objectives: [every-account]
+          rationale: >
+            Agrupa las cuentas de la empresa y permite administrarlas en conjunto. Los servicios que
+            se integran con ella se pueden habilitar para todas las cuentas o para un grupo, en vez de
+            configurar cada una por separado.
+          references:
+            - https://docs.aws.amazon.com/organizations/latest/userguide/orgs_introduction.html
+      incorrect:
+        - service: iam
+          rationale: "Define permisos dentro de una cuenta; no agrupa varias."
+        - service: ram
+          rationale: "Comparte recursos puntuales entre cuentas; no las administra en conjunto."
+      hints:
+        - "Doce cuentas sueltas son doce lugares donde olvidarse de algo."
+
+    - id: evidence
+      type: slot
+      role: "Descubre recursos en todas las cuentas, reúne evidencia y la relaciona con los requisitos de cada norma."
+      position: { x: 820, y: 120 }
+      group: cloud
+      answers:
+        - service: assurance
+          grade: optimal
+          objectives: [evidence-alone, every-account]
+          rationale: >
+            Descubre recursos en forma continua, reúne evidencia y la relaciona con más de 15 marcos
+            normativos, como SOC 2 y PCI DSS, o con uno propio. Para lo que no es técnico, como una
+            política escrita, pide el documento y evalúa si alcanza. Está disponible desde diciembre
+            de 2026, todavía no en todas las regiones.
+          references:
+            - https://aws.amazon.com/about-aws/whats-new/2026/12/aws-assurance-ga/
+            - https://docs.aws.amazon.com/assurance/
+      incorrect:
+        - service: inspector
+          violates: [evidence-alone]
+          rationale: "Busca fallas conocidas en programas. Sus resultados sirven como un dato más, pero no arma la evidencia de una norma completa."
+        - service: security-hub
+          violates: [evidence-alone]
+          rationale: "Ayuda a priorizar riesgos de seguridad. No pide ni evalúa documentos, como políticas o registros de capacitación, que una auditoría también exige."
+        - service: config
+          violates: [evidence-alone]
+          rationale: "Evalúa la configuración de los recursos contra reglas, que se pueden agrupar por norma. No reúne los documentos que también pide la auditoría."
+        - service: cloudwatch
+          violates: [evidence-alone]
+          rationale: "Vigila métricas y logs; no los relaciona con los requisitos de una norma."
+      hints:
+        - "No alcanza con detectar problemas: hay que mostrar evidencia por requisito."
+        - "Es un servicio de cumplimiento presentado en re:Invent 2026."
+
+    - id: history
+      type: slot
+      role: "Guarda cómo estaba configurado cada recurso a lo largo del tiempo y qué cambió."
+      position: { x: 820, y: 460 }
+      group: cloud
+      answers:
+        - service: config
+          grade: optimal
+          objectives: [trace-changes]
+          rationale: >
+            Da una vista detallada de la configuración de los recursos, de cómo se relacionan y de cómo
+            estaban en el pasado. Responde preguntas como «¿esta base estaba cifrada en marzo?».
+          references:
+            - https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html
+      incorrect:
+        - service: cloudtrail
+          rationale: "Registra quién hizo cada acción y cuándo. Es un complemento, pero reconstruir la configuración completa de un recurso a partir de esas acciones es trabajo manual."
+        - service: x-ray
+          rationale: "Sigue pedidos dentro de una aplicación; no guarda la configuración de los recursos."
+      hints:
+        - "Es una línea de tiempo de la configuración, no de las personas."
+
+  edges:
+    - { id: e1, from: account-tree,  to: payments-app,  step: 1, style: control, label: "Incluye cada cuenta" }
+    - { id: e2, from: account-tree,  to: payments-data, step: 1, style: control, label: "También las nuevas" }
+    - { id: e3, from: payments-app,  to: evidence,      step: 2, style: data,    label: "Evidencia de los recursos" }
+    - { id: e4, from: payments-data, to: history,       step: 3, style: data,    label: "Cada cambio" }
+    - { id: e5, from: evidence,      to: compliance,    step: 4, style: async,   label: "Qué falta y qué está" }
+    - { id: e6, from: history,       to: auditor,       step: 5, style: data,    label: "Estado en una fecha" }
+    - { id: e7, from: compliance,    to: auditor,       step: 6, style: sync,    label: "Entrega la evidencia" }
+
+palette:
+  mode: auto

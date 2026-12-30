@@ -9,6 +9,7 @@ content/
 ├── LICENSE                         # CC BY-NC-SA 4.0 (contenido)
 ├── areas.yaml                      # áreas de interés (serverless, networking, security, data, ml, containers, …)
 ├── certifications.yaml             # exámenes de AWS, sus dominios oficiales y la ruta de cada uno (RF-NAV-07)
+├── editions.yaml                   # ediciones especiales: presentación, fuentes y escenarios en orden (RF-NAV-09)
 ├── game-rules.yaml                 # puntajes, multiplicadores, rangos, desbloqueos, modos de paleta
 ├── badges/
 │   └── badges.yaml                 # insignias declarativas
@@ -252,6 +253,8 @@ Un `acceptable` referencia **solo** objetivos `soft` (L020): una restricción `h
 | C013 | warning | El mismo `plainName` aparece en más de una entrada, comparado sin distinguir mayúsculas ni tildes (y con los espacios normalizados): en el nivel 0 las dos tarjetas se verían igual. |
 | C014 | error | Cada escenario de la `route` de `certifications.yaml` existe y está etiquetado con ese examen. Necesita todos los escenarios: `content:validate` la corre una vez y la reporta sobre `certifications.yaml`. Un escenario etiquetado que no está en la ruta no es un error: aparece igual en el filtro por certificación. |
 | C015 | warning | Ningún jugador puede ganar hoy una insignia con los escenarios del contenido: todas las reglas cuentan los escenarios `published` y `beta` (con el nivel y el área que pidan), salvo `level_complete`, que cuenta solo los `published` (RF-GAM-03), igual que el motor. Es un warning porque una insignia puede definirse antes que sus escenarios. Corre solo al validar todo el contenido (no con un id). |
+| C016 | error | Cada escenario de la `route` de una edición de `editions.yaml` existe. Corre solo al validar todo el contenido. |
+| C017 | error | `title`, `summary`, `intro`, y los textos de `sources` y `watch` de una edición no nombran una respuesta (`optimal` o `acceptable`) de los escenarios de su `route`, con los mismos `leakPatterns` y excepciones que L005. |
 
 > **Nota sobre L005:** muchos nombres de servicios son palabras comunes (*Config*, *Glue*, *Batch*, *Shield*, *Connect*). Por eso el catálogo define `leakPatterns` explícitos por servicio (p. ej. `["AWS Config", "Config rules"]`) en vez de usar el nombre a secas. Los falsos positivos se resuelven ajustando patrones en el catálogo, no silenciando la regla en el escenario.
 
@@ -352,6 +355,28 @@ Exámenes de AWS y sus dominios **tal como figuran en la guía oficial** (códig
 ```
 
 El schema rechaza exámenes repetidos, números de dominio repetidos en un examen y escenarios repetidos en una ruta. `content:build` copia el archivo a `index.json` y saca de cada ruta los escenarios que no se listan (borradores y retirados).
+
+### `editions.yaml`
+
+Ediciones especiales ([ADR-0032](adr/0032-ediciones-especiales.md)). Los escenarios no llevan etiqueta: la pertenencia vive solo acá.
+
+```yaml
+- id: artex                       # kebab-case; es la URL (/ediciones/artex)
+  title: "…"                      # ≤ 80
+  summary: "…"                    # ≤ 200, texto de la tarjeta
+  intro: "…"                      # ≤ 1200, presentación en la página; texto sin formato
+  updatedAt: "2026-12-30"         # última revisión del contenido
+  sources:                        # ≥ 1, solo https
+    - title: "…"
+      url: https://…
+  watch:                          # opcional: anuncios en preview, nunca respuestas
+    - title: "…"
+      note: "…"
+      url: https://…
+  route: [portal-proveedores-expuesto]  # ≥ 1, orden sugerido (C016)
+```
+
+El schema rechaza ids de edición repetidos y escenarios repetidos en una ruta. `content:build` copia el archivo a `index.json`, saca los escenarios que no se listan y omite las ediciones que quedan vacías.
 
 ### `catalog/categories.yaml`
 
