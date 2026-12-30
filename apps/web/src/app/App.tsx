@@ -10,6 +10,8 @@ const WelcomePage = lazy(() => import("../features/onboarding/WelcomePage"));
 const ScenariosPage = lazy(() => import("../features/catalog-browse/ScenariosPage"));
 const RoutesPage = lazy(() => import("../features/certifications/RoutesPage"));
 const RoutePage = lazy(() => import("../features/certifications/RoutePage"));
+const EditionsPage = lazy(() => import("../features/editions/EditionsPage"));
+const EditionPage = lazy(() => import("../features/editions/EditionPage"));
 const AlbumPage = lazy(() => import("../features/album/AlbumPage"));
 const PlayPage = lazy(() => import("../features/play/PlayPage"));
 const SummaryPage = lazy(() => import("../features/play/SummaryPage"));
@@ -40,6 +42,8 @@ export function AppRoutes() {
         <Route path="escenarios/:id/imprimir" element={<PrintPage />} />
         <Route path="rutas" element={<RoutesPage />} />
         <Route path="rutas/:exam" element={<RoutePage />} />
+        <Route path="ediciones" element={<EditionsPage />} />
+        <Route path="ediciones/:id" element={<EditionPage />} />
         <Route path="perfil" element={<ProfilePage />} />
         <Route path="album" element={<AlbumPage />} />
         <Route path="acerca" element={<AboutPage />} />

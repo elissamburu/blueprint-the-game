@@ -34,7 +34,7 @@ export function RoutesDisclaimer() {
   );
 }
 
-function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
+export function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
   const { t } = useTranslation();
   return (
     <a

@@ -7,7 +7,15 @@
 // children, which would pin that bottom bar to the header instead of the screen.
 import { rankForXp } from "@blueprint/game-engine";
 import { cn } from "@blueprint/ui/lib/utils";
-import { BoxIcon, CloudIcon, MedalIcon, RouteIcon, UserIcon, type LucideIcon } from "lucide-react";
+import {
+  BoxIcon,
+  CloudIcon,
+  MedalIcon,
+  RouteIcon,
+  SparklesIcon,
+  UserIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink } from "react-router";
 import { AccountArea } from "../auth/AccountArea";
@@ -16,6 +24,8 @@ import { useProgressStore } from "../progress/progress-store";
 
 export function AppHeader() {
   const { t } = useTranslation();
+  // Without editions there is no section to open (RF-NAV-09); until the content loads, neither.
+  const hasEditions = useContentStore((s) => (s.bundle?.index.editions.length ?? 0) > 0);
   return (
     <header className="sticky top-0 z-30 grid h-[68px] grid-cols-[1fr_auto] items-center border-b bg-card px-4 md:grid-cols-[1fr_auto_1fr] md:bg-card/95 md:px-[4vw] md:backdrop-blur-md">
       <Link
@@ -34,6 +44,7 @@ export function AppHeader() {
       >
         <NavItem to="/escenarios" icon={CloudIcon} label={t("nav.scenarios")} />
         <NavItem to="/rutas" icon={RouteIcon} label={t("nav.routes")} />
+        {hasEditions && <NavItem to="/ediciones" icon={SparklesIcon} label={t("nav.editions")} />}
         <NavItem to="/perfil" icon={UserIcon} label={t("nav.profile")} />
       </nav>
       <div className="flex min-w-0 items-center gap-2 justify-self-end sm:gap-3">
@@ -50,7 +61,7 @@ function NavItem({ to, icon: Icon, label }: { to: string; icon: LucideIcon; labe
       to={to}
       className={({ isActive }) =>
         cn(
-          "inline-flex h-10 items-center gap-2 rounded-md border px-4 text-sm font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+          "inline-flex h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-md border px-1 text-xs font-medium sm:h-10 sm:flex-none sm:flex-row sm:gap-2 sm:px-4 sm:text-sm transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
           isActive
             ? "border-primary bg-secondary text-foreground"
             : "border-transparent text-foreground hover:bg-muted",
