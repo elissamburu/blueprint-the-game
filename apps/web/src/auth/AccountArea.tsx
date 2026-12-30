@@ -30,7 +30,7 @@ export function AccountArea() {
   const returnTo = `${location.pathname}${location.search}`;
   return (
     <div className="flex items-center gap-2">
-      {/* Below xl the visible text is shorter, to leave room for the sections, and the name starts with it (WCAG 2.5.3). */}
+      {/* Below 1400 px the visible text is shorter, to leave room for the sections, and the name starts with it (WCAG 2.5.3). */}
       <Button
         size="sm"
         variant="outline"
@@ -38,8 +38,8 @@ export function AccountArea() {
         onClick={() => void signIn(returnTo)}
       >
         <LogInIcon aria-hidden />
-        <span className="xl:hidden">{t("auth.signInShort")}</span>
-        <span className="hidden xl:inline">{t("auth.signIn")}</span>
+        <span className="min-[1400px]:hidden">{t("auth.signInShort")}</span>
+        <span className="hidden min-[1400px]:inline">{t("auth.signIn")}</span>
       </Button>
       {/* Straight to Google (identity_provider=Google), only when the user pool has it. */}
       {GOOGLE_SIGN_IN && (
