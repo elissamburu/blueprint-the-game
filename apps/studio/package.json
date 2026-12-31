@@ -32,7 +32,7 @@
     "@codemirror/view": "^6.44.5",
     "@hono/node-server": "^2.2.0",
     "fflate": "0.8.4",
-    "hono": "^4.13.23",
+    "hono": "^5.0.6",
     "i18next": "catalog:",
     "lucide-react": "catalog:",
     "react": "catalog:",
