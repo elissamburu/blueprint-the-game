@@ -35,7 +35,7 @@ Formato: [MADR](https://adr.github.io/madr/) simplificado (Contexto · Decisión
 | [0029](0029-perfil-con-cognito-y-dynamodb-desde-el-navegador.md) | MVP de F4: perfil con Cognito y DynamoDB desde el navegador | Aceptado |
 | [0030](0030-api-del-servidor-para-f4.md) | API del servidor para F4: re-evaluación, alias único y vinculación de cuentas | Propuesto |
 | [0031](0031-salida-estructurada-y-proveedores-de-ia.md) | Salida estructurada y proveedores de IA del Studio | Aceptado (enmendado 2026-12-12) |
-| [0032](0032-ediciones-especiales.md) | Ediciones especiales | Propuesto |
+| [0032](0032-ediciones-especiales.md) | Ediciones especiales | Aceptado |
 
 ## Plantilla
 
