@@ -61,8 +61,11 @@
   services: [codepipeline, codebuild, codedeploy]
   note: "Orquestar el pipeline vs compilar y probar vs desplegar."
 - id: security-findings
-  services: [guardduty, security-hub, inspector, macie, detective, config]
-  note: "Detección de amenazas vs agregador de hallazgos vs vulnerabilidades vs datos sensibles vs investigación vs cumplimiento de configuración."
+  services: [guardduty, security-hub, inspector, macie, detective, config, assurance, continuum]
+  note: "Detección de amenazas vs agregador de hallazgos vs vulnerabilidades vs datos sensibles vs investigación vs cumplimiento de configuración vs evidencia de auditoría vs revisión del diseño."
+- id: agent-data-context
+  services: [context, glue, bedrock]
+  note: "Contexto de negocio para agentes vs catálogo técnico y ETL vs modelos fundacionales."
 - id: perimeter-protection
   services: [waf, shield, network-firewall]
   note: "Filtrado en capa 7 vs mitigación de DDoS vs firewall de red de la VPC."

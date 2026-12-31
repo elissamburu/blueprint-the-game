@@ -392,14 +392,20 @@ describe("Diagram zoom and pan", () => {
     });
   });
 
+  /** d3 keeps the running transition on the element it animates and removes it at the end. */
+  const animating = () =>
+    [...document.querySelectorAll(".react-flow, .react-flow *")].some((e) => "__transition" in e);
+
   const zoomIn = async (user: ReturnType<typeof userEvent.setup>, times: number) => {
     const plus = screen.getByRole("button", { name: "Acercar" });
     for (let i = 0; i < times; i++) {
       const before = viewport().zoom;
       await user.click(plus);
       await waitFor(() => expect(viewport().zoom).not.toBe(before));
-      // The button animates (150 ms): wait until it settles on the step.
-      await waitFor(() => expect((viewport().zoom * 4) % 1).toBeCloseTo(0, 5));
+      // The button animates (150 ms). The zoom in the CSS is rounded, so it can read as the step
+      // just before the end, and a click then asks for that same step again: wait for the end.
+      await waitFor(() => expect(animating()).toBe(false));
+      expect((viewport().zoom * 4) % 1).toBeCloseTo(0, 5);
     }
   };
 

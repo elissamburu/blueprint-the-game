@@ -175,7 +175,10 @@ test("el login, el menú de la cuenta y sus diálogos no violan la Content-Secur
   await expect(dialog).toBeHidden();
   await page.getByRole("banner").getByRole("button", { name: "Cuenta de Ada" }).click();
   await page.getByRole("menuitem", { name: "Eliminar mi cuenta" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Cancelar" }).click();
+  const confirmation = page.getByRole("alertdialog");
+  await confirmation.getByRole("button", { name: "Cancelar" }).click();
+  // Closing, the dialog takes the focus back and would close a menu opened meanwhile.
+  await expect(confirmation).toBeHidden();
   await page.getByRole("banner").getByRole("button", { name: "Cuenta de Ada" }).click();
   await page.getByRole("menuitem", { name: "Cerrar sesión" }).click();
   await expect(page.getByRole("button", { name: "Ingresar o crear cuenta" })).toBeVisible();

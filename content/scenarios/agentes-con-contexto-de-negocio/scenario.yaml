@@ -1,0 +1,199 @@
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# yaml-language-server: $schema=../../../packages/scenario-schema/dist/scenario.schema.json
+schemaVersion: 1
+id: agentes-con-contexto-de-negocio
+version: 1
+status: beta
+lang: es
+level: 200
+areas: [data, ml]
+title: "Agentes que entienden los datos de la empresa"
+summary: "Un agente responde preguntas sobre ventas y contratos, pero inventa qué significa «cliente activo». Necesita contexto, permisos y fuentes a la vista."
+estimatedMinutes: 9
+authors:
+  - github: elissamburu
+
+context: |
+  Una **cadena de gimnasios** armó un agente de IA para que las sucursales pregunten en lenguaje
+  común: «¿cuántos clientes activos perdimos este mes?». El agente contesta rápido y **mal**.
+
+  No es culpa del modelo. Para Finanzas, «cliente activo» es quien pagó la cuota; para
+  Marketing, quien fue al menos una vez. La respuesta depende de reglas que están repartidas en
+  tablas, contratos y la cabeza de tres personas.
+
+  La empresa ya decidió:
+
+  - el agente tiene que usar **las mismas definiciones** que el resto de la empresa;
+  - cada persona recibe solo datos que **ya tiene permiso de ver**;
+  - toda respuesta muestra **de dónde salió**;
+  - nadie quiere mantener **otra copia** de los datos.
+
+objectives:
+  - id: respect-permissions
+    kind: hard
+    category: security
+    text: "El agente solo usa datos que la persona que pregunta tiene permiso de ver."
+  - id: cite-sources
+    kind: hard
+    category: compliance
+    text: "Cada respuesta muestra de qué datos y documentos salió."
+  - id: shared-meaning
+    kind: soft
+    category: team
+    text: "Los términos y cálculos significan lo mismo para todos los agentes y equipos."
+  - id: no-copies
+    kind: soft
+    category: operations
+    text: "Los datos se consultan donde ya están, sin mantener otra copia ni otro proceso."
+
+diagram:
+  canvas: { width: 1600, height: 900 }
+  groups:
+    - id: cloud
+      kind: aws-cloud
+      label: "Nube"
+      rect: { x: 220, y: 40, w: 1340, h: 820 }
+      parent: null
+
+  nodes:
+    - id: manager
+      type: actor
+      label: "Encargada de sucursal"
+      icon: user
+      position: { x: 40, y: 400 }
+
+    - id: agent
+      type: fixed
+      service: fargate
+      position: { x: 300, y: 400 }
+      group: cloud
+
+    - id: model
+      type: slot
+      role: "Modelo de lenguaje administrado que interpreta la pregunta y redacta la respuesta."
+      position: { x: 300, y: 640 }
+      group: cloud
+      answers:
+        - service: bedrock
+          grade: optimal
+          objectives: [no-copies]
+          rationale: >
+            Da acceso administrado a modelos fundacionales de varios proveedores, sin infraestructura
+            que operar. El modelo redacta con lo que el agente le pasa en cada pregunta: no hace falta
+            entrenarlo con los datos de la empresa.
+          references:
+            - https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html
+      incorrect:
+        - service: comprehend
+          rationale: "Extrae entidades, temas o sentimiento de un texto; no conversa ni redacta respuestas."
+        - service: sagemaker-ai
+          rationale: "Sirve para entrenar y operar modelos propios. Acá alcanza con uno ya entrenado, y nadie quiere mantener otro proceso."
+      hints:
+        - "Hace falta un modelo ya entrenado, listo para usar por API."
+
+    - id: business-map
+      type: slot
+      role: "Mapa de términos, reglas y relaciones de la empresa que el agente consulta según los permisos de cada persona."
+      position: { x: 660, y: 360 }
+      group: cloud
+      answers:
+        - service: context
+          grade: optimal
+          objectives: [respect-permissions, cite-sources, shared-meaning, no-copies]
+          rationale: >
+            Construye un grafo con lo que significan los términos, cómo se calculan los números y qué
+            reglas aplican. Cada pedido queda limitado a los permisos de quien pregunta y las
+            respuestas citan sus fuentes. Los datos no se mueven: se consultan en su lugar. Está
+            disponible desde diciembre de 2026, todavía en pocas regiones.
+          references:
+            - https://docs.aws.amazon.com/context/latest/userguide/what-is-service.html
+            - https://aws.amazon.com/about-aws/whats-new/2026/12/aws-context-is-now-generally-available/
+      incorrect:
+        - service: opensearch
+          rationale: "Es muy bueno para buscar documentos parecidos, pero no sabe qué definición de «cliente activo» corresponde. Las reglas, los permisos y las citas habría que construirlos."
+        - service: neptune
+          rationale: "Es una base de grafos: podría guardar el mapa, pero alguien tendría que modelarlo, cargarlo, mantenerlo al día y resolver permisos y citas."
+      hints:
+        - "Al agente no le faltan datos: le falta saber qué significan."
+        - "Es un servicio para agentes presentado en re:Invent 2026."
+
+    - id: table-catalog
+      type: slot
+      role: "Catálogo técnico: qué tablas existen, qué columnas tienen y dónde están."
+      position: { x: 1000, y: 100 }
+      group: cloud
+      answers:
+        - service: glue
+          grade: optimal
+          objectives: [no-copies, shared-meaning]
+          rationale: >
+            Su catálogo de datos reúne en un solo lugar los metadatos de las tablas: esquema,
+            ubicación y formato. Los datos no se copian. Es la base técnica sobre la que después se
+            agrega el significado de negocio.
+          references:
+            - https://docs.aws.amazon.com/glue/latest/dg/catalog-and-crawler.html
+      incorrect:
+        - service: config
+          rationale: "Registra la configuración de los recursos de AWS, no las tablas ni sus columnas."
+        - service: athena
+          rationale: "Consulta tablas con SQL, pero las definiciones que usa salen de un catálogo aparte."
+      hints:
+        - "Es el índice de las tablas, no las tablas."
+
+    - id: sales-history
+      type: slot
+      role: "Años de ventas y asistencias en tablas, listos para cruces y sumas pesadas con SQL."
+      position: { x: 1300, y: 360 }
+      group: cloud
+      answers:
+        - service: redshift
+          grade: optimal
+          objectives: [no-copies]
+          rationale: >
+            Es un almacén de datos en la nube, pensado para analizar grandes volúmenes con SQL. El
+            agente consulta la historia donde ya está, y con la opción sin servidores no hay clústeres
+            que dimensionar.
+          references:
+            - https://docs.aws.amazon.com/redshift/latest/mgmt/welcome.html
+            - https://docs.aws.amazon.com/redshift/latest/mgmt/working-with-serverless.html
+      incorrect:
+        - service: dynamodb
+          rationale: "Responde muy rápido por clave, pero no está pensada para cruzar y sumar años de historia con SQL."
+        - service: elasticache
+          rationale: "Guarda en memoria lo que se pide seguido; no es donde vive la historia de ventas."
+      hints:
+        - "Pocas consultas, pero cada una recorre millones de filas."
+
+    - id: documents
+      type: slot
+      role: "Guarda contratos, políticas y manuales como archivos, de forma durable."
+      position: { x: 1000, y: 640 }
+      group: cloud
+      answers:
+        - service: s3
+          grade: optimal
+          objectives: [no-copies]
+          rationale: >
+            Almacenamiento de objetos durable para archivos de cualquier tipo. Los documentos quedan en
+            un solo lugar, con sus permisos, y desde ahí se indexan para que el agente los cite.
+          references:
+            - https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html
+      incorrect:
+        - service: ebs
+          rationale: "Es un disco para una instancia: compartir documentos desde ahí exige un servidor en el medio."
+        - service: elasticache
+          rationale: "Es memoria rápida y temporal, no un archivo durable de documentos."
+      hints:
+        - "Son archivos que se suben y se leen enteros."
+
+  edges:
+    - { id: e1, from: manager,      to: agent,         step: 1, style: sync,    label: "Pregunta" }
+    - { id: e2, from: agent,        to: business-map,  step: 2, style: sync,    label: "Busca el significado" }
+    - { id: e3, from: business-map, to: table-catalog, step: 3, style: data,    label: "Qué tablas usar" }
+    - { id: e4, from: business-map, to: sales-history, step: 4, style: data,    label: "Consulta los números" }
+    - { id: e5, from: business-map, to: documents,     step: 4, style: data,    label: "Busca la política" }
+    - { id: e6, from: agent,        to: model,         step: 5, style: sync,    label: "Redacta con las fuentes" }
+    - { id: e7, from: agent,        to: manager,       step: 6, style: sync,    label: "Responde y cita" }
+
+palette:
+  mode: auto

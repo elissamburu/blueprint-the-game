@@ -122,7 +122,7 @@ export const build = async (options: BuildOptions): Promise<BuildResult> => {
     excludedDrafts: 0,
     skippedDrafts,
   };
-  const { services, categories, confusionGroups, areas, gameRules, badges, certifications } =
+  const { services, categories, confusionGroups, areas, gameRules, badges, certifications, editions } =
     shared;
   if (
     !report.ok ||
@@ -132,7 +132,8 @@ export const build = async (options: BuildOptions): Promise<BuildResult> => {
     areas === undefined ||
     gameRules === undefined ||
     badges === undefined ||
-    certifications === undefined
+    certifications === undefined ||
+    editions === undefined
   ) {
     return result;
   }
@@ -152,6 +153,11 @@ export const build = async (options: BuildOptions): Promise<BuildResult> => {
       ...certification,
       route: certification.route.filter((id) => listedIds.has(id)),
     })),
+    // Like routes, but an edition left without scenarios is dropped: there is nothing to show.
+    editions: editions.flatMap((edition) => {
+      const route = edition.route.filter((id) => listedIds.has(id));
+      return route.length === 0 ? [] : [{ ...edition, route }];
+    }),
     scenarios: listed.map(indexEntry),
   };
 

@@ -81,6 +81,30 @@ const firstMatch = (
   return undefined;
 };
 
+/** Services shown as fixed nodes: already visible, so naming them leaks nothing. */
+const fixedServices = (scenario: Scenario): ReadonlySet<string> =>
+  new Set(scenario.diagram.nodes.flatMap((node) => (node.type === "fixed" ? [node.service] : [])));
+
+/**
+ * What `text` says of the hidden answers of `scenario`, by the criteria of L005: the matched
+ * fragment of each one it names. For texts outside the scenario (C017).
+ */
+export const answerLeaks = (
+  scenario: Scenario,
+  servicesById: ReadonlyMap<string, Service>,
+  text: string,
+): string[] => {
+  const fixed = fixedServices(scenario);
+  const answers = new Set(
+    slotsOf(scenario).flatMap(({ slot }) => slot.answers.map((answer) => answer.service)),
+  );
+  return [...answers].flatMap((id) => {
+    const service = servicesById.get(id);
+    if (service === undefined || fixed.has(id)) return [];
+    return firstMatch(service, text, scenario.level) ?? [];
+  });
+};
+
 /**
  * Matches the `leakPatterns` of each entry and, at level 0, its `plainName` (`plainNameLeaks`).
  * Error: naming an answer (optimal or acceptable) of any slot.
@@ -91,9 +115,7 @@ export const l005: Rule = {
   code: "L005",
   description: "Sin filtraciones de servicios ocultos en los textos visibles.",
   check: ({ scenario, servicesById }) => {
-    const fixed = new Set(
-      scenario.diagram.nodes.flatMap((node) => (node.type === "fixed" ? [node.service] : [])),
-    );
+    const fixed = fixedServices(scenario);
     const answerSlot = new Map<string, string>();
     const distractors = new Set<string>();
     for (const { slot } of slotsOf(scenario)) {

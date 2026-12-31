@@ -1,0 +1,21 @@
+%% Archivo generado por pnpm content:gen a partir de scenario.yaml. No se edita a mano.
+%% Escenario: evidencia-de-auditoria-continua v1
+flowchart LR
+  n_compliance(["Equipo de cumplimiento"])
+  n_auditor(["Auditoría externa"])
+  subgraph g_cloud["Nube"]
+    n_payments_app["Amazon ECS"]
+    n_payments_data["Amazon RDS"]
+    n_account_tree["AWS Organizations"]
+    n_evidence["AWS Assurance"]
+    n_history["AWS Config"]
+  end
+  n_account_tree --o|"1. Incluye cada cuenta"| n_payments_app
+  n_account_tree --o|"1. También las nuevas"| n_payments_data
+  n_payments_app ==>|"2. Evidencia de los recursos"| n_evidence
+  n_payments_data ==>|"3. Cada cambio"| n_history
+  n_evidence -.->|"4. Qué falta y qué está"| n_compliance
+  n_history ==>|"5. Estado en una fecha"| n_auditor
+  n_compliance -->|"6. Entrega la evidencia"| n_auditor
+  classDef slot stroke-dasharray: 6 4,stroke-width:2px
+  class n_account_tree,n_evidence,n_history slot

@@ -87,6 +87,9 @@ test("con teclado: recorrer, mover, conectar, eliminar, salir y guardar", async 
     await expectSolidDialog(confirm);
     await confirm.getByRole("button", { name: "Eliminar" }).focus();
     await page.keyboard.press("Enter");
+    // The dialog takes the focus back when it finishes closing: wait for it before using the
+    // keyboard. Without the name, because the title is already empty while it closes.
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
     await expect(element(page, "node:gitops")).toHaveCount(0);
     await expect(element(page, "edge:e2")).toHaveCount(0);
     await expect(canvas(page)).toBeFocused();

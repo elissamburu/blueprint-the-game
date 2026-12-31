@@ -96,6 +96,7 @@ Desde F2.1 todas las experiencias incluyen el nivel 0, porque no hay un nivel an
 | RF-NAV-06 | **Escenario destacado de la semana** (configurable en contenido). | C | F7 |
 | RF-NAV-07 | **Rutas de certificación**: los escenarios se etiquetan con los **dominios publicados** en la guía oficial de cada examen de AWS ([AWS Certification Exam Guides](https://docs.aws.amazon.com/aws-certification/latest/examguides/aws-certification-exam-guides.html)); el listado permite filtrar por certificación y dominio, y cada certificación tiene una ruta ordenada de escenarios. Se vincula con el modo examen (RF-PLAY-12), que sigue en F7. | C | F4.1 |
 | RF-NAV-08 | **Nivel 0, «La nube en la vida real»**: escenarios de situaciones cotidianas (una pizzería, una mudanza) cuyos casilleros son roles de la vida real y se completan con servicios o conceptos (RF-CAT-07). Está abierto para todas las experiencias y su desbloqueo hacia el 100 sigue RF-NAV-03 ([ADR-0027](adr/0027-nivel-0-y-conceptos-en-el-catalogo.md)). | M | F2.1 |
+| RF-NAV-09 | **Ediciones especiales**: grupos de escenarios sobre un tema del momento, con presentación, fecha de actualización, fuentes, orden sugerido y progreso del jugador ([ADR-0032](adr/0032-ediciones-especiales.md)). Las primeras son «ARTEX» (defensa ante ataques con agentes de IA) y «Novedades re:Invent 2026». | C | F5.1 |
 
 **CA RF-NAV-03**
 - El desbloqueo es por par **(área, nivel)**. XP y rango siguen siendo globales.
@@ -114,6 +115,12 @@ Desde F2.1 todas las experiencias incluyen el nivel 0, porque no hay un nivel an
 - Las etiquetas usan **solo** el código del examen (p. ej. `SAA-C03`) y el nombre y número de dominio tal como figuran en su guía oficial pública. Nunca se incluyen preguntas reales de examen, preguntas "parecidas a las del examen" reconstruidas de memoria ni ningún otro contenido protegido por el acuerdo de certificación ([AWS Certification policies](https://aws.amazon.com/certification/policies/)).
 - La lista de exámenes y dominios vive en contenido (un archivo en `content/`, con el enlace a la guía y la versión del examen de la que salió), no en el código. Cuando AWS publica una versión nueva de un examen, se actualiza ese archivo por PR y el lint avisa de etiquetas que apuntan a dominios que ya no existen.
 - La UI aclara que las rutas son práctica de diseño relacionada con los dominios del examen, no una preparación oficial ni una garantía de aprobarlo, y mantiene el aviso de no afiliación con AWS (RF-OPS-03).
+
+**CA RF-NAV-09**
+- La página de una edición muestra sus escenarios en el orden de `content/editions.yaml`, con el progreso del jugador y las mismas tarjetas y bloqueos del listado (RF-NAV-03).
+- Los textos de la edición no nombran servicios ocultos en sus escenarios (C017).
+- Un servicio en preview solo aparece en «Para seguir de cerca», con la etiqueta «En preview»; nunca es una respuesta.
+- Una edición sin escenarios listados no se muestra. Sin ediciones, el menú no muestra la sección.
 
 ---
 

@@ -1,0 +1,277 @@
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# yaml-language-server: $schema=../../../packages/scenario-schema/dist/scenario.schema.json
+schemaVersion: 1
+id: salida-de-datos-y-recuperacion
+version: 1
+status: beta
+lang: es
+level: 300
+areas: [security, networking, storage]
+certifications:
+  - exam: SAA-C03
+    domains: [1, 2]
+  - exam: ANS-C01
+    domains: [4]
+  - exam: SCS-C03
+    domains: [3, 5]
+title: "Cortar la salida de datos y recuperar lo borrado"
+summary: "Si alguien logra entrar, que no pueda llevarse los archivos ni destruir las copias. Salida a internet controlada, caminos privados y respaldos que nadie puede borrar."
+estimatedMinutes: 12
+authors:
+  - github: elissamburu
+
+context: |
+  Un **estudio de arquitectura** guarda planos y contratos de sus clientes. Su aplicación corre en
+  una subred privada, pero hoy puede conectarse a **cualquier dirección de internet**.
+
+  El equipo parte de una idea incómoda: **algún día alguien va a entrar**. Un atacante
+  automatizado que consigue credenciales busca datos en masa y los saca lo antes posible. Por eso
+  quieren limitar el daño:
+
+  - la aplicación solo puede hablar con el **proveedor de firma digital** y con los servicios de
+    AWS que usa;
+  - saber **dónde hay datos sensibles** y **quién leyó** cada archivo;
+  - como precaución, tener copias que **nadie pueda borrar** antes de tiempo, ni con permisos de
+    administrador.
+
+  La aplicación lee **cientos de GB por día** del almacenamiento de archivos.
+
+objectives:
+  - id: approved-egress
+    kind: hard
+    category: security
+    text: "La aplicación solo se conecta a destinos aprobados; todo lo demás se bloquea."
+  - id: untouchable-copies
+    kind: hard
+    category: durability
+    text: "Las copias de respaldo no se pueden borrar ni modificar durante su retención, tampoco con permisos de administrador."
+  - id: know-the-data
+    kind: soft
+    category: compliance
+    text: "El equipo sabe dónde hay datos sensibles y puede reconstruir quién leyó cada archivo."
+  - id: low-cost
+    kind: soft
+    category: cost
+    text: "Mover cientos de GB por día hacia el almacenamiento no agrega costo de red."
+
+diagram:
+  canvas: { width: 1640, height: 980 }
+  groups:
+    - id: region
+      kind: region
+      label: "Región"
+      rect: { x: 40, y: 40, w: 1380, h: 900 }
+      parent: null
+    - id: vpc
+      kind: vpc
+      label: "Red de la aplicación"
+      rect: { x: 80, y: 100, w: 740, h: 800 }
+      parent: region
+    - id: private
+      kind: subnet-private
+      label: "Subred privada"
+      rect: { x: 110, y: 160, w: 260, h: 700 }
+      parent: vpc
+
+  nodes:
+    - id: app
+      type: fixed
+      service: ec2
+      position: { x: 160, y: 460 }
+      group: private
+
+    - id: signature
+      type: external
+      label: "Firma digital"
+      icon: third-party
+      position: { x: 1470, y: 200 }
+
+    - id: security-team
+      type: actor
+      label: "Equipo de seguridad"
+      icon: user
+      position: { x: 1470, y: 480 }
+
+    - id: files
+      type: fixed
+      service: s3
+      position: { x: 920, y: 460 }
+      group: region
+
+    - id: egress
+      type: slot
+      role: "Inspecciona todo lo que sale de la red hacia internet y deja pasar solo los dominios aprobados."
+      position: { x: 560, y: 160 }
+      group: vpc
+      answers:
+        - service: network-firewall
+          grade: optimal
+          objectives: [approved-egress]
+          rationale: >
+            Filtra el tráfico en el borde de la red. Con una lista de dominios permitidos, niega los
+            destinos que no figuran en ella, así que un servidor comprometido no puede mandar archivos
+            a una dirección cualquiera. Hay que dirigir el tráfico de salida para que pase por él.
+          references:
+            - https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html
+            - https://docs.aws.amazon.com/network-firewall/latest/developerguide/stateful-rule-groups-domain-names.html
+      incorrect:
+        - service: waf
+          violates: [approved-egress]
+          rationale: "Revisa los pedidos web que entran a una aplicación; no controla las conexiones que salen de la red."
+        - service: nat-gateway
+          violates: [approved-egress]
+          rationale: "Da salida a internet a una subred privada, pero no filtra por destino: deja salir hacia cualquier dominio."
+      hints:
+        - "No es lo que entra: es lo que sale."
+        - "Es un firewall para toda la red, con listas de dominios."
+
+    - id: storage-path
+      type: slot
+      role: "Camino privado hacia el almacenamiento de archivos, por tabla de rutas, para cientos de GB por día."
+      position: { x: 560, y: 420 }
+      group: vpc
+      answers:
+        - service: vpc-gateway-endpoint
+          grade: optimal
+          objectives: [approved-egress, low-cost]
+          rationale: >
+            Lleva el tráfico al almacenamiento por la red de AWS, sin pasar por internet y sin cargo
+            adicional. Una política en el endpoint puede limitarlo a los depósitos de la empresa, para
+            que no sirva de atajo hacia uno ajeno.
+          references:
+            - https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html
+            - https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-access.html
+        - service: vpc-interface-endpoint
+          grade: acceptable
+          objectives: [low-cost]
+          rationale: >
+            También llega al almacenamiento por un camino privado y admite políticas. Pero se cobra por
+            hora y por GB procesado, y acá se mueven cientos de GB por día desde la misma región.
+          references:
+            - https://docs.aws.amazon.com/AmazonS3/latest/userguide/privatelink-interface-endpoints.html
+            - https://aws.amazon.com/privatelink/pricing/
+      incorrect:
+        - service: nat-gateway
+          violates: [low-cost]
+          rationale: "Funciona como salida hacia direcciones públicas y cobra por cada GB procesado; además mezcla este tráfico con el que hay que vigilar."
+        - service: internet-gateway
+          violates: [approved-egress]
+          rationale: "Abre la red a internet: es justo lo que el equipo quiere evitar."
+      hints:
+        - "Hay dos tipos de camino privado. Uno no tiene cargo adicional."
+
+    - id: services-path
+      type: slot
+      role: "Direcciones privadas dentro de la red para llegar a las API de los demás servicios de AWS que usa la aplicación."
+      position: { x: 560, y: 680 }
+      group: vpc
+      answers:
+        - service: vpc-interface-endpoint
+          grade: optimal
+          objectives: [approved-egress]
+          rationale: >
+            Crea una interfaz de red con una dirección privada en la subred para cada servicio de AWS
+            que haga falta. La aplicación los usa sin salir a internet, y la lista de dominios
+            aprobados queda corta.
+          references:
+            - https://docs.aws.amazon.com/vpc/latest/privatelink/create-interface-endpoint.html
+      incorrect:
+        - service: nat-gateway
+          violates: [approved-egress]
+          rationale: "Llega a los servicios por sus direcciones públicas y, de paso, a cualquier otro destino de internet."
+        - service: vpc-gateway-endpoint
+          rationale: "Es el camino por tabla de rutas y solo existe para S3 y DynamoDB; no llega a las API de los demás servicios."
+        - service: transit-gateway
+          rationale: "Conecta redes entre sí; no da acceso privado a las API de los servicios de AWS."
+      hints:
+        - "Cada servicio aparece como una dirección más dentro de tu red."
+
+    - id: data-discovery
+      type: slot
+      role: "Recorre los archivos guardados y señala cuáles contienen datos personales, financieros o credenciales."
+      position: { x: 1200, y: 160 }
+      group: region
+      answers:
+        - service: macie
+          grade: optimal
+          objectives: [know-the-data]
+          rationale: >
+            Analiza los objetos guardados con aprendizaje automático y patrones para encontrar datos
+            sensibles, y también avisa sobre riesgos de acceso a los depósitos. Ayuda a decidir qué
+            proteger primero y a saber qué se expuso en un incidente.
+          references:
+            - https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html
+      incorrect:
+        - service: inspector
+          rationale: "Busca fallas en programas y puertos expuestos; no lee el contenido de los archivos."
+        - service: guardduty
+          rationale: "Detecta actividad sospechosa, pero no dice qué archivos contienen datos personales."
+      hints:
+        - "No se puede proteger lo que no se sabe que existe."
+
+    - id: read-log
+      type: slot
+      role: "Registra cada lectura de un archivo: qué identidad lo pidió, cuándo y desde qué dirección."
+      position: { x: 1200, y: 420 }
+      group: region
+      answers:
+        - service: cloudtrail
+          grade: optimal
+          objectives: [know-the-data]
+          rationale: >
+            Puede registrar la actividad sobre cada objeto, como lecturas y borrados. Atención: esos
+            eventos de datos no se guardan por defecto, hay que activarlos antes del incidente, y
+            tienen costo.
+          references:
+            - https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html
+      incorrect:
+        - service: cloudwatch
+          rationale: "Muestra métricas del almacenamiento, como cantidad de pedidos, pero no qué identidad leyó cada archivo."
+        - service: config
+          rationale: "Registra cambios de configuración, por ejemplo si un depósito pasó a ser público; no las lecturas de archivos."
+      hints:
+        - "Después de un incidente, alguien va a preguntar exactamente qué se llevaron."
+
+    - id: locked-copies
+      type: slot
+      role: "Hace copias programadas de archivos y servidores, y las guarda bloqueadas contra borrado hasta que vence su retención."
+      position: { x: 1200, y: 680 }
+      group: region
+      answers:
+        - service: backup
+          grade: optimal
+          objectives: [untouchable-copies]
+          rationale: >
+            Centraliza las copias de varios servicios en bóvedas. Con el bloqueo en modo de
+            cumplimiento, pasado el período de gracia, nadie puede borrar las copias antes de tiempo,
+            ni siquiera un administrador. Conviene probarlo con una retención corta: no tiene vuelta
+            atrás.
+          references:
+            - https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html
+            - https://docs.aws.amazon.com/aws-backup/latest/devguide/s3-backups.html
+      incorrect:
+        - service: ebs
+          violates: [untouchable-copies]
+          rationale: "Es el disco de los servidores. Copiar los archivos a otro disco no impide que alguien con permisos lo borre."
+        - service: storage-gateway
+          rationale: "Conecta sistemas de una oficina con el almacenamiento en la nube; no es donde se definen copias bloqueadas de estos recursos."
+      hints:
+        - "Una copia que el atacante puede borrar no es una copia."
+
+  edges:
+    - { id: e1, from: app,            to: storage-path,   step: 1, style: data,    label: "Lee planos y contratos" }
+    - { id: e2, from: storage-path,   to: files,          step: 2, style: data,    label: "Por la red de AWS" }
+    - { id: e3, from: app,            to: services-path,  step: 3, style: sync,    label: "Llama a otros servicios" }
+    - { id: e4, from: app,            to: egress,         step: 4, style: sync,    label: "Intenta salir" }
+    - { id: e5, from: egress,         to: signature,      step: 5, style: sync,    label: "Solo destinos aprobados" }
+    - { id: e6, from: data-discovery, to: files,          step: 6, style: control, label: "Busca datos sensibles" }
+    - { id: e7, from: files,          to: read-log,       step: 7, style: async,   label: "Lecturas y borrados" }
+    - { id: e8, from: files,          to: locked-copies,  step: 8, style: data,    label: "Copia programada" }
+    - { id: e9, from: read-log,       to: security-team,  step: 9, style: async,   label: "Reconstruye qué se leyó" }
+
+palette:
+  mode: auto
+
+references:
+  - title: "Cómo detectar y defenderse de la actividad de agentes de IA ARTEX en AWS (en inglés)"
+    url: https://aws.amazon.com/blogs/security/how-to-detect-and-defend-against-artex-ai-agent-activity-in-your-aws-environment/

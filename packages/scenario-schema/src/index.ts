@@ -11,6 +11,7 @@ export * from "./scenario.js";
 export * from "./catalog.js";
 export * from "./game.js";
 export * from "./certifications.js";
+export * from "./editions.js";
 export * from "./bundle.js";
 export { formatIssues, type SchemaIssue } from "./errors.js";
 export * from "./parse.js";
