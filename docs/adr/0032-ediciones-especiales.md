@@ -1,6 +1,6 @@
 # 0032 · Ediciones especiales
 
-- Estado: Propuesto
+- Estado: Aceptado
 - Fecha: 2026-12-30
 
 ## Contexto
