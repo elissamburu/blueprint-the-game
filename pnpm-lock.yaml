@@ -333,13 +333,13 @@ importers:
         version: 6.44.5
       '@hono/node-server':
         specifier: ^2.2.0
-        version: 2.2.0(hono@4.13.23)
+        version: 2.2.0(hono@5.0.6)
       fflate:
         specifier: 0.8.4
         version: 0.8.4
       hono:
-        specifier: ^4.13.23
-        version: 4.13.23
+        specifier: ^5.0.6
+        version: 5.0.6
       i18next:
         specifier: 'catalog:'
         version: 27.2.17(typescript@6.0.3)
@@ -3207,9 +3207,9 @@ packages:
   hermes-parser@0.25.1:
     resolution: {integrity: sha512-6pEjquH3rqaI6cYAXYPcz9MS4rY6R4ngRgrgfDshRptUZIc3lw0MCIJIGDj9++mfySOuPTHB4nrSW99BCvOPIA==}
 
-  hono@4.13.23:
-    resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
-    engines: {node: '>=16.9.0'}
+  hono@5.0.6:
+    resolution: {integrity: sha512-1mYlei4WmYX7vg/+hN1Ok4MLmC2U6quQBOG4xBfwVIuAzmfWMckdF8N7oNqRNZrsGLF7iuhMvvxt660gf/C5SQ==}
+    engines: {node: '>=22.12.0'}
 
   hookified@1.15.1:
     resolution: {integrity: sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg==}
@@ -4803,9 +4803,9 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@hono/node-server@2.2.0(hono@4.13.23)':
+  '@hono/node-server@2.2.0(hono@5.0.6)':
     dependencies:
-      hono: 4.13.23
+      hono: 5.0.6
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -6594,7 +6594,7 @@ snapshots:
     dependencies:
       hermes-estree: 0.25.1
 
-  hono@4.13.23: {}
+  hono@5.0.6: {}
 
   hookified@1.15.1: {}
 
